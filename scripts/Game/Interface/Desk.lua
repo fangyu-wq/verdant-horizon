@@ -1,6 +1,7 @@
 local UI=require "urhox-libs/UI"
 local P=require "Game.Interface.Pen"
 local C=require "Game.Interface.Controls"
+local Book=require "Game.Journal"
 local Notebook=require "Game.Interface.Notebook"
 local key,at,art=C.key,C.at,C.art
 local V=Vector3
@@ -155,7 +156,7 @@ function D.pause(s)
     layer:AddChild(panel)
     art(panel,0,0,460,548,function(v,w,h)
         C.back(v,w,h,P.aqua)
-        C.heading(v,"VERDANT   HORIZON","沉海方舟",P.amber)
+        C.heading(v,Book.wordmark,Book.title,P.amber)
         P.capsule(v,w-51,47,44,P.amber)
         local words={
             {"W A S D   /   Q","移动   /   追踪花谱"},{"C   /   Shift","潜行   /   冲刺或滑铲"},

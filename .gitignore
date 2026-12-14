@@ -35,7 +35,6 @@
 !/docs/captures/
 /docs/captures/*/*
 !/docs/captures/M3/seedeast1.png
-!/docs/captures/M5/BookAy.png
 !/docs/captures/M5/NerisCompare.jpg
 !/docs/captures/M5/NerisCompare.mp4
 !/docs/captures/M5/NerisMotion.json
@@ -52,6 +51,9 @@
 !/docs/captures/M6/M6Bound_Levee.png
 !/docs/captures/M6/M6Bound_Sunward.png
 !/docs/captures/M6/M6Official.png
+!/docs/captures/M6/SeedwakeArrival.png
+!/docs/captures/M6/SeedwakeBook.png
+!/docs/captures/M6/SeedwakeIntro.png
 
 __pycache__/
 *.py[cod]

@@ -1,4 +1,4 @@
-"""Build (never upload) an isolated Verdant Horizon Web release for the stock player."""
+"""Build (never upload) an isolated Seedwake Web release for the stock player."""
 import argparse
 import hashlib
 import json

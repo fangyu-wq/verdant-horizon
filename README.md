@@ -1,13 +1,16 @@
-# 荒野新境 · 沉海方舟
-**Verdant Horizon · Sunken Wilds**
+# 潮下春信 · Seedwake
 
-![暮色岬 · 赤穗之间，M6 源码版玩家视角](docs/captures/M6/M6Official.png)
+![潮下春信 · 飞越暮色岬与沉海穹顶，实机预告片第 474 帧](docs/captures/M6/SeedwakeIntro.png)
 
-海水淹没了树冠，39,018 份种子被封在海床下。扮演探险者涅里斯，借一只掠风鹿穿过破损的穹顶，寻回最后两封信，给风留一扇门。
+春分那天，守种人写道：「阿蕊，你带回来的那朵花开了。」夏至，海水没过了树冠。
+
+两百年后，你将扮演探险者涅里斯，骑上掠风鹿穿过破损的穹顶，潜入海底寻回这两封信。沉海方舟里，39,018 份种子还在等一场春雨。
 
 ## 启程
 
-**从 GitHub 下载后**，请先准备 Windows、支持 Vulkan 的显卡、Python 3.12 和 UrhoX。仓库包含 Lua 源码、场景和烘焙资源，不含引擎程序。使用发行版时，在 [tools/horizon.py](tools/horizon.py) 中把 `BIN` 指向本机套件目录 `0.9.0-beta.79_20261210.125401.2bc62e583d77`，然后双击 [Play-beta79.cmd](Play-beta79.cmd)。游玩无需重新烘焙。
+实机画面：[游戏开场](docs/captures/M6/SeedwakeArrival.png) · [暮色岬玩家视角](docs/captures/M6/M6Official.png) · [远征手记](docs/captures/M6/SeedwakeBook.png)
+
+**从 GitHub 下载后**，请先准备 Windows、支持 Vulkan 的显卡、Python 3.12 和 UrhoX。仓库包含 Lua 源码、场景和烘焙资源，不含引擎程序。使用发行版时，在[启动器配置](tools/horizon.py)中把 `BIN` 指向本机套件目录 `0.9.0-beta.79_20261210.125401.2bc62e583d77`，然后双击 [Play-beta79.cmd](Play-beta79.cmd)。游玩无需重新烘焙。
 
 **已有本地引擎源码构建时**，将 `SOURCE` 指向对应的 UrhoXEditor 根目录，双击 [启动源码版.cmd](启动源码版.cmd)。两个入口都用 Vulkan 加载同一份 [Main.xml](assets/Scenes/Main.xml)。首次启动会编译着色器，请保留命令窗口，等「赤穗之间」出现。源码版缺少文件时会提示，不会自动换成原版。
 
@@ -60,7 +63,7 @@ W 或 S 切换圆环，A 或 D 转动当前环，使实心菱形落在空槽内�
 
 按 Esc 打开**远征手记**。W / S 在花谱和收讯间切换，A / D 翻页，也可以直接点页签。选中本区未采集的花按 Q，会合上手记并指向这株花。再次按 Q 返回主线。手记可重读两封信和种源协议，回到同步点会保留本次旅程的收集进度。
 
-![远征手记中的位置提示](docs/captures/M5/BookAy.png)
+![远征手记中的位置提示](docs/captures/M6/SeedwakeBook.png)
 
 | 花谱 | 寻找位置 |
 |---|---|

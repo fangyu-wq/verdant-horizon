@@ -301,7 +301,7 @@ def encoder(w,h,cuts,preset):
 
 
 def mux(title,bitrate):
-    return ['-metadata','title=Verdant Horizon | '+title,'-metadata','artist=Sunken Wilds',
+    return ['-metadata','title=Seedwake | '+title,'-metadata','artist=Seedwake',
             '-c:a','aac','-b:a',bitrate,'-ar','48000','-ac','2','-movflags','+faststart',
             '-video_track_timescale','60000','-f','mp4']
 
@@ -314,7 +314,7 @@ def encode(take,out,which):
     if which==MASTER:
         params=encoder(3840,2160,CUTS,'medium')+['-crf','13','-maxrate','221M','-bufsize','252M',
                                                  '-level:v','5.2','-tune','film']
-        subprocess.run(base+raw+sound+params+mux('Sunken Wilds / 4K','320k')+[str(out/MASTER)],check=True)
+        subprocess.run(base+raw+sound+params+mux('4K','320k')+[str(out/MASTER)],check=True)
     elif which==SHARE:
         # Force all cuts, including the five final render passes. Keep the IDRs
         # inside each shot evenly spaced so none falls just before a transition.
@@ -345,7 +345,7 @@ def encode(take,out,which):
             subprocess.run(base+raw+params+['-pass','1','-an','-f','null','-'],check=True)
             announce('Share pass 2')
             candidate=out/f'preview_{kb}.mp4'
-            subprocess.run(base+raw+sound+params+['-pass','2']+mux('Sunken Wilds','144k')+[str(candidate)],check=True)
+            subprocess.run(base+raw+sound+params+['-pass','2']+mux('1080p','144k')+[str(candidate)],check=True)
             if candidate.stat().st_size<25_000_000:
                 candidate.rename(out/SHARE)
                 return dict(video=params[:params.index('-passlogfile')],passes=2,audio='144k')

@@ -57,7 +57,7 @@ def player():
     if script not in html:
         raise ValueError('Unexpected UrhoX Web player template')
     html = html.replace('<title>TapTap Maker</title>',
-                        '<title>沉海方舟 · 网页试玩</title><link rel="icon" href="src/Logo.png">')
+                        '<title>潮下春信 · Seedwake</title><link rel="icon" href="src/Logo.png">')
     html = html.replace('<div id="loading-percent">0%</div>', '''<div id="loading-percent">0%</div>
 <div style="color:#c3cbd3;font-size:14px;text-align:center;line-height:1.7">
 首次进入暮色岬时，下载完成后还需约 1 分钟准备场景。<br>请保持此页面打开。</div>''')
@@ -150,7 +150,7 @@ if __name__ == '__main__':
                 serve_tailnet(server, mount)
             else:
                 url = f'http://127.0.0.1:{server.server_port}/'
-                print(f'Verdant Horizon Web preview ready: {url} (Ctrl+C to stop)', flush=True)
+                print(f'Seedwake Web preview ready: {url} (Ctrl+C to stop)', flush=True)
                 if 'PORT' not in os.environ:
                     webbrowser.open(url)
                 server.serve_forever()

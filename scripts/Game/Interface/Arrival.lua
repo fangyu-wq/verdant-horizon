@@ -1,6 +1,7 @@
 -- Brief seed animation while the renderer first draws the views used in the
 -- crossing. A shader combination dump alone cannot prepare Vulkan pipelines.
 local P=require "Game.Interface.Pen"
+local Book=require "Game.Journal"
 local min,cos,sin,pi=math.min,math.cos,math.sin,math.pi
 local V=Vector3
 ---@class Arrival
@@ -132,10 +133,10 @@ function A:draw(v,w,h)
     P.capsule(v,0,-3,82+6*sin(t*4.31),P.amber)
     P.gleam(v,0,-1,3.7,P.aqua,1.35+.37*cos(t*5.8))
     nvgRestore(v)
-    P.text(v,x+4,y+181,"荒野新境",38,P.foam,P.mid,255,9,true)
-    P.text(v,x+4,y+234,"沉海方舟",23,P.amber,P.mid,253,8)
+    P.text(v,x+4,y+181,Book.title,38,P.foam,P.mid,255,9,true)
+    P.text(v,x+4,y+228,Book.wordmark,17,P.amber,P.mid,253,7.5,true)
     if self.reveal<.31 then
-        P.text(v,x+2,h-57,"VERDANT HORIZON    /    SUNKEN WILDS",12,P.ice,P.mid,194*(1.-self.reveal/.31),3.5)
+        P.text(v,x+2,h-57,"39,018 份种子    /    两封信",13,P.ice,P.mid,194*(1.-self.reveal/.31),2.5)
     end
     nvgRestore(v)
 end

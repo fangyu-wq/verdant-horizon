@@ -140,7 +140,7 @@ local function dialogue(v,g,w,h)
         nvgFillPaint(v,nvgRadialGradient(v,left+56,64,19,201,nvgRGBA(1,13,17,161*k),nvgRGBA(1,13,17,0)))
         nvgFill(v)
         P.capsule(v,left+17,83,43,P.amber)
-        P.label(v,left+64,63,"沉海方舟",34,P.foam,P.left,255,6.9,true)
+        P.label(v,left+64,63,Book.title,34,P.foam,P.left,255,6.9,true)
         P.label(v,left+65,106,"方舟重启   /   "..g.network.count.." 盏信标已连接",15,P.amber,P.left,255,1.2)
         P.label(v,left+65,139,"野外图鉴   "..g.focus.count.." / 3       野外花谱   "..g.flowers.count.." / 5",14,P.aqua,P.left,250,.83,true)
         if j.timer>5.6 then message(v,x,h-74,"E    再次启程        Esc    手记        F9    自由相机        Tab    检视台",16,P.foam,j.timer-5.6) end

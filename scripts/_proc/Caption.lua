@@ -1,6 +1,7 @@
 -- All lettering and the rig pass are rendered in the game, at the native master resolution.
 local UI=require "urhox-libs/UI"
 local P=require "Game.Interface.Pen"
+local Book=require "Game.Journal"
 local W=UI.Widget:Extend("FilmLettering")
 local function ease(t)
     local u=math.min(1.,math.max(0.,t))
@@ -21,10 +22,8 @@ local function title(v,t)
     P.line(v,x+60,y-142,x+193,y-142,ochre,183,1.53)
     P.kite(v,x-194,y-142,5.,3.,ochre)
     P.kite(v,x+194,y-142,5.,3.,ochre)
-    P.label(v,x,y-39,"荒野新境",104,cream,P.mid,255,18,true)
-    P.label(v,x,y+62,"沉海方舟",54,ochre,P.mid,255,30)
-    P.label(v,x,y+148,"VERDANT HORIZON",21,cream,P.mid,247,7.6,true)
-    P.label(v,x,y+183,"SUNKEN WILDS",16,cream,P.mid,233,7.8)
+    P.label(v,x+9,y-39,Book.title,104,cream,P.mid,255,18,true)
+    P.label(v,x+8,y+54,Book.wordmark,35,ochre,P.mid,255,16,true)
     nvgRestore(v)
 end
 ---@type string[][]
@@ -33,7 +32,7 @@ local layers={
     {"材质与光照","PBR  /  CLEAR COAT"},
     {"积水与反射","RAIN  /  SSR"},
     {"体积光与间接光","VOLUMETRICS  /  SSGI"},
-    {"沉海方舟","SUNKEN WILDS"},
+    {Book.title,Book.wordmark},
 }
 
 ---@param d PVDirector

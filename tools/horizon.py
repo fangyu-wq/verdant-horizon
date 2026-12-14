@@ -82,7 +82,7 @@ def run(entry, tag, extra, w=1920, h=1080, interactive=False, limit=0, *, fit_cl
            "-w", "-x", str(w), "-y", str(h), "-ap", runtime.parent.as_posix()+";"+GAME,
            "-p", "ResCache;Res;CoreData;Data;.;assets;scripts", "-deferred", "-renderertype", "vulkan", "-skip_login",
            "-vh-root="+GAME, "-vh-log="+(CACHE/(tag+".txt")).as_posix(), "-log", "info", *extra]
-    print("VERDANT HORIZON |", runtime, entry, w, h, flush=True)
+    print("SEEDWAKE |", runtime, entry, w, h, flush=True)
     with log.open('wb') as out:
         p = subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT,
                              creationflags=subprocess.CREATE_NO_WINDOW)

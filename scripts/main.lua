@@ -1,4 +1,4 @@
--- Verdant Horizon / Sunken Wilds. Standalone character scaffold and baked stage.
+-- Seedwake. Standalone character scaffold and baked stage.
 ---@type Scene
 local scene_
 ---@type Camera

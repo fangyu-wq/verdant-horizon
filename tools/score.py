@@ -1,4 +1,4 @@
-"""Offline, 48 kHz stereo sound stage for Sunken Wilds.
+"""Offline, 48 kHz stereo sound stage for Seedwake.
 
 The only source audio is the game's own SoundSynth bank, bounced by FilmMix.lua.
 Event offsets and the short edit are integers in the director's 60 Hz timebase.
