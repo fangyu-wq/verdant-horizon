@@ -1,0 +1,11 @@
+<texturearray>
+    <srgb enable="true"/>
+    <mipmap enable="true"/>
+    <filter mode="anisotropic" anisotropy="8"/>
+    <address coord="u" mode="wrap"/>
+    <address coord="v" mode="wrap"/>
+    <layer name="LoamA.png"/>
+    <layer name="SlateA.png"/>
+    <layer name="CoralA.png"/>
+    <layer name="ClayA.png"/>
+</texturearray>

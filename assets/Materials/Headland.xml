@@ -1,0 +1,7 @@
+<material>
+    <technique name="Techniques/WorldTerrain.xml" />
+    <texture unit="2" name="Textures/Strata/Albedo.xml" />
+    <texture unit="3" name="Textures/Strata/Mix.xml" />
+    <parameter name="WTDetail" value="0.26 0.21 0.614 0.173" />
+    <parameter name="WTFarDetail" value="0.0096 0.815 0 0" />
+</material>

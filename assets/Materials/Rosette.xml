@@ -1,0 +1,11 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Leaf.shader" />
+    <surfacetexture name="leaf_map" texture="Textures/Foliage/Zamia.png" />
+    <surfacetexture name="folds" texture="Textures/Foliage/ZamiaFolds.png" />
+    <parameter name="tint" value=".86 .931 1.01" />
+    <parameter name="alpha_cut" value="0.562" />
+    <parameter name="wax" value="0.698" />
+    <parameter name="canopy" value="0.0" />
+    <parameter name="flex" value="0.035" />
+    <parameter name="tissue" value=".693 .832 .591" />
+</material>

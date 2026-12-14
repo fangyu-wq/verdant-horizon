@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "rendering": {
+    "pipeline": "deferred",
+    "quality": "full",
+    "hdr_enabled": true
+  },
+  "shadows": {
+    "temporal": {
+      "enabled": true,
+      "static_cache": true,
+      "max_atlas_bytes": 268435456
+    },
+    "cluster_local": {
+      "enabled": true
+    }
+  },
+  "platforms": {
+    "android": {
+      "graphics": {
+        "present_timestamps": true
+      },
+      "rendering": {
+        "hdr_enabled": true,
+        "max_short_side": 720
+      },
+      "shadows": {
+        "cluster_local": {
+          "enabled": false
+        },
+        "temporal": {
+          "enabled": true,
+          "static_cache": true,
+          "max_atlas_bytes": 268435456
+        }
+      }
+    },
+    "ios": {
+      "rendering": {
+        "hdr_enabled": true,
+        "max_short_side": 720
+      },
+      "shadows": {
+        "cluster_local": {
+          "enabled": false
+        },
+        "temporal": {
+          "enabled": true,
+          "static_cache": true,
+          "max_atlas_bytes": 268435456
+        }
+      }
+    }
+  }
+}

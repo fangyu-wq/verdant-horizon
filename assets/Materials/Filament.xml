@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Filament.shader" />
+    <cull value="none" />
+</material>

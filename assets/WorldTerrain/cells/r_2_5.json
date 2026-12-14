@@ -1,0 +1,6 @@
+{
+  "cellCoord": [-2, 1],
+  "worldBounds": { "min": [-512, -40.056965, 256], "max": [-256, 106.32273, 512] },
+  "sceneData": "WorldTerrain/cells/r_2_5.xml",
+  "resources": [ { "type": "WorldTerrainRegionData", "name": "WorldTerrain/regions/r_2_5.wtr" } ]
+}

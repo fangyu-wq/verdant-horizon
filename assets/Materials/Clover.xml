@@ -1,0 +1,16 @@
+<material>
+    <technique name="Techniques/GrassField.xml" />
+    <parameter name="GrassRootColor" value=".052 .073 .026 .91" />
+    <parameter name="GrassTipColor" value=".096 .19 .054 0" />
+    <parameter name="GrassDryColor" value=".157 .127 .031 .075" />
+    <parameter name="GrassTranslucency" value=".598 .782 .423 .55" />
+    <parameter name="GrassVariation" value=".46 .16 .437 .52" />
+    <parameter name="GrassShape" value=".836 .62 .28 0" />
+    <parameter name="GrassShading" value=".71 .36 0 0" />
+    <parameter name="GrassFar" value="11 48 .4 104" />
+    <parameter name="GrassFlowerColor" value=".073 .189 .046 0" />
+    <parameter name="GrassFlowerColor2" value=".154 .256 .055 .39" />
+    <parameter name="GrassFlowerCenter" value=".043 .096 .027 .21" />
+    <cull value="none" />
+    <shadowcull value="none" />
+</material>

@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Iris.shader" />
+    <surfacetexture name="dapple" texture="Textures/Sky/Starlace.png" />
+</material>

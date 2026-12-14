@@ -1,0 +1,6 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Flux.shader" />
+    <surfacetexture name="veil" texture="Textures/Sky/Starlace.png" />
+    <parameter name="gain" value="1.7" />
+    <parameter name="filament" value="1.0 0.105 0.022" />
+</material>

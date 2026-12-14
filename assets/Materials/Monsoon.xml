@@ -1,0 +1,5 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Monsoon.shader" />
+    <surfacetexture name="cracks" texture="Textures/Sky/Starlace.png" />
+    <surfacetexture name="understory" texture="Textures/Habitat/Understory.png" />
+</material>

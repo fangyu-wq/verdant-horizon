@@ -1,0 +1,9 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tidegrass.shader" />
+    <surfacetexture name="cuticle" texture="Textures/Habitat/Cuticle.png" type="Texture2D" />
+    <surfacetexture name="floss" texture="Textures/Habitat/Panicle.png" type="Texture2D" />
+    <parameter name="silk" value=".472 .358 .164" />
+    <parameter name="ember" value=".315 .058 .062" />
+    <cull value="none" />
+    <shadowcull value="none" />
+</material>

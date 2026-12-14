@@ -1,0 +1,124 @@
+-- Copy the first native, silent MP4 loop entirely on the GPU. Keep the same
+-- VideoScreen3D, its material, sampler and live texture until *every* frame
+-- has appeared. On a dropped decode, future laps can fill individual holes.
+-- The media time is not a reliable PTS for an asynchronously decoded frame.
+-- Read the two 45-degree gold arcs in _proc/Transmission.py, not wall time.
+---@class ArkDialRead
+---@field ticket ComputeReadback
+---@field picture Texture2D
+---@field time number
+
+---@class ArkDial
+---@field cs ComputeDispatch
+---@field angles ComputeBuffer
+---@field source Texture2D
+---@field pages Texture2D[]
+---@field spare Texture2D[]
+---@field pending ArkDialRead[]
+---@field scores number[]
+---@field ready integer
+---@field reads integer
+---@field rejects integer
+---@field last number
+---@field phase number
+---@field complete boolean
+---@field report any
+---@field failure string
+local C={}
+C.__index=C
+
+---@param texture Texture2D
+function C.new(texture,report)
+    local c=ComputeDispatch:new()
+    report(string.format("VH/REEL source=%dx%d format=%d rgba=%d srgb=%s filter=%d mips=%d",
+        texture.width,texture.height,texture.format,Graphics:GetRGBAFormat(),tostring(texture.sRGB),
+        texture.filterMode,texture.levels))
+    if texture.sRGB or texture.format~=Graphics:GetRGBAFormat() or texture.width~=1280 or texture.height~=720 or texture.levels~=1 then return end
+    if not c:SetShader("Shaders/BLGL/ChronographCS.shader") or
+       not c:SetTexture("transmission",texture) then report("VH/REEL "..c:GetLastError()) return end
+    local angles=c:CreateBuffer("chronograph",360)
+    if not angles then report("VH/REEL "..c:GetLastError()) return end
+    return setmetatable({cs=c,angles=angles,source=texture,report=report,pages={},spare={},pending={},
+        scores={},last=-1.,ready=0,reads=0,rejects=0,phase=0.,complete=false,failure=""},C)
+end
+
+-- Circular matched filter. Two sums of 44 samples inside the printed arcs.
+---@param data VectorBuffer
+---@param a number[]
+local function identify(data,a)
+    a[0]=0.
+    for i=1,360 do a[i]=a[i-1]+data:ReadFloat() end
+    for i=1,237 do a[360+i]=a[360]+a[i] end
+    local best,second,index=0.,0.,-1
+    for k=0,179 do
+        local start=133+k*2
+        local vote=a[start+44]-a[start]+a[start+104]-a[start+60]
+        if vote>best then
+            best,second,index=vote,best,k
+        elseif vote>second then second=vote end
+    end
+    return index,best,best-second
+end
+
+function C:receive(t)
+    while #self.pending>0 and self.pending[1].ticket:IsReady() do
+        local item=table.remove(self.pending,1)
+        if item.ticket:HasError() then self.failure=item.ticket:GetError() return end
+        local index,score,margin=identify(item.ticket:GetData(),self.scores)
+        self.reads=self.reads+1
+        if self.reads%180==0 then
+            self.report(string.format("VH/REEL sample=%d t=%.4f frame=%d vote=%.2f margin=%.2f cached=%d reject=%d",
+                self.reads,item.time,index,score,margin,self.ready,self.rejects))
+        end
+        if score<60. or margin<.1 then
+            self.rejects=self.rejects+1
+            self.spare[#self.spare+1]=item.picture
+        elseif self.pages[index+1] then
+            self.spare[#self.spare+1]=item.picture
+        else
+            self.pages[index+1]=item.picture
+            self.ready=self.ready+1
+            if self.ready==180 then
+                self.phase=(index/30.+t-item.time)%6.
+                self.complete=true
+                self.spare,self.pending={},{}
+                self.report(string.format("VH/REEL full=180 native=1280x720 30fps samples=%d phase=%.3f",self.reads,self.phase))
+                return
+            end
+        end
+        if self.rejects>20 or self.reads>=1280 then self.failure="incomplete native loop" return end
+    end
+end
+
+function C:record(t)
+    self:receive(t)
+    if self.complete or self.failure~="" or #self.pending>=6 or math.abs(t-self.last)<.009 then return end
+    self.last=t
+    local cs=self.cs
+    local page=table.remove(self.spare)
+    if page then
+        if not cs:SetImage("page",page) then self.failure=cs:GetLastError() return end
+    else
+        page=cs:CreateImage2D("page",1280,720)
+        if not page then self.failure=cs:GetLastError() return end
+        page:SetFilterMode(self.source.filterMode)
+        page:SetAddressMode(COORD_U,self.source:GetAddressMode(COORD_U))
+        page:SetAddressMode(COORD_V,self.source:GetAddressMode(COORD_V))
+    end
+    if not cs:DispatchThreads(1280,720) then self.failure=cs:GetLastError() return end
+    self.pending[#self.pending+1]={ticket=self.angles:RequestReadback(),time=t,picture=page}
+end
+
+---@param screen any
+function C:advance(screen,dt)
+    if self.complete then
+        self.phase=(self.phase+dt)%6.
+    else
+        self:record(screen:GetCurrentTime())
+        if not self.complete then return end
+        screen:Pause()
+    end
+    local picture=self.pages[math.floor(self.phase*30.)+1]
+    screen.material_:SetTexture(TU_DIFFUSE,picture)
+end
+return C

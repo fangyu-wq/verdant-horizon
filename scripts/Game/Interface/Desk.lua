@@ -1,0 +1,186 @@
+local UI=require "urhox-libs/UI"
+local P=require "Game.Interface.Pen"
+local C=require "Game.Interface.Controls"
+local Notebook=require "Game.Interface.Notebook"
+local key,at,art=C.key,C.at,C.art
+local V=Vector3
+local min,max,floor=math.min,math.max,math.floor
+local presets={{"dusk","黄昏"},{"storm","暴雨"},{"dive","潜海"},{"night","星夜"}}
+local switches={
+    {"ssgi","SSGI"},{"ssr","SSR"},{"fog","体积雾"},{"wet","雨湿表面"},
+    {"iris","光斑投影"},{"lens","景深"},{"pulse","Focus 扫描"},{"perf","性能叠层"}
+}
+local notes={
+    {"曾是温室之间的授粉信使。","鞍侧的两片复合甲保护着同步线圈。","蹲伏接近，感应脉冲后按 E 超控。"},
+    {"沿方舟排水口巡游的清淤机。","背甲下有两只蓄能罐，额灯可左右摆动。","潜到探照光下方，贴海带林通过。"},
+    {"这里最后一位守种人。","左肩、右肩与背冠各有一层白瓷装甲。","先击碎金色甲片，再命中青色罐。"}
+}
+local function clock(t)
+    local mins=floor(t*60+.5)
+    return string.format("%02d:%02d",mins//60,mins%60)
+end
+local D={}
+function D.dials(s,parent)
+    local x=UI.Panel{position="absolute",top=48,left=39,width=380,height=749}
+    parent:AddChild(x)
+    local w=s.g.weather
+    art(x,0,0,380,749,function(v,r,h)
+        C.back(v,r,h,P.aqua)
+        C.heading(v,"FOCUS   /   01","渲染检视台",P.aqua)
+        P.capsule(v,r-47,49,44,P.aqua)
+        P.text(v,24,119,"岛屿时间",15,P.ice,P.left,255,.45,true)
+        P.text(v,r-24,119,clock(w.hour),19,P.aqua,P.right,255,1.,true)
+        for i=0,8 do
+            local u=32+i*39.5
+            P.line(v,u,171,u,i%2==0 and 178 or 174,P.note,218)
+            if i%2==0 then P.text(v,u,193,string.format("%02d",i*3),11,P.note,P.mid,244,1) end
+        end
+        C.section(v,24,295,332,"01","渲染对照")
+        C.section(v,24,536,332,"02","场景操作")
+        P.text(v,190,682,s.note or "录制时将退出本轮游戏，按固定帧率重演。",13,P.note,P.mid,255,.12)
+    end)
+    s.slider=UI.Slider(at(24,136,332,32,{id="island-hour",min=0,max=24,step=1/12,value=w.hour,trackHeight=3,
+        thumbSize=15,trackFillColor=P.aqua,trackBgColor=P.muted,thumbColor=P.aqua,thumbBorderWidth=0,
+        onChange=function(_,value) if not s.binding then s:time(value) end end}))
+    x:AddChild(s.slider)
+    for i,btn in ipairs(presets) do
+        key(x,"weather-"..btn[1],24+(i-1)*84,218,80,42,"tab",btn[2],
+            function() s:weather(btn[1]) end,function() return w.mode==btn[1] end)
+    end
+    for i,toggle in ipairs(switches) do
+        local k=toggle[1]
+        key(x,"pass-"..k,24+(i-1)%2*170.,317+((i-1)//2)*47,162,40,"switch",toggle[2],
+            function() s:toggle(k) end,function() return s.flags[k] end)
+    end
+    key(x,"camera",24,559,162,42,"soft",function() return s.g.orbit.free and "返回角色   F9" or "自由相机   F9" end,
+        function() s:flight() end)
+    key(x,"repair",194,559,162,42,"soft","重置破坏",function() s:repair() end)
+    key(x,"record",24,615,332,46,"major","录制实机 PV     /     75 s",function() s:record() end,nil,P.amber)
+    key(x,"back",24,704,332,30,"soft","返回    Tab",function() s:panels(false,false) end)
+end
+
+---@param b FieldDisplay
+local function marks(v,b,w,h)
+    P.fade(v,0,0,w,49,P.ocean,162,0,true)
+    P.fade(v,0,h-33,w,33,P.ocean,0,121,true)
+    for i=0,12 do
+        local d=17+i*(w-34)/12
+        P.line(v,d,h-4,d,h-4-(i%3==0 and 7 or 3),P.ice,123)
+    end
+    local x=15+(b.yaw%360)/360*(w-30)
+    P.kite(v,x,h-7,3.3,5.6,P.amber)
+    if b.frames>1 then
+        for i=1,#b.a.spec.plates do
+            local tag=b.mode==1 and "Plate" or "Tank"
+            local part=b.a.bone[tag..i]
+            local q=part.worldPosition
+            if part.worldDirection:DotProduct((b.camera.node.worldPosition-q):Normalized())>.01 then
+                local p=b.camera:WorldToScreenPoint(q)
+                local u,r=p.x*w,p.y*h
+                local c=b.mode==1 and P.amber or P.aqua
+                P.arc(v,u,r,10,-1.571,4.712,c,229,1.33)
+                P.gleam(v,u,r,1.74,c,1.56)
+                P.label(v,u,r-18,"0"..i,12,c,P.mid,244,.81,true)
+            end
+        end
+    end
+    P.box(v,.5,.5,w-1,h-1,P.note,81,1,2)
+    P.label(v,13,19,"3D   /   "..b.a.spec.serial,12,P.foam,P.left,252,1.1,true)
+    P.label(v,w-13,19,string.format("%03d°",floor(b.yaw%360)),12,P.ice,P.right,253,1.1,true)
+end
+function D.journal(s,parent)
+    local x=UI.Panel{position="absolute",top=48,right=39,width=404,height=749}
+    parent:AddChild(x)
+    art(x,0,0,404,749,function(v,w,h)
+        if not s.book then return end
+        local b=s.book --[[@as FieldDisplay]]
+        local a=b.a
+        C.back(v,w,h,P.amber)
+        C.heading(v,"FIELD   /   02","机械兽图鉴",P.amber)
+        P.text(v,w-24,61,a.spec.code,14,P.amber,P.right,240,2.3,true)
+        P.text(v,w*.5,470,"左右拖动旋转     /     滚轮缩放",13,P.note,P.mid,255,.4)
+        P.text(v,24,565,a.spec.title,21,P.foam,P.left,255,1.,true)
+        local plates=#a.spec.plates
+        local state=s.g.herd[b.index]
+        P.text(v,w-24,565,floor(plates-state.damage).." / "..plates.."   能量罐在线",14,P.aqua,P.right,255,.44,true)
+        P.line(v,24,589,w-24,589,P.muted,113)
+        local meta=notes[b.index]
+        for i=1,3 do P.text(v,24,604+27*i,meta[i],15,i==3 and P.amber or P.ice,P.left,255,.34) end
+        P.kite(v,27,723,3.41,4.31,P.aqua)
+        local saved=s.g.focus.studied[b.index]
+        P.text(v,w-24,723,saved and "已记录" or "野外待扫描",13,saved and P.aqua or P.muted,P.right,235,.52)
+        P.text(v,41,723,"骨骼节点 "..floor(a.mesh.skeleton.numBones).."      ·      甲片 "..plates,13,P.note,P.left,239,.6)
+    end)
+    for i=1,3 do
+        key(x,"unit-"..i,24+(i-1)*120,109,116,41,"tab",s.g.herd[i].spec.title,
+            function() s.book:load(i) end,function() return s.book and s.book.index==i end,P.amber)
+    end
+    art(x,24,166,356,282,function(v,w,h)
+        if not s.book then return end
+        s.book:render(v,0,0,w,h)
+        marks(v,s.book,w,h)
+    end,{
+        id="turntable",cursor="grab",onPointerDown=function(e)
+            local b=s.book
+            b.grab,b.drag,b.lastY=true,e.x,e.y
+        end,
+        onPointerMove=function(e)
+            local b=s.book
+            if b and b.grab then
+                b.yaw=(b.yaw+(e.x-b.drag)*.62)%360
+                b.tilt=max(-27.,min(68.,b.tilt+(e.y-b.lastY)*.31))
+                b.drag,b.lastY,b.hold=e.x,e.y,2.39
+            end
+        end,
+        onPointerUp=function() s.book.grab=false end,
+        onPointerLeave=function() if s.book then s.book.grab=false end s.zoomable=false end,
+        onPointerEnter=function() s.zoomable=true end})
+    for i,word in ipairs({"装甲结构","内部能量罐"}) do
+        key(x,"anatomy-"..i,24+(i-1)*180,493,176,37,"tab",word,
+            function() s.book:part(i) end,function() return s.book and s.book.mode==i end,i==1 and P.amber or P.aqua)
+    end
+end
+function D.open(s)
+    local overlay=UI.Panel{width="100%",height="100%",position="absolute",top=0,left=0,pointerEvents="box-none"}
+    D.dials(s,overlay)
+    D.journal(s,overlay)
+    s.root:AddChild(overlay)
+    return overlay
+end
+
+function D.pause(s)
+    local layer=UI.Panel{width="100%",height="100%",position="absolute",top=0,left=0,
+        backgroundColor={1,10,16,142},flexDirection="row",alignItems="center",justifyContent="center"}
+    local panel=UI.Panel{width=460,height=548}
+    layer:AddChild(panel)
+    art(panel,0,0,460,548,function(v,w,h)
+        C.back(v,w,h,P.aqua)
+        C.heading(v,"VERDANT   HORIZON","沉海方舟",P.amber)
+        P.capsule(v,w-51,47,44,P.amber)
+        local words={
+            {"W A S D   /   Q","移动   /   追踪花谱"},{"C   /   Shift","潜行   /   冲刺或滑铲"},
+            {"空格   /   Shift","跳跃与上浮   /   下潜"},{"F   /   E","感应扫描   /   交互与骑乘"},
+            {"右键   /   左键","拉满弓弦   /   发射"},{"Tab   /   F9","渲染检视台   /   自由相机"}
+        }
+        for i,k in ipairs(words) do
+            P.text(v,30,99+i*35,k[1],16,P.aqua,P.left,255,.34,true)
+            P.text(v,430,99+i*35,k[2],16,P.foam,P.right,250,.2)
+        end
+    end)
+    key(panel,"resume",26,350,408,46,"major","继续旅程   Esc",function() s:panels(false,false) end)
+    key(panel,"restore",26,408,198,42,"soft",function()
+        return s.g.journey.up and "看向信标   R" or "返回同步点   R"
+    end,function()
+        s:panels(false,false)
+        s.g.journey:recover(s.g)
+    end)
+    key(panel,"newrun",236,408,198,42,"soft","重新启程",function()
+        s:panels(false,false)
+        s.g.journey:again(s.g)
+    end)
+    key(panel,"quit",26,464,408,42,"soft","退出游戏",function() s.g.exiting=true end)
+    s.journal=Notebook.open(s,layer)
+    s.root:AddChild(layer)
+    return layer
+end
+return D

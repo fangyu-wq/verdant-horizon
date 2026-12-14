@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<node id="1">
+	<attribute name="Name" value="WorldTerrain r_3_2" />
+	<component type="WorldTerrainRegion" id="2">
+		<attribute name="Region" value="3 2" />
+		<attribute name="Region Data" value="WorldTerrainRegionData;WorldTerrain/regions/r_3_2.wtr" />
+	</component>
+	<component type="WorldTerrainCollision" id="3">
+		<attribute name="World" value="WorldTerrainManifest;WorldTerrain/world.json" />
+		<attribute name="Region" value="3 2" />
+		<attribute name="Region Data" value="WorldTerrainRegionData;WorldTerrain/regions/r_3_2.wtr" />
+	</component>
+</node>

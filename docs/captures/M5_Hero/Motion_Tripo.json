@@ -1,0 +1,1105 @@
+{
+  "sitting": "H35Form",
+  "runtime": "0.9.0-beta.79_20261210.125401.2bc62e583d77",
+  "engine_sha256": "65efa350b20e5e902418aa46b29d8d74c6c26fa03839f908d4b7bb9691c6ebc8",
+  "frames": 1852,
+  "source_sha256": "f7ed4179bf6a21f6567e0544a9b85f42e598aff5b5e410143f724f780688cd10",
+  "model_sha256": "0a05d86b49690df6b797595587b255cc9803ab0ae28d320c2ca4ffd6feab6b03",
+  "animation_sha256": {
+    "Breathe": "8bfbd3d90e9fe6532ccf5eb30fc129c9d24d6081300998d512af145a4d994125",
+    "Draw": "e1cdb75d772f39d6dc11f93ca64329153f0c61e921c37b8d07bbabdd886b582d",
+    "Hit": "989254f898fccac2fd4de465533c739661b99809996ab54037ea44eceda51824",
+    "Inspect": "1680c7842c77fe0084d869d18fc8b604cf46b6935fa4a0711ec859123549492b",
+    "Jog": "e0f2bb11590f7d56e09fd8cae2fd298fb456763409b08ca5da6f26532a8655ad",
+    "Land": "26b89c3aee25787d226de21009e241aee4cd1f06dc9683145e218d54485bb645",
+    "Leap": "52e615cc1119761fdd14fb668fae0ef951a653ba20618720180c0e3a9cd10a22",
+    "Release": "47fb1c176462b9fd46ea38084283587586e1092f863ed3d66525838d76c01a05",
+    "Resonate": "89c1994cf5440644568b434d0845f508e47e1efbcee87561ec16712015a09fb0",
+    "Saddle": "0bb635ff4997381344c3159d1dcb8cd73f5164d85b8ea0ffb5fc3921b0894ab6",
+    "Slide": "307ff7593fb3334922a2b0a031f837bc98c2cf7289138a02bfb23e219579c265",
+    "Sneak": "5e26b47f901a01f883f69824b34cf27bd59568117572779bea51271fc1eb100a",
+    "Splice": "9503e6b383134958f2f708c2a320111815b0372bd9fba5d2c89f59ad2b2f8978",
+    "Sprint": "34035374005d8f4d791147a61bab5a70df9dc075ffbb8198c56a015422ab9606",
+    "Stalk": "deecf6695abd19bc50759af3c944b067a4c704c5594c4438f4cad85e0364a1f3",
+    "Swim": "6b3181e61851fbdcc05fa35963d14d788c292c51ee810490f01bada53f4494f4",
+    "Tread": "a00534dfb232ea6fe7bb7c882d18c46d2ed30252ecdf6fafa14c3d4f47449e31",
+    "Walk": "0a45bbcbd295c3bdbe116da0683561e696f4b212158c8a2ea52d8cfc30fdb92a"
+  },
+  "scan": {
+    "vertices": 34019,
+    "triangles": 49672,
+    "bones": 119,
+    "multiple_weights": 26198,
+    "min_y": 0,
+    "max_y": 1.7100000381469727,
+    "max_position_uv_error": 0,
+    "min_normal_dot": 0.9999211430549622,
+    "max_weight_sum_error": 1.1920928955078125e-07,
+    "max_inverse_bind_error_m": 0,
+    "winding_matches": true,
+    "materials": [
+      "NerisSkin",
+      "NerisHair",
+      "NerisWeave",
+      "NerisGlaze",
+      "NerisHide",
+      "NerisFocus"
+    ],
+    "binding": "Published UMD2 vertices, indices, bone names and inverse bind transforms"
+  },
+  "surface": {
+    "NerisSkin": {
+      "pixels": 304430,
+      "triangles": 2772,
+      "roughness_p05_p50_p95": [
+        0.502,
+        0.5294,
+        0.5529
+      ],
+      "metallic_median": 0.0078
+    },
+    "NerisHair": {
+      "pixels": 867017,
+      "triangles": 6327,
+      "roughness_p05_p50_p95": [
+        0.3882,
+        0.4392,
+        0.4863
+      ],
+      "metallic_median": 0.0078
+    },
+    "NerisWeave": {
+      "pixels": 7050720,
+      "triangles": 25201,
+      "roughness_p05_p50_p95": [
+        0.8,
+        0.8353,
+        0.8667
+      ],
+      "metallic_median": 0.0078
+    },
+    "NerisGlaze": {
+      "pixels": 550063,
+      "triangles": 3202,
+      "roughness_p05_p50_p95": [
+        0.2784,
+        0.3255,
+        0.3725
+      ],
+      "metallic_median": 0.0588
+    },
+    "NerisHide": {
+      "pixels": 1596523,
+      "triangles": 12107,
+      "roughness_p05_p50_p95": [
+        0.5412,
+        0.6275,
+        0.6784
+      ],
+      "metallic_median": 0.0078
+    },
+    "NerisFocus": {
+      "pixels": 5185,
+      "triangles": 63,
+      "roughness_p05_p50_p95": [
+        0.2392,
+        0.2627,
+        0.4118
+      ],
+      "metallic_median": 0.2157
+    }
+  },
+  "texture_sha256": {
+    "BaseColor.jpg": "354c76bcf635efd5afcdf090f4039d4b485edca43367def37b4e13687b5bae8e",
+    "ORM.png": "97175b7744408adcc4bed860b069f52f1a915ecb2b2f0cd3996016d7108119a6",
+    "Normal.png": "86a9df13eea1955cb77356d7182507e9f317ad476890e5fa8a5033d6446fd622"
+  },
+  "channels": "RGBA8 texture bytes on occupied UVs. ORM.g = roughness, ORM.b = metallic.",
+  "sampling": "PostRenderUpdate, fixed 60 Hz, in-place cycles and incoming blends",
+  "coverage": "Bilateral edge vs triangle tests on free cape vs legs, front panel vs legs, free braid tips vs torso and glove/forearm vs head. Also forearm/glove vs outfit for the four gaits. Excludes the sewn seams.",
+  "mid_stance": {
+    "Walk": {
+      "speed_m_s": 1.7,
+      "samples": 30,
+      "mean_error_m_s": 0.01034,
+      "peak_error_m_s": 0.01733
+    },
+    "Jog": {
+      "speed_m_s": 4.3,
+      "samples": 12,
+      "mean_error_m_s": 0.02373,
+      "peak_error_m_s": 0.03872
+    },
+    "Sprint": {
+      "speed_m_s": 7.6,
+      "samples": 10,
+      "mean_error_m_s": 0.05892,
+      "peak_error_m_s": 0.09849
+    },
+    "Sneak": {
+      "speed_m_s": 1.72,
+      "samples": 38,
+      "mean_error_m_s": 0.00645,
+      "peak_error_m_s": 0.05571
+    }
+  },
+  "visible_prop_frames": 205,
+  "max_attachment_error_mm": [
+    0.03259,
+    0.03259
+  ],
+  "max_ik_reported_mm": 0.03064,
+  "max_draw_target_error_mm": 0.0456,
+  "front_chain_min_max_mm": [
+    44.9897,
+    45.1516
+  ],
+  "strain": {
+    "method": "Per-edge extrema over the 18 motions. Regions use A-pose coordinates in metres. Statistics cover edges >= 4 mm, excluding very short bevels. Not a collision threshold.",
+    "all_edges": 74508,
+    "duplicate_positions": 9311,
+    "max_weight_gap": 0,
+    "zones": {
+      "armpit": {
+        "edges": 6619,
+        "length_ratio_p01_min": 0.2668,
+        "length_ratio_p99_max": 2.1338,
+        "peak_extension_mm": 31.834,
+        "more_than_double": 170
+      },
+      "elbow": {
+        "edges": 4786,
+        "length_ratio_p01_min": 0.3365,
+        "length_ratio_p99_max": 1.4966,
+        "peak_extension_mm": 10.711,
+        "more_than_double": 1
+      },
+      "fingers": {
+        "edges": 2700,
+        "length_ratio_p01_min": 0.7338,
+        "length_ratio_p99_max": 1.391,
+        "peak_extension_mm": 9.819,
+        "more_than_double": 0
+      },
+      "hip": {
+        "edges": 4337,
+        "length_ratio_p01_min": 0.3202,
+        "length_ratio_p99_max": 1.9539,
+        "peak_extension_mm": 27.042,
+        "more_than_double": 25
+      },
+      "knee": {
+        "edges": 5748,
+        "length_ratio_p01_min": 0.3023,
+        "length_ratio_p99_max": 1.5379,
+        "peak_extension_mm": 10.39,
+        "more_than_double": 0
+      },
+      "collar": {
+        "edges": 2837,
+        "length_ratio_p01_min": 0.4405,
+        "length_ratio_p99_max": 1.6984,
+        "peak_extension_mm": 15.269,
+        "more_than_double": 0
+      },
+      "braids": {
+        "edges": 3776,
+        "length_ratio_p01_min": 0.5321,
+        "length_ratio_p99_max": 1.6709,
+        "peak_extension_mm": 18.835,
+        "more_than_double": 3
+      },
+      "face": {
+        "edges": 1730,
+        "length_ratio_p01_min": 0.9358,
+        "length_ratio_p99_max": 1.0651,
+        "peak_extension_mm": 1.391,
+        "more_than_double": 0
+      },
+      "whole": {
+        "edges": 69064,
+        "length_ratio_p01_min": 0.3675,
+        "length_ratio_p99_max": 1.8476,
+        "peak_extension_mm": 35.826,
+        "more_than_double": 246
+      }
+    }
+  },
+  "clips": [
+    {
+      "clip": "Breathe",
+      "frames": 232,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.43373
+    },
+    {
+      "clip": "Walk",
+      "frames": 88,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0,
+        "forearm_outfit": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.43099
+    },
+    {
+      "clip": "Jog",
+      "frames": 72,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0,
+        "forearm_outfit": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.49858
+    },
+    {
+      "clip": "Sprint",
+      "frames": 80,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0,
+        "forearm_outfit": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.5791
+    },
+    {
+      "clip": "Stalk",
+      "frames": 193,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.31216
+    },
+    {
+      "clip": "Sneak",
+      "frames": 96,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0,
+        "forearm_outfit": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.34342
+    },
+    {
+      "clip": "Leap",
+      "frames": 63,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.47208
+    },
+    {
+      "clip": "Land",
+      "frames": 25,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.4261
+    },
+    {
+      "clip": "Slide",
+      "frames": 54,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": -0.00017
+    },
+    {
+      "clip": "Saddle",
+      "frames": 84,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 1.01535
+    },
+    {
+      "clip": "Tread",
+      "frames": 134,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.68723
+    },
+    {
+      "clip": "Swim",
+      "frames": 148,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.76469
+    },
+    {
+      "clip": "Resonate",
+      "frames": 116,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.46419
+    },
+    {
+      "clip": "Draw",
+      "frames": 174,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.37841
+    },
+    {
+      "clip": "Release",
+      "frames": 24,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.37389
+    },
+    {
+      "clip": "Inspect",
+      "frames": 123,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.22654
+    },
+    {
+      "clip": "Splice",
+      "frames": 104,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.32298
+    },
+    {
+      "clip": "Hit",
+      "frames": 42,
+      "crossing_frames": {
+        "cape": 0,
+        "apron": 0,
+        "locks": 0,
+        "hand_head": 0
+      },
+      "min_cape_y_relative_to_actor_m": 0.27431
+    }
+  ],
+  "turns": {
+    "sitting": "H35Pivot",
+    "Bearing": {
+      "frames": 300,
+      "sweep_degrees": 360,
+      "max_relative_deg_LR": {
+        "ankle": [
+          12.281,
+          19.271
+        ],
+        "wrist": [
+          41.318,
+          41.637
+        ],
+        "knee": [
+          23.582,
+          22.465
+        ]
+      },
+      "crossing_frames": 0
+    },
+    "Track": {
+      "frames": 300,
+      "sweep_degrees": 360,
+      "max_relative_deg_LR": {
+        "ankle": [
+          11.829,
+          41.594
+        ],
+        "wrist": [
+          60.922,
+          53.62
+        ],
+        "knee": [
+          28.774,
+          38.095
+        ]
+      },
+      "crossing_frames": 0
+    }
+  },
+  "riding": {
+    "sitting": "H35Breeze",
+    "peak_m_s": 16.4,
+    "dismounted": true,
+    "mount_sha256": "457021dabd5ddd226cb05ca8fb7c7e4daa9ecddb0bd322247cf560c07f29da93",
+    "sample": "Every presentation on the express route while riding. 119 rider + 23 mount world matrices. Also check the complete in-place Saddle cycle against the stationary hull.",
+    "coverage": "Bidirectional lower body and garments vs Strider triangles. Chest, head and arms excluded. Test grip sockets inside the hand controls and lowest boot vertices above the flat step. Distances in mm.",
+    "triangles": 61720,
+    "handle_radius_mm": 14.6,
+    "stationary": {
+      "frames": 84,
+      "lower_body_crossing_frames": 0,
+      "garment_crossing_frames": 0,
+      "root_error_max_mm": 0.0029,
+      "step_gap_min_max_mm": [
+        0.1733,
+        0.6503
+      ],
+      "grip_radius_max_lr_mm": [
+        13.0767,
+        10.4277
+      ],
+      "grip_motion_bounds_lr_mm": [
+        0.499,
+        0.6326
+      ]
+    },
+    "moving": {
+      "frames": 791,
+      "lower_body_crossing_frames": 0,
+      "garment_crossing_frames": 0,
+      "root_error_max_mm": 0.0218,
+      "step_gap_min_max_mm": [
+        0.1689,
+        0.655
+      ],
+      "grip_radius_max_lr_mm": [
+        13.0867,
+        10.4298
+      ],
+      "grip_motion_bounds_lr_mm": [
+        0.5153,
+        0.6661
+      ]
+    }
+  },
+  "trail": {
+    "sitting": "H35Meadow",
+    "frames_per_gait": 150,
+    "crossing_frames": 0,
+    "mid_stance_planar_speed": {
+      "Walk": {
+        "speed_m_s": 1.7,
+        "samples": 68,
+        "mean_error_m_s": 0.01127,
+        "peak_error_m_s": 0.02508
+      },
+      "Jog": {
+        "speed_m_s": 4.3,
+        "samples": 41,
+        "mean_error_m_s": 0.02534,
+        "peak_error_m_s": 0.07482
+      },
+      "Sprint": {
+        "speed_m_s": 7.6,
+        "samples": 25,
+        "mean_error_m_s": 0.06245,
+        "peak_error_m_s": 0.10083
+      },
+      "Sneak": {
+        "speed_m_s": 1.72,
+        "samples": 70,
+        "mean_error_m_s": 0.00705,
+        "peak_error_m_s": 0.05201
+      }
+    }
+  },
+  "ik_sha256": "936e9964b08d502ab21004e7a1328d4a6763ba38dcc0c9539f6d548758498c7b",
+  "evidence": {
+    "method": "Captured 119 final matrices for all 18 motions, both turns and four hillside gaits. Byte-matched all three streams to the independent KawaiiPhysics pass. Reused the corresponding skin strain and contact measures. Tested ride from boarding to dismount again with the rounded seat. Replayed the shader offsets using the synchronized per-frame instance parameters.",
+    "crosscheck_sha256": "e6760de8a6614017c4ebe86014ec4b6e04492158579605b04cab4b420cf23771",
+    "crosschecks": {
+      "Capecycle": {
+        "pid": 44712,
+        "started": "2026-12-14T18:38:00.854068+08:00",
+        "width": 1600,
+        "height": 900,
+        "joints_sha256": "1f2ef27d0a99a5473c814cc87514ba66182f18051bbe701f1cc718c1d39805ab",
+        "exit": true,
+        "contact": [
+          "VH/CONTACT frames=1852 linked=205 left_mm=0.03259 right_mm=0.03259 ik_mm=0.03064"
+        ]
+      },
+      "Capeturn": {
+        "pid": 47436,
+        "started": "2026-12-14T18:39:42.337498+08:00",
+        "width": 1600,
+        "height": 900,
+        "joints_sha256": "41e19d3e3516104e0315b062609d887d9f7f7dfab3c12a38b36e38c4d573422a",
+        "exit": true,
+        "contact": [
+          "VH/CONTACT frames=600 linked=300 left_mm=0.03105 right_mm=0.03105 ik_mm=0.01539"
+        ]
+      },
+      "Caperide": {
+        "pid": 21784,
+        "started": "2026-12-14T18:38:57.060246+08:00",
+        "width": 1920,
+        "height": 1080,
+        "joints_sha256": "c2ab5e7a437616c5bac02aebf7117ad1024a875baee5826c86641a034009db9d",
+        "exit": true,
+        "contact": [
+          "VH/RIDING frames=830 peak=16.400 dismounted=true"
+        ]
+      },
+      "Capetrail": {
+        "pid": 7892,
+        "started": "2026-12-14T18:40:01.200843+08:00",
+        "width": 1600,
+        "height": 900,
+        "joints_sha256": "d76e3f492f1f47087cebfbf7395a20a46690e59bb52ffe74f2b44ab05ac91ce8",
+        "exit": true,
+        "contact": [
+          "VH/CONTACT frames=984 linked=0 left_mm=0.00000 right_mm=0.00000 ik_mm=0.00000"
+        ]
+      }
+    },
+    "scene": "b87a65b5f0d513a4fea75fcf6c4039c308eb7a66fad04acd7d246841a77b1485",
+    "fingerprint": "b3cce60e6d14b9a13f2594b0be1fe99761f3c4f65adeba5342ddfc6c55a3f7b7",
+    "drape_vertex": "d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae",
+    "shader": "4506bef7a1d35a2dbe5546886b7cab92edf14579a54349c4b047dba4723c9e7b",
+    "joints": {
+      "H35Breeze": "9ff77bdf182b7787884865e4a16393e6fa7399b07cf20fd18ee180c397ce2a13",
+      "H35Form": "1f2ef27d0a99a5473c814cc87514ba66182f18051bbe701f1cc718c1d39805ab",
+      "H35Pivot": "41e19d3e3516104e0315b062609d887d9f7f7dfab3c12a38b36e38c4d573422a",
+      "H35Meadow": "d76e3f492f1f47087cebfbf7395a20a46690e59bb52ffe74f2b44ab05ac91ce8"
+    },
+    "pairs": {
+      "H35Breeze": 32832,
+      "H35Form": 60872,
+      "H35Pivot": 58576,
+      "H35Meadow": 30416
+    }
+  },
+  "drape": {
+    "method": "CPU replay of the vertex displacement, recorded billow and joint transforms. Edges vs triangles, in both directions. No pixel or GPU readback implied.",
+    "coverage": "Loose mantle below 1.086 m vs legs, mantle vs arms below 1.11 m, non-neighbouring mantle triangles. Mounted route also tests lower body and clothing against mount. Distances in metres in bind pose. No extrapolation to other inputs.",
+    "total": 4227,
+    "runs": [
+      {
+        "tag": "H35Breeze",
+        "frames": 791,
+        "max_origin_error_mm": 0.0,
+        "matrices_sha256": "9ff77bdf182b7787884865e4a16393e6fa7399b07cf20fd18ee180c397ce2a13",
+        "parameters_sha256": "564d4fc5d2243ea8593c932e9976d386db914b65e474ebb39398c86890917885",
+        "vertex_sha256": "d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae",
+        "poses": {
+          "Saddle": {
+            "frames": 791,
+            "peak_mm": 39.932,
+            "contacts": {
+              "self": {
+                "count": 137,
+                "first": 5,
+                "last": 782
+              }
+            }
+          }
+        },
+        "pid": 32832,
+        "started": "2026-12-14T18:56:41.086117+08:00"
+      },
+      {
+        "tag": "H35Meadow",
+        "frames": 984,
+        "max_origin_error_mm": 0.0,
+        "matrices_sha256": "d76e3f492f1f47087cebfbf7395a20a46690e59bb52ffe74f2b44ab05ac91ce8",
+        "parameters_sha256": "88146c7c605c59c5b03aff07dadfa2ba896617cd30cb1e4e4e8144e8dcf6a9be",
+        "vertex_sha256": "d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae",
+        "poses": {
+          "Walk": {
+            "frames": 246,
+            "peak_mm": 26.33,
+            "contacts": {}
+          },
+          "Jog": {
+            "frames": 246,
+            "peak_mm": 31.246,
+            "contacts": {
+              "self": {
+                "count": 8,
+                "first": 12,
+                "last": 53
+              }
+            }
+          },
+          "Sprint": {
+            "frames": 246,
+            "peak_mm": 39.037,
+            "contacts": {
+              "self": {
+                "count": 6,
+                "first": 10,
+                "last": 167
+              }
+            }
+          },
+          "Sneak": {
+            "frames": 246,
+            "peak_mm": 31.971,
+            "contacts": {
+              "self": {
+                "count": 7,
+                "first": 116,
+                "last": 240
+              }
+            }
+          }
+        },
+        "pid": 30416,
+        "started": "2026-12-14T19:12:07.395574+08:00"
+      },
+      {
+        "tag": "H35Pivot",
+        "frames": 600,
+        "max_origin_error_mm": 0.0,
+        "matrices_sha256": "41e19d3e3516104e0315b062609d887d9f7f7dfab3c12a38b36e38c4d573422a",
+        "parameters_sha256": "01ed24b40ea8894a4dda9b64d31c53c356bc1332a0e73f16297e3bbc0fd8516b",
+        "vertex_sha256": "d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae",
+        "poses": {
+          "Bearing": {
+            "frames": 300,
+            "peak_mm": 26.336,
+            "contacts": {
+              "self": {
+                "count": 35,
+                "first": 27,
+                "last": 201
+              }
+            }
+          },
+          "Track": {
+            "frames": 300,
+            "peak_mm": 26.324,
+            "contacts": {
+              "self": {
+                "count": 45,
+                "first": 2,
+                "last": 298
+              }
+            }
+          }
+        },
+        "pid": 58576,
+        "started": "2026-12-14T19:11:33.050693+08:00"
+      },
+      {
+        "tag": "H35Form",
+        "frames": 1852,
+        "max_origin_error_mm": 0.0,
+        "matrices_sha256": "1f2ef27d0a99a5473c814cc87514ba66182f18051bbe701f1cc718c1d39805ab",
+        "parameters_sha256": "158787d1083fdb1c2ab5d42b5b54d231153ac18b13b5b4a54078039f974ac178",
+        "vertex_sha256": "d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae",
+        "poses": {
+          "Breathe": {
+            "frames": 232,
+            "peak_mm": 23.419,
+            "contacts": {
+              "self": {
+                "count": 1,
+                "first": 57,
+                "last": 57
+              }
+            }
+          },
+          "Walk": {
+            "frames": 88,
+            "peak_mm": 26.318,
+            "contacts": {}
+          },
+          "Jog": {
+            "frames": 72,
+            "peak_mm": 29.034,
+            "contacts": {
+              "self": {
+                "count": 3,
+                "first": 66,
+                "last": 70
+              }
+            }
+          },
+          "Sprint": {
+            "frames": 80,
+            "peak_mm": 39.057,
+            "contacts": {
+              "self": {
+                "count": 4,
+                "first": 10,
+                "last": 53
+              }
+            }
+          },
+          "Stalk": {
+            "frames": 193,
+            "peak_mm": 30.961,
+            "contacts": {}
+          },
+          "Sneak": {
+            "frames": 96,
+            "peak_mm": 25.375,
+            "contacts": {}
+          },
+          "Leap": {
+            "frames": 63,
+            "peak_mm": 21.506,
+            "contacts": {
+              "self": {
+                "count": 8,
+                "first": 14,
+                "last": 21
+              }
+            }
+          },
+          "Land": {
+            "frames": 25,
+            "peak_mm": 22.946,
+            "contacts": {
+              "self": {
+                "count": 6,
+                "first": 3,
+                "last": 25
+              }
+            }
+          },
+          "Slide": {
+            "frames": 54,
+            "peak_mm": 23.379,
+            "contacts": {
+              "self": {
+                "count": 20,
+                "first": 1,
+                "last": 37
+              }
+            }
+          },
+          "Saddle": {
+            "frames": 84,
+            "peak_mm": 21.481,
+            "contacts": {}
+          },
+          "Tread": {
+            "frames": 134,
+            "peak_mm": 23.405,
+            "contacts": {}
+          },
+          "Swim": {
+            "frames": 148,
+            "peak_mm": 22.48,
+            "contacts": {
+              "self": {
+                "count": 67,
+                "first": 10,
+                "last": 148
+              }
+            }
+          },
+          "Resonate": {
+            "frames": 116,
+            "peak_mm": 22.473,
+            "contacts": {
+              "self": {
+                "count": 33,
+                "first": 1,
+                "last": 37
+              }
+            }
+          },
+          "Draw": {
+            "frames": 174,
+            "peak_mm": 23.395,
+            "contacts": {
+              "self": {
+                "count": 24,
+                "first": 13,
+                "last": 137
+              }
+            }
+          },
+          "Release": {
+            "frames": 24,
+            "peak_mm": 22.455,
+            "contacts": {
+              "self": {
+                "count": 1,
+                "first": 2,
+                "last": 2
+              }
+            }
+          },
+          "Inspect": {
+            "frames": 123,
+            "peak_mm": 23.214,
+            "contacts": {
+              "self": {
+                "count": 1,
+                "first": 2,
+                "last": 2
+              }
+            }
+          },
+          "Splice": {
+            "frames": 104,
+            "peak_mm": 22.448,
+            "contacts": {
+              "self": {
+                "count": 23,
+                "first": 6,
+                "last": 32
+              }
+            }
+          },
+          "Hit": {
+            "frames": 42,
+            "peak_mm": 20.52,
+            "contacts": {
+              "self": {
+                "count": 5,
+                "first": 3,
+                "last": 42
+              }
+            }
+          }
+        },
+        "pid": 60872,
+        "started": "2026-12-14T18:57:46.635472+08:00"
+      }
+    ],
+    "cape_frames": 0,
+    "forearm_frames": 0,
+    "self_frames": 434,
+    "rider_mount_frames": 0,
+    "cloth_mount_frames": 0
+  },
+  "key_poses": {
+    "Breathe": 112,
+    "Walk": 53,
+    "Jog": 41,
+    "Sprint": 33,
+    "Stalk": 89,
+    "Sneak": 53,
+    "Leap": 31,
+    "Land": 17,
+    "Slide": 27,
+    "Saddle": 19,
+    "Tread": 61,
+    "Swim": 37,
+    "Resonate": 51,
+    "Draw": 70,
+    "Release": 17,
+    "Inspect": 54,
+    "Splice": 42,
+    "Hit": 20
+  },
+  "stills": {
+    "method": "CPU replay of the vertex displacement, recorded billow and joint transforms. Edges vs triangles, in both directions. No pixel or GPU readback implied.",
+    "coverage": "Loose mantle below 1.086 m vs legs, mantle vs arms below 1.11 m, non-neighbouring mantle triangles. Mounted route also tests lower body and clothing against mount. Distances in metres in bind pose. No extrapolation to other inputs.",
+    "total": 15,
+    "runs": [
+      {
+        "tag": "H35Prism",
+        "frames": 15,
+        "max_origin_error_mm": 0.0,
+        "matrices_sha256": "3c12e7ebc95731ef590c61bbbf98ebafecedd348298b02f0dfc37a7428b2c932",
+        "parameters_sha256": "6156dc7fcc215974388dcd3f675ccdd9cdbb6da6cb545205841f36878ad10d4c",
+        "vertex_sha256": "d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae",
+        "poses": {
+          "Front": {
+            "frames": 1,
+            "peak_mm": 18.85,
+            "contacts": {}
+          },
+          "Blink": {
+            "frames": 1,
+            "peak_mm": 22.453,
+            "contacts": {}
+          },
+          "Haven": {
+            "frames": 1,
+            "peak_mm": 19.51,
+            "contacts": {}
+          },
+          "Quarter": {
+            "frames": 1,
+            "peak_mm": 22.461,
+            "contacts": {}
+          },
+          "Boot": {
+            "frames": 1,
+            "peak_mm": 20.112,
+            "contacts": {}
+          },
+          "Rain": {
+            "frames": 1,
+            "peak_mm": 22.515,
+            "contacts": {}
+          },
+          "Grotto": {
+            "frames": 1,
+            "peak_mm": 22.385,
+            "contacts": {}
+          },
+          "Rise": {
+            "frames": 1,
+            "peak_mm": 23.18,
+            "contacts": {}
+          },
+          "Brine": {
+            "frames": 1,
+            "peak_mm": 21.442,
+            "contacts": {}
+          },
+          "Visage": {
+            "frames": 1,
+            "peak_mm": 21.922,
+            "contacts": {}
+          },
+          "Ember": {
+            "frames": 1,
+            "peak_mm": 23.428,
+            "contacts": {}
+          },
+          "Wrist": {
+            "frames": 1,
+            "peak_mm": 23.442,
+            "contacts": {}
+          },
+          "Eclipse": {
+            "frames": 1,
+            "peak_mm": 22.426,
+            "contacts": {}
+          },
+          "Moon": {
+            "frames": 1,
+            "peak_mm": 21.478,
+            "contacts": {}
+          },
+          "Listen": {
+            "frames": 1,
+            "peak_mm": 27.27,
+            "contacts": {}
+          }
+        },
+        "pid": 27072,
+        "dimensions": [
+          3840,
+          2160
+        ],
+        "geometric_crossing_groups": [],
+        "coverage": "Same body groups as cycle before drape, plus the drape checks listed under coverage. These 15 light poses are additional to the four runs. No mount in the light poses.",
+        "started": "2026-12-14T19:05:58.447623+08:00"
+      }
+    ],
+    "cape_frames": 0,
+    "forearm_frames": 0,
+    "self_frames": 0,
+    "rider_mount_frames": 0,
+    "cloth_mount_frames": 0
+  },
+  "cape_edge": {
+    "shot": "Track",
+    "previous": "H35Compass",
+    "current": "H35Pivot",
+    "frame": 180,
+    "source_pixels_xyxy": [
+      754,
+      776,
+      795,
+      809
+    ],
+    "metric": "Count pixels with max(R, G, B) < 10 on original RGB8 capture. Bounds exclude right and bottom.",
+    "before_after": [
+      47,
+      0
+    ],
+    "survey_xyxy": [
+      680,
+      580,
+      875,
+      936
+    ],
+    "survey_first_last": [
+      174,
+      186
+    ],
+    "survey_near_black_per_frame": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "checksum": "ff50a096acdc15aa1049eb063b964317ecff35fc83bef239e2d73252d9f62902",
+    "evidence": "docs/captures/M5_Hero/CapeEdge.png"
+  },
+  "seat_test": {
+    "previous": "H35Saddle",
+    "pid": 23708,
+    "triangles": [
+      60560,
+      61720
+    ],
+    "replayed_first_to_last": [
+      1,
+      833
+    ],
+    "cloth_mount_frames_before_after": [
+      116,
+      0
+    ],
+    "before": "6b29c1fa6c58d9bdd167d9def67fdb1f467660d6574fd465327449847b1f7762",
+    "after": "457021dabd5ddd226cb05ca8fb7c7e4daa9ecddb0bd322247cf560c07f29da93",
+    "same_joint_matrices_sha256": "4e9f69bcaf211573981db41611aee90588b187f72b69372c12c93ed3f4b6c1be",
+    "fresh_capture": "H35Breeze"
+  }
+}

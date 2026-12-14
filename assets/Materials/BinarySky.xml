@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/BinarySky.shader" />
+    <surfacetexture name="star_lace" texture="Textures/Sky/Starlace.png" />
+</material>

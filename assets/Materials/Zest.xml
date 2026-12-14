@@ -1,0 +1,6 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Ceramic.shader" />
+    <surfacetexture name="glaze" texture="Textures/Sky/Starlace.png" />
+    <parameter name="slip" value=".957 .141 .012" />
+    <parameter name="wear" value="0.68" />
+</material>

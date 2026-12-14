@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Dispersal.shader" />
+    <parameter name="elapsed" value="0" />
+</material>

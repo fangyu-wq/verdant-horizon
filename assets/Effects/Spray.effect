@@ -1,0 +1,106 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParticleSystem version="2" maxPoolSize="14">
+  <Emitter emitterName="Fall">
+    <Required material="Materials/Spindrift.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="164" />
+      <BurstList>
+        <Burst count="164" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.472" max="1.16" />
+        <RandomSeedInfo randomSeeds="274540" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".023 .106 .021" max=".103 .467 .153" />
+        <RandomSeedInfo randomSeeds="274722" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-4.51 1.72 -4.23" max="4.62 7.61 4.47" />
+        <RandomSeedInfo randomSeeds="276178" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 -11 0" alwaysInWorldSpace="true" />
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0.614" />
+          <Point inVal="0.079" outVal="0.614" />
+          <Point inVal="0.22" outVal="0.53418" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Foam">
+    <Required material="Materials/Vapour.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" subImagesHorizontal="4" subImagesVertical="4" interpolationMethod="Linear" />
+    <Spawn>
+      <Rate type="Constant" constant="83" />
+      <BurstList>
+        <Burst count="15" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.371" max="1.05" />
+        <RandomSeedInfo randomSeeds="274483" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".543 .433 .563" max="1.32 1.14 1.21" />
+        <RandomSeedInfo randomSeeds="274665" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-2.4 .721 -2.31" max="2.6 4.31 2.49" />
+        <RandomSeedInfo randomSeeds="276121" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Rotation_Seeded">
+        <StartRotation type="Uniform" min="-65" max="65" />
+        <RandomSeedInfo randomSeeds="275575" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="RotationRate_Seeded">
+        <StartRotationRate type="Uniform" min="-51.415" max="51.415" />
+        <RandomSeedInfo randomSeeds="275666" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.37 0.37 0.37" />
+          <Point inVal="0.32" outVal="1.11 1.11 1.11" />
+          <Point inVal="1" outVal="1.6 1.6 1.6" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0.096" />
+          <Point inVal="0.079" outVal="0.096" />
+          <Point inVal="0.22" outVal="0.08352" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+      <Module type="SubUV">
+        <SubImageIndex type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.999" outVal="15" />
+        </SubImageIndex>
+      </Module>
+      <Module type="ParameterDynamic">
+        <DynamicParam index="0" paramName="Erode" valueMethod="UserSet" useEmitterTime="false" spawnTimeOnly="false">
+          <ParamValue type="ConstantCurve">
+            <Point inVal="0" outVal="0.01" />
+            <Point inVal="0.523" outVal="0.184" />
+            <Point inVal="1" outVal="1" />
+          </ParamValue>
+        </DynamicParam>
+      </Module>
+    </Modules>
+  </Emitter>
+</ParticleSystem>

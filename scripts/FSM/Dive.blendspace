@@ -1,0 +1,17 @@
+{
+  "type": "BlendSpace1D",
+  "name": "Dive",
+  "parameter": "moveSpeed",
+  "points": [
+    {
+      "value": 0,
+      "animation": "Animations/Neris_Tread.ani",
+      "speed": 1
+    },
+    {
+      "value": 3.75,
+      "animation": "Animations/Neris_Swim.ani",
+      "speed": 1
+    }
+  ]
+}

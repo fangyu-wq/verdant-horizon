@@ -1,0 +1,6 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Prism.shader" />
+    <surfacetexture name="archive_radiance" texture="Reflections/Archive.xml" />
+    <surfacetexture name="foundry_radiance" texture="Reflections/Foundry.xml" />
+    <surfacetexture name="causeway_radiance" texture="Reflections/Causeway.xml" />
+</material>

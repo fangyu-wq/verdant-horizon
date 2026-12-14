@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Flux.shader" />
+    <surfacetexture name="veil" texture="Textures/Sky/Starlace.png" />
+</material>

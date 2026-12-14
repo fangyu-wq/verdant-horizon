@@ -1,0 +1,5 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Rill.shader" />
+    <surfacetexture name="spume" texture="Textures/Water/DetailNormal.ktx" />
+    <surfacetexture name="veil" texture="Textures/Sky/Starlace.png" />
+</material>

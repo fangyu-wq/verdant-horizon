@@ -1,0 +1,8 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Pinna.shader" />
+    <surfacetexture name="leaf_map" texture="Textures/Foliage/Kentia.png" />
+    <parameter name="tint" value=".93 .98 1.12" />
+    <parameter name="alpha_cut" value="0.322" />
+    <parameter name="flex" value="0.056" />
+    <parameter name="tissue" value="1.08 1.11 .85" />
+</material>

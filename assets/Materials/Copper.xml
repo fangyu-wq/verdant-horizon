@@ -1,0 +1,7 @@
+<material>
+    <technique name="Techniques/PBR/PBRNoTexture.xml" />
+    <parameter name="MatDiffColor" value="0.65 0.20 0.055 1" />
+    <parameter name="MatEmissiveColor" value="0 0 0" />
+    <parameter name="Roughness" value="0.48" />
+    <parameter name="Metallic" value="0.64" />
+</material>

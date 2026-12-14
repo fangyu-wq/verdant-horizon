@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Lanternfilm.shader" />
+    <surfacetexture name="images" texture="Transmission/Seedbank1.png" />
+</material>

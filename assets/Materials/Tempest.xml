@@ -1,0 +1,6 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tempest.shader" />
+    <surfacetexture name="pattern_map" texture="EngineRes/Textures/VolumetricCloud/CloudPattern.dds" />
+    <surfacetexture name="shape_map" type="Texture3D" texture="Textures/Sky/Westerly.dds" />
+    <surfacetexture name="profile_map" texture="EngineRes/Textures/VolumetricCloud/HeightProfile.dds" />
+</material>

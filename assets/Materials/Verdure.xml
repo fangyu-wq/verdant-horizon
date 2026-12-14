@@ -1,0 +1,9 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Leaf.shader" />
+    <surfacetexture name="leaf_map" texture="Textures/Foliage/Laurel.png" />
+    <surfacetexture name="folds" texture="Textures/Foliage/LaurelFolds.png" />
+    <parameter name="tint" value=".871 .978 .93" />
+    <parameter name="alpha_cut" value="0.414" />
+    <parameter name="flex" value="0.014" />
+    <parameter name="tissue" value="1.05 1.107 .674" />
+</material>

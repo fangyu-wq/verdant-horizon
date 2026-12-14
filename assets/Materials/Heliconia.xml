@@ -1,0 +1,6 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Heliconia.shader" />
+    <surfacetexture name="cuticle" texture="Textures/Habitat/Cuticle.png" type="Texture2D" />
+    <cull value="none" />
+    <shadowcull value="none" />
+</material>

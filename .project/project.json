@@ -1,0 +1,24 @@
+{
+  "$schema": "../schemas/project.schema.json",
+  "project_id": "verdant-horizon",
+  "name": "verdant-horizon",
+  "author": {
+    "id": "fangyu"
+  },
+  "entry": "main.lua",
+  "version": "1.0.0",
+  "taptap_publish": {
+    "title": "Verdant Horizon: Sunken Wilds",
+    "description": "UrhoX pure-mesh procedural vertical slice showcasing full deferred rendering, dynamic weather, underwater ruins, and mechanical wildlife.",
+    "category": "",
+    "screen_orientation": "landscape",
+    "collection_type": "sce",
+    "trial_note": "",
+    "app_platforms": "1,2"
+  },
+  "assets": {
+    "icon": "",
+    "screenshots": [],
+    "promotional_image": ""
+  }
+}

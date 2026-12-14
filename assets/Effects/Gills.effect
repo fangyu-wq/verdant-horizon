@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParticleSystem version="2" maxPoolSize="14">
+  <Emitter emitterName="Oxygen">
+    <Required material="Materials/Spindrift.xml" emitterDuration="2.23" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="37" />
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.62" max="2.67" />
+        <RandomSeedInfo randomSeeds="396691" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".022 .032 .019" max=".096 .113 .08" />
+        <RandomSeedInfo randomSeeds="396873" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Location_Seeded">
+        <StartLocation type="Uniform" min="-.2 -.1 -.14" max=".2 .1 .14" />
+        <RandomSeedInfo randomSeeds="397055" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.289 .21 -.238" max=".341 1.02 .243" />
+        <RandomSeedInfo randomSeeds="398329" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 .81 0" alwaysInWorldSpace="true" />
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.079" outVal="0.87" />
+          <Point inVal="0.22" outVal="0.7569" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+</ParticleSystem>

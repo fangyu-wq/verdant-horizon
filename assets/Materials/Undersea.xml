@@ -1,0 +1,4 @@
+<material>
+    <technique name="Techniques/PBR/PBRNoTexture.xml" />
+    <parameter name="UnderwaterFog" value="2500 0.045 0.17 0.002" />
+</material>

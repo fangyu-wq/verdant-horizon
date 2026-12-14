@@ -1,0 +1,11 @@
+# Scene and film fingerprints cover the exact source bytes, including line endings.
+* -text
+*.ani binary
+*.dds binary
+*.jpg binary
+*.mdl binary
+*.mp4 binary
+*.npz binary
+*.png binary
+*.wtg binary
+*.wtr binary

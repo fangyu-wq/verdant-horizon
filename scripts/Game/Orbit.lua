@@ -1,0 +1,108 @@
+-- Shared lens for play, over-shoulder focus and free survey. The library handles wall collision.
+require "urhox-libs.Camera.ThirdPersonCamera"
+local V,Q=Vector3,Quaternion
+local max,min,abs=math.max,math.min,math.abs
+---@class SurveyCamera
+---@field camera Camera
+---@field target Node
+---@field focus Node
+---@field lens DepthOfField
+---@field boom ThirdPersonCameraInstance
+---@field yaw number
+---@field pitch number
+---@field distance number
+---@field jiggle number
+---@field timer number
+---@field free boolean
+---@field locked boolean
+---@field herb boolean
+---@field shoulder number
+local M={}
+M.__index=M
+
+---@param scene Scene
+---@param camera Camera
+---@param actor Node
+function M.new(scene,camera,actor)
+    local modes={
+        normal={offset=V(.452,1.498,0),distance=3.72,fov=54.4},
+        crouch={offset=V(.621,1.29,.12),distance=3.104,fov=49.2},
+        observe={offset=V(.826,1.454,.119),distance=2.83,fov=47.8},
+        aquatic={offset=V(.972,1.36,.144),distance=3.267,fov=52.6},
+        aiming={offset=V(.691,1.49,.083),distance=2.217,fov=36},
+        sprint={offset=V(.37,1.514,.194),distance=4.342,fov=60},
+        ride={offset=V(.52,2.197,0),distance=6.311,fov=60.1},
+        gallop={offset=V(.34,2.3,.36),distance=7.109,fov=65},
+        dive={offset=V(.62,1.14,.29),distance=3.78,fov=59.4},
+        surf={offset=V(.52,1.716,0),distance=4.019,fov=58},
+        lift={offset=V(.817,1.177,0),distance=4.115,fov=55.7},
+    }
+    local boom=ThirdPersonCamera.Create(scene,{modes=modes,initialMode="normal",
+        collisionMask=CollisionLayerStatic|CollisionLayerPlatform,nearClip=.083,farClip=12000,
+        minDistance=.398,collisionPadding=.241,transitionSpeed=10,collisionRecoverySpeed=6,collisionApproachSpeed=143})
+    local target=scene:CreateChild("Viewer")
+    target.position=actor.worldPosition
+    local lens=camera.node:GetComponent("DepthOfField")
+    lens.focalRange=24
+    lens.nearBlurScale=.103
+    lens.farBlurScale=.132
+    lens.maxBlur=2.62
+    local focus=scene:CreateChild("FocusTarget")
+    local self=setmetatable({camera=camera,target=target,focus=focus,boom=boom,lens=lens,
+        yaw=-2.1,pitch=7.6,free=false,herb=false,shoulder=0.,distance=0.,jiggle=0.,timer=0.,locked=false},M)
+    self:follow(.03,actor.position,"normal")
+    return self
+end
+
+---@param c ArkCommand
+function M:look(dt,c)
+    if self.locked then return end
+    local scale=c.aim and .077 or .134
+    self.yaw=(self.yaw+c.dx*scale+180)%360-180
+    self.pitch=max(self.free and -89 or -54,min(self.free and 89 or 72,self.pitch+c.dy*scale))
+    if self.free then
+        local n=self.camera.node
+        n.rotation=Q(self.pitch,self.yaw,0)
+        local d=V(c.x,0,c.z)
+        local lift=(c.up and 1 or 0)-(c.aim and 1 or 0)
+        local movement=n.rotation*d+V(0,lift,0)
+        if movement.length>1 then movement=movement:Normalized() end
+        n.position=n.position+movement*(dt*(c.boost and 46 or 10))
+        self.focus.position=n.position+n.direction*19
+        self.lens:FocusOnNode(self.focus)
+        self.camera.fov=max(21,min(79,self.camera.fov-c.wheel*3.1))
+    end
+end
+
+---@param p Vector3
+function M:follow(dt,p,mode)
+    if self.free or self.locked then return end
+    local old=self.target.position
+    local smooth=1.-math.exp(-13.*dt)
+    self.target.position=V(p.x,abs(p.y-old.y)>1.4 and p.y or old.y+smooth*(p.y-old.y),p.z)
+    -- A slow arc around a stationary collector separates the flower from the
+    -- head and braids. The normal camera yaw is never rewritten.
+    local study=self.herb and (mode=="normal" or mode=="dive")
+    local k=study and 4.24 or 7.85
+    self.shoulder=self.shoulder+((study and 1. or 0.)-self.shoulder)*(1.-math.exp(-k*dt))
+    self.boom:SetMode(study and (mode=="dive" and "aquatic" or "observe") or mode)
+    self.timer=self.timer+dt
+    self.jiggle=max(0.,self.jiggle-1.92*dt)
+    local amp=self.jiggle*self.jiggle
+    local pitch=self.pitch
+    if mode=="crouch" then pitch=max(13.2,pitch) end
+    self.boom:Update(dt,self.target,self.yaw-25.4*self.shoulder+amp*math.sin(self.timer*69),pitch+amp*math.sin(self.timer*93))
+    local view=self.boom:GetNode()
+    self.camera.node:SetWorldTransform(view.position,view.rotation)
+    self.camera.fov=self.boom:GetCamera().fov
+    self.distance=self.boom:GetCurrentDistance()
+    local d=mode=="aiming" and 23. or self.distance+.425
+    self.focus.position=view.position+view.direction*d
+    self.lens.focalRange=mode=="lift" and 244 or (mode=="aiming" and 17 or 44)
+    self.lens:FocusOnNode(self.focus)
+end
+
+function M:ray()
+    return self.camera:GetScreenRay(.5,.5)
+end
+return M

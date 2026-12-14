@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "worldSize": 2048,
+  "regionSize": 256,
+  "sampleSpacing": 1,
+  "height": { "min": -47, "step": 0.01 },
+  "globalMap": { "path": "WorldTerrain/global.wtg", "sampleSpacing": 8 },
+  "regions": { "pathPattern": "WorldTerrain/regions/r_{x}_{z}.wtr", "countX": 8, "countZ": 8 },
+  "layers": [
+    { "name": "grass" },
+    { "name": "rock" },
+    { "name": "sand" },
+    { "name": "dirt" }
+  ]
+}

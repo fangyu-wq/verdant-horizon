@@ -1,0 +1,6 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Chorus.shader" />
+    <parameter name="originating" value="1" />
+    <parameter name="amplitude" value="2.1" />
+    <parameter name="hue" value="0.15 1.82 1.59" />
+</material>

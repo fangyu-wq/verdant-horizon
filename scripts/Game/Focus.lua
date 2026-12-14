@@ -1,0 +1,143 @@
+-- The scan projects onto a slightly raised copy of each service plate. Geometry masks keep
+-- those shells out of the skeletal picking pass. No toon surface is active in the normal view.
+local V,Q=Vector3,Quaternion
+---@class SpectralMark
+---@field node Node
+---@field point Node
+---@field subject WildMachine|nil
+---@field index integer
+---@field size number
+---@field tank boolean
+---@field remaining number
+
+---@class FocusProjector
+---@field marks SpectralMark[]
+---@field amber Material
+---@field cyan Material
+---@field age number
+---@field pulse number
+---@field weather ArkWeather
+---@field studied boolean[]
+---@field study number[]
+---@field count integer
+local F={}
+F.__index=F
+
+---@param host Node
+---@param position Vector3
+---@param model Model
+---@param ratio Vector3
+---@param subject? WildMachine
+function F:mark(host,position,model,ratio,subject,slot,isTank)
+    local shell=host:CreateChild("SonarPlate",LOCAL)
+    shell.position=position
+    shell.scale=ratio
+    shell.enabled=false
+    local mesh=shell:CreateComponent("StaticModel",LOCAL)
+    mesh.model=model
+    mesh.viewMask=1
+    mesh.drawDistance=92
+    mesh.castShadows=false
+    mesh.material=isTank and self.cyan or self.amber
+    mesh:SetOutlineEnabled(true)
+    mesh:SetOutlineThickness(.00227)
+    mesh:SetOutlineColor(isTank and Color(.021,1.,.888,1) or Color(1.,.71,.209,1.))
+    mesh:SetOutlineZBias(.012)
+    self.marks[#self.marks+1]={node=shell,point=host,subject=subject,index=slot or 0,
+        size=ratio.x,tank=isTank==true,remaining=0.}
+    return shell
+end
+
+---@param scene Scene
+---@param herd WildMachine[]
+---@param weather ArkWeather
+function F.new(scene,herd,weather)
+    local a=assert(cache:GetResource("Material","Materials/Auric.xml"))
+    local crystal=a:Clone()
+    crystal:SetShaderParameter("amber",Variant(V(.039,1.42,1.074)))
+    local self=setmetatable({marks={},amber=a,cyan=crystal,weather=weather,age=0.,pulse=0.,
+        studied={false,false,false},study={0.,0.,0.},count=0},F)
+    local sample=scene:GetChild("PlateSample",true):GetComponent("StaticModel").model
+    local cell=CylinderGeometry(.342,.342,.89,18):ToModel()
+    for _,animal in ipairs(herd) do
+        for i,part in ipairs(animal.spec.plates) do
+            local sc=part[4]
+            self:mark(animal.bone["Plate"..i],V(0,0,sc*.021),sample,V.ONE*(sc*1.036),animal,i)
+            self:mark(animal.bone["Tank"..i],V.ZERO,cell,V.ONE*sc,animal,i,true)
+        end
+    end
+    for i=1,2 do
+        local bell=scene:GetChild("Bell"..i,true):GetChild("Resonator")
+        self:mark(bell,V.ZERO,OctahedronGeometry(.59,0):ToModel(),V(.52,1.24,.52),nil,0,true)
+    end
+    local lock=scene:GetChild("Lock",true)
+    local key=scene:GetChild("Keystone",true)
+    local desk=scene:GetChild("Armature",true)
+    local button=CylinderGeometry(.726,.726,.25,48):ToModel()
+    self:mark(lock,V(0,2.65,-1.167),button,V.ONE).rotation=Q(90,V.RIGHT)
+    self:mark(key,V.ZERO,key:GetComponent("StaticModel").model,V.ONE*1.078,nil,0,true)
+    self:mark(desk,V(0,1.533,14.1),OctahedronGeometry(.62,0):ToModel(),V.ONE,nil,0,true)
+    return self
+end
+
+function F:resetJournal()
+    self.studied={false,false,false}
+    self.study={0.,0.,0.}
+    self.count=0
+end
+
+-- Hold a scanned animal in the centre third of the view. Looking behind a wall does not count.
+---@param g ArkSession
+function F:observe(g,dt)
+    local cam=g.orbit.camera.node
+    local eye=cam.worldPosition
+    for i=1,3 do
+        local watch=g.watchers[i]
+        local a=watch.animal
+        if not self.studied[i] and watch.mark>0 and self.pulse>0 and not a.rider and not a.defeated then
+            local at=a.node.worldPosition+V.UP*(a.spec.height*.5)
+            local d=at-eye
+            if d.length<32 and d.length>.01 and d:Normalized():DotProduct(cam.worldDirection)>.943 and watch:visible(eye,at) then
+                self.study[i]=math.min(1.,self.study[i]+dt*.414)
+                if self.study[i]>=1 then
+                    self.studied[i]=true
+                    self.count=self.count+1
+                    if g.hp>0 then g.hp=math.min(100.,g.hp+12.) end
+                    g.journey:notify("野外图鉴   "..self.count.." / 3     "..a.spec.title.."  ·  已记录",3.16)
+                    if g.sound then g.sound:emit("spring",nil,.341,1.+i*.16) end
+                    g.report("VH/OBSERVED "..a.kind.." total="..self.count)
+                end
+            else self.study[i]=math.max(0.,self.study[i]-dt*.15) end
+        end
+    end
+end
+
+function F:clear()
+    self.pulse=0.
+    self.weather.pulseTime=99.
+    for _,m in ipairs(self.marks) do m.remaining=0. m.node.enabled=false end
+end
+
+function F:update(dt)
+    local w=self.weather
+    self.pulse=math.max(0.,self.pulse-dt)
+    self.age=self.age+dt
+    if not w.scanFX then self:clear() return end
+    if w.energy>0 then self.pulse=7.6 end
+    if self.pulse>.0 then
+        self.amber:SetShaderParameter("seconds",Variant(self.age))
+        self.cyan:SetShaderParameter("seconds",Variant(self.age))
+    end
+    for _,m in ipairs(self.marks) do
+        local a=m.subject
+        if w.energy>.0 and (m.node.worldPosition-w.origin).length<w.radius then
+            m.remaining=6.59
+        else m.remaining=math.max(0.,m.remaining-dt) end
+        local allowed=(not a and m.point.enabled) or (a~=nil and not a.rider and not a.defeated and not a.spent[m.index] and
+            (a.unclad[m.index]==true)==m.tank)
+        if allowed and m.point.name=="Resonator" then allowed=m.point:GetComponent("StaticModel").enabled end
+        local lit=m.remaining>0 and allowed
+        if lit~=m.node.enabled then m.node.enabled=lit end
+    end
+end
+return F

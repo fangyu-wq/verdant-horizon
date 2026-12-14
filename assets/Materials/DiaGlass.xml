@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/DiaGlass.shader" />
+    <surfacetexture name="patina" texture="Textures/Sky/Starlace.png" />
+</material>

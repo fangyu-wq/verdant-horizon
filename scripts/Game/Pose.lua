@@ -1,0 +1,409 @@
+-- Locomotion mixer, inertial dress and two-link IK for the surveyor.
+local V,Q=Vector3,Quaternion
+local links=require "Game.Links"
+local solve=links.solve
+local sin,min,max,abs=math.sin,math.min,math.max,math.abs
+-- Align the hinge with the orbital plane. Closing on a global axis lifts the outer canthus.
+local hingeL,hingeR=V(.933,0,.359),V(.933,0,-.359)
+local states={Ground=0,Crouch=1,Leap=2,Land=3,Slide=4,Saddle=5,Dive=6,Resonate=7,Draw=8,Release=9,Inspect=10,Splice=11,Hit=12}
+---@class ExpeditionPose
+---@field actor Node
+---@field model Node
+---@field lens Node
+---@field charging number
+---@field showing boolean
+---@field pads StaticModel[]
+---@field pearl Light
+---@field indigo Light
+---@field mesh AnimatedModel
+---@field fsm AnimationStateMachine
+---@field terrain WorldTerrain
+---@field solids PhysicsWorld
+---@field sims KawaiiPhysics[]
+---@field bones table<string, Node>
+---@field elapsed number
+---@field speed number
+---@field pitch number
+---@field yaw number
+---@field lift number
+---@field draw number
+---@field range number
+---@field wind number
+---@field wake number
+---@field ripple number
+---@field leadArm integer
+---@field state string
+---@field touching boolean
+---@field replant number
+local M={}
+M.__index=M
+
+---@param scene Scene
+---@param terrain WorldTerrain
+function M.new(scene,terrain)
+    local actor=scene:GetChild("Trailblazer")
+    local node=actor:GetChild("Neris")
+    local mesh=node:GetComponent("AnimatedModel")
+    ---@type table<string,Node>
+    local bones={}
+    for i=0,mesh.skeleton.numBones-1 do
+        local part=mesh.skeleton:GetBone(i)
+        bones[part.name]=part.node
+    end
+    -- LoadXML also restores the authoring hierarchy. Only the live skeleton
+    -- receives the pose and foot IK; keep the strands' local bind offset.
+    local strands=assert(node:GetChild("Filament",true))
+    if strands.parent~=bones.Head then bones.Head:AddChild(strands) end
+    local sims=node:GetComponents("KawaiiPhysics")
+    assert(#sims==3,"garment binding")
+    local fsm=node:GetOrCreateComponent("AnimationStateMachine")
+    assert(fsm:LoadFromJSONFile(assert(cache:GetResource("JSONFile","FSM/Neris.fsm"))),"expedition FSM")
+    fsm:Start()
+    local self=setmetatable({
+        pads={actor:GetChild("TreadL"):GetComponent("StaticModel"),actor:GetChild("TreadR"):GetComponent("StaticModel")},
+        pearl=actor:GetChild("Pearl"):GetComponent("Light"),indigo=actor:GetChild("Indigo"):GetComponent("Light"),
+        actor=actor,model=node,lens=actor:GetChild("Heliograph"),showing=false,charging=1.,mesh=mesh,terrain=terrain,solids=scene:GetComponent("PhysicsWorld"),sims=sims,fsm=fsm,bones=bones,state="Ground",
+        elapsed=0.,speed=0.,lift=0.,leadArm=0,pitch=0.,yaw=0.,draw=0.,touching=true,replant=1.,range=0.,wind=0.,wake=0.,ripple=0.
+    },M)
+    return self
+end
+
+-- Pivot the stroke about the rest pelvis (atelier/Bind.py). The physical
+-- sphere, camera boom and the player's navigation position stay independent.
+local pelvisPivot=V(0,.918,.032)
+---@param point Vector3
+---@param bearing Quaternion
+---@param tilt number
+function M:stroke(point,bearing,tilt)
+    local pitch=Q(tilt,V.RIGHT)
+    self.actor:SetWorldTransform(point+bearing*(pelvisPivot-pitch*pelvisPivot),bearing*pitch)
+end
+
+-- The wrist furthest forward is about to press down. Listen for its return
+-- towards the chest. The two thresholds reject jitter and the tread blend.
+---@return integer,Vector3
+function M:pull()
+    if self.state~="Dive" or self.speed<=.96 or self.fsm:GetCurrentState(0)~="Dive" then
+        self.leadArm=0
+        return 0,V.ZERO
+    end
+    local l=self.bones.HandL.worldPosition
+    local r=self.bones.HandR.worldPosition
+    local lead=(r-l):DotProduct(self.actor.worldDirection)
+    local side=self.leadArm
+    if side~=0 and lead*side<.216 then
+        self.leadArm=0
+        return side,side>0 and r or l
+    end
+    if abs(lead)>.40 then self.leadArm=lead>0 and 1 or -1 end
+    return 0,V.ZERO
+end
+
+function M:animate(dt,stance,speed,storm)
+    assert(states[stance],stance)
+    self.elapsed=self.elapsed+dt
+    if self.state~=stance and (self.state=="Dive" or self.state=="Saddle" or self.state=="Leap"
+        or self.state=="Inspect" or self.state=="Slide") then self.replant=0. end
+    self.replant=min(1.,self.replant+dt*(self.state=="Leap" and 10. or 5.8))
+    -- Boarding moves the root straight to the saddle socket. A blend from
+    -- the previous ground pose would carry the rider through the hull. Move
+    -- the cloth support to the sloped rear bolster before the next substep.
+    if self.state~=stance and (self.state=="Saddle" or stance=="Saddle") then
+        local cape=self.sims[2] --[[@as KawaiiPhysics]]
+        local floor=cape:GetPlanarLimit(0)
+        local ride=stance=="Saddle"
+        if ride or stance=="Ground" then self.fsm:ForceState(stance,0) end
+        floor.offsetLocation=ride and V(0,1.095,-.398) or V(0,.079,0)
+        floor.offsetRotation=Q(V.FORWARD,ride and V(0,1,-.302):Normalized() or V.UP)
+        assert(cape:SetPlanarLimit(0,floor))
+        for _,sim in ipairs(self.sims) do sim:ResetDynamics() end
+    end
+    self.state,self.speed=stance,speed
+    -- A wildcard includes the current state. Clear the request once the transition has been consumed.
+    self.fsm:SetInt("stance",self.fsm:GetCurrentState(0)==stance and -1 or states[stance])
+    self.fsm:SetFloat("moveSpeed",speed)
+    local underwater=stance=="Dive"
+    local weight=1-math.exp(-17*dt)
+    self.draw=self.draw+(((stance=="Draw" or stance=="Release") and 1. or 0.)-self.draw)*weight
+    -- Blend the walking wake into crosswind. Under water the fabric is nearly neutrally buoyant.
+    local drift=.063+storm*.174
+    local x=drift*(.358+sin(self.elapsed*2.61)*.547+.193*sin(self.elapsed*5.24))
+    local flow=self.model.worldDirection*(-min(.59,speed*.079)-.074)+V(x,drift*.174,.035*sin(self.elapsed*2.1))
+    -- Air trapped under the mantle escapes over several steps after braking.
+    local pressure=underwater and .06 or min(1.,speed*.13+storm*.31)
+    self.wake=self.wake+(pressure-self.wake)*(1.-math.exp(-dt*8.))
+    self.ripple=self.ripple+dt*(2.2+12.*self.wake)
+    self.mesh:SetInstanceShaderParameter("billow",Vector2(self.ripple,self.wake))
+    for i,joint in ipairs(self.sims) do
+        joint:SetGravity(V(0,underwater and .46 or (i==2 and -6.2 or -3.27),0))
+        -- The front locks and the embroidered apron are in the lee of the body.
+        local wind=flow
+        if i==1 then wind=flow*.124+self.model.worldDirection*.022 end
+        if i==2 and not underwater then
+            local gust=sin(self.ripple)+.46*sin(self.ripple*.67)
+            wind=flow*.83+V(0,self.wake*(.067+.154*gust),0)
+        end
+        if i==3 then wind=V(x*.062,.003,0)+self.model.worldDirection*(.032+min(speed*.019,.117)) end
+        joint:SetSimpleExternalForce(wind)
+    end
+    self.wind=x
+end
+
+---@param self ExpeditionPose
+---@param target Vector3
+---@param pole Vector3
+---@param orientation Quaternion
+---@param basis Quaternion
+---@param roll? number
+local function twobone(self,keys,target,pole,orientation,basis,roll)
+    -- Rest segments are in model coordinates. Solve both arcs in that same
+    -- frame so turning 180 degrees cannot twist the calf inside the boot.
+    local a,b,c=self.bones[keys[1]],self.bones[keys[2]],self.bones[keys[3]]
+    local back=basis:Inverse()
+    local upper,lower=solve(b.position,c.position,back*(target-a.worldPosition),back*pole)
+    if roll and roll>0. then
+        -- Distribute the returning arm's twist as in atelier/Motion.py.
+        local sleeve=Q(-32.*roll,b.position:Normalized())
+        upper=upper*sleeve
+        lower=sleeve:Inverse()*lower*Q(14.*roll,c.position:Normalized())
+    end
+    a.worldRotation=basis*upper
+    b.rotation=lower
+    c.worldRotation=orientation
+    return (target-c.worldPosition).length
+end
+
+-- The knuckle row follows the glove axis used by atelier/Bind.py. Preserve
+-- the solved forearm's line and allow a small turn of the palm towards the prop.
+---@param forward Vector3
+---@param across Vector3
+local function palm(forward,across)
+    local f=forward:Normalized()
+    local x=across:CrossProduct(f)
+    if x.lengthSquared<.0001 then
+        x=(abs(f.z)<.95 and V.FORWARD or V.RIGHT):CrossProduct(f)
+    end
+    x=x:Normalized()
+    return Q(x,f:CrossProduct(x),f)
+end
+local gloveAxis=V(0,.106,.993)
+
+-- The rear tread is 11.5 mm higher in the scan. With the authored -5.32
+-- degree ankle correction both heel and ball touch the same tangent plane.
+local planted=.0953
+local legs={{"ThighL","ShinL","AnkleL"},{"ThighR","ShinR","AnkleR"}}
+local arms={{"ArmL","ForeL","HandL"},{"ArmR","ForeR","HandR"}}
+---@param point Vector3
+function M:support(point)
+    if links.deck(point) and abs(point.y-links.deckY)<.82 then
+        local sample=V(point.x,links.deckY+.245,point.z)
+        local deck=self.solids:RaycastSingle(Ray(sample,V.DOWN),.49,CollisionLayerStatic)
+        if deck.body and deck.normal.y>.82 then return deck.position.y,deck.normal end
+        return links.deckY,V.UP
+    end
+    if point.z>160. and point.z<168.31 and abs(point.x+26.)<5.64 then
+        -- The grating sits 68 mm above the SeaCave collision triangle,
+        -- measured perpendicular to the belt. Keep the leading sole out of it.
+        local p=V(point.x,self.actor.worldPosition.y+1.04,point.z)
+        local hit=self.solids:RaycastSingle(Ray(p,V.DOWN),2.12,CollisionLayerStatic)
+        if hit.body and hit.body.node.name=="SeaCave" and hit.normal.y>.6 then
+            local slope=hit.normal.y<.94
+            local sole=slope and (.068+planted)/hit.normal.y-planted or 0.
+            return hit.position.y+sole,hit.normal
+        end
+    end
+    if point.z< -128 then
+        local y=self.terrain:GetHeight(point)
+        if self.actor.worldPosition.y-y>.066 then
+            local hit=self.solids:RaycastSingle(Ray(point+V(0,.462,0),V.DOWN),1.21,CollisionLayerStatic)
+            if hit.body and hit.body.node.name=="SolidScree" and hit.position.y>y and hit.normal.y>.486 then
+                return hit.position.y,hit.normal
+            end
+        end
+        if abs(y-point.y)<.74 then return y,self.terrain:GetNormal(point) end
+    end
+    return self.actor.worldPosition.y,V.UP
+end
+
+---@param node Node
+---@param a Vector3
+---@param b Vector3
+local function filament(node,a,b)
+    local delta=b-a
+    node.position=a
+    node.rotation=Q(V.FORWARD,delta:Normalized())
+    node.scale=V(1,1,max(.001,delta.length))
+end
+
+-- Surface samples picked from the sole in bind coordinates, including
+-- the curved toe cap for the kneeling pose and the rear edge for a slide.
+local heelEnd,heelFace=V(0,-.0926,-.045),V(0,-.0946,-.014)
+local toePad,toeTip,toeLip=V(0,-.045,.006),V(0,-.039,.035),V(0,-.027,.059)
+---@param self ExpeditionPose
+---@param index integer
+---@param rotation Quaternion
+---@param root Vector3
+local function footprint(self,index,rotation,root)
+    local leg=assert(legs[index],"footprint side")
+    local ankle=self.bones[leg[3]]
+    local ball=self.bones[index==1 and "ToeL" or "ToeR"]
+    local pos=ankle.worldPosition
+    local y,n=self:support(pos)
+    local a=rotation:Inverse()*ankle.worldRotation
+    local q=a*ball.rotation
+    local plane=min((a*heelEnd).y,(a*heelFace).y,
+        (a*ball.position).y+min((q*toePad).y,(q*toeTip).y,(q*toeLip).y))
+    local clearance=max(.031,-plane)
+    local lift=0.
+    if (self.state=="Ground" or self.state=="Crouch") and self.speed>.05 then
+        lift=max(0.,pos.y-root.y-clearance-.017)
+    end
+    -- A recovering foot should not drag the hips down a slope. Release
+    -- the boot from the terrain normal as it clears the ground, while
+    -- retaining clearance over an uphill step.
+    local swing=min(1.,lift/.095)
+    swing=swing*swing*(3.-2.*swing)
+    local floor=y+(clearance-.0025)/max(.72,n.y)
+    local point=V(pos.x,max(floor,floor+lift+(pos.y-floor-lift)*swing),pos.z)
+    local pose=Q(V.UP,n)*ankle.worldRotation
+    local f=self.replant*self.replant*(3.-2.*self.replant)
+    if self.replant<1. then point=pos:Lerp(point,f) end
+    if swing>0. or self.replant<1. then pose=ankle.worldRotation:Slerp(pose,f*(1.-swing)) end
+    local v=point-self.bones[leg[1]].worldPosition
+    local reserve=.001+.008*swing
+    local reach=self.bones[leg[2]].position.length+ankle.position.length-reserve
+    local down=math.sqrt(max(.001,reach*reach-v.x*v.x-v.z*v.z))+v.y
+    return point,pose,min(down,(y-root.y)*self.replant*(1.-swing),0.)
+end
+
+---@param w ArkWeather
+function M:ik(w)
+    local root,rotation=self.actor.worldPosition,self.actor.worldRotation
+    local state=self.state
+    local blink=max(0.,1.-abs((self.elapsed%4.31)-2.778)*11.)
+    local narrow=self.draw*(.33+.67*self.charging)*(1.-blink)
+    self.bones.LidL.rotation=Q(blink*9+1.26*narrow,hingeL)
+    self.bones.LidR.rotation=Q(blink*9+1.02*narrow,hingeR)
+    self.mesh:SetInstanceShaderParameter("shutter",blink)
+    if self.touching and state~="Saddle" and state~="Leap" and state~="Dive" then
+        local left,q1,d1=footprint(self,1,rotation,root)
+        local right,q2,d2=footprint(self,2,rotation,root)
+        local drop=max(-.138,min(d1,d2))
+        self.lift=drop
+        local pelvis=self.bones.Pelvis
+        pelvis.position=pelvis.position+V(0,drop,0)
+        for i,keys in ipairs(legs) do
+            local width=state=="Crouch" and .64 or (state=="Draw" and .381 or .19)
+            local pole=rotation*V(i==1 and -width or width,0,1)
+            if state=="Slide" then pole=rotation*V(i==1 and -1.4 or 1.4,.8,1.) end
+            twobone(self,keys,i==1 and left or right,pole,i==1 and q1 or q2,rotation)
+        end
+    end
+    local active=self.draw>.124
+    if active~=self.showing then
+        self.lens:SetDeepEnabled(active)
+        self.showing=active
+    end
+    if self.draw>.018 then
+        local strength=self.draw
+        local frame=rotation*Q(self.pitch*strength,self.yaw*strength,0)
+        local look=self.bones.Head.worldRotation:Slerp(frame,strength*.62)
+        local neck=self.bones.Neck
+        neck.worldRotation=neck.worldRotation:Slerp(frame,strength*.236)
+        self.bones.Head.worldRotation=look
+        local pivot=self.bones.Chest.worldPosition
+        for i,keys in ipairs(arms) do
+            local tip=self.bones[keys[3]]
+            local bend=i==1 and V(-.91,-.56,-.76) or V(1.,-.117,-.97)
+            local goal
+            if i==1 then
+                -- Aim from the shoulder, respecting the shorter A-pose arm
+                -- even at the two pitch limits. The elbow retains a small bend.
+                goal=self.bones.ArmL.worldPosition+frame*V(.083,.095,.423)
+            else
+                goal=pivot+frame*V(.210,.136,.033+.209*(1-self.charging))
+            end
+            local target=tip.worldPosition:Lerp(goal,strength)
+            local authored=tip.worldRotation
+            local roll=i==2 and strength*max(.18,1.-self.pitch*self.pitch/5420.) or 0.
+            local gap=twobone(self,keys,target,frame*bend,authored,rotation,roll)
+            local axis=(tip.worldPosition-self.bones[keys[2]].worldPosition):Normalized()
+            local forward=axis:Lerp(frame*V.FORWARD,i==1 and .49 or .14)
+            local align=palm(forward,frame*V.UP)*palm(tip.position,gloveAxis):Inverse()
+            tip.worldRotation=authored:Slerp(align,strength)
+            if i==1 then self.range=gap end
+        end
+        if active then
+            local a=self.mesh.skeleton:GetBone("GripL"):GetFinalWorldTransform().translation
+            local b=self.mesh.skeleton:GetBone("GripR"):GetFinalWorldTransform().translation
+            local scale=min(1.,strength*1.08)
+            self.lens:SetWorldTransform(a,frame,V.ONE*scale)
+            local light=(frame:Inverse()*(b-a))*(1/scale)
+            filament(self.lens:GetChild("North"),V(0,.596,-.204),light)
+            filament(self.lens:GetChild("South"),V(0,-.596,-.204),light)
+            filament(self.lens:GetChild("Ray"),light,V(.042,.056,.31))
+        end
+    end
+    -- Keep the two diffuse sources at a fixed distance from the costume
+    -- through crouch, crawl and vehicle tilt. Don't overpower direct sunlight.
+    local head=self.bones.Head
+    local chest=self.bones.Chest
+    local light=-w.sun.node.worldDirection
+    local deep=min(1.,max(0.,-head.worldPosition.y))
+    local day=(1.-w.night)*(1.-w.storm)*(1.-deep)
+    local key=day*max(0.,head.worldDirection:DotProduct(light))
+    local back=day*max(0.,-chest.worldDirection:DotProduct(light))
+    self.pearl.node.worldPosition=head:LocalToWorld(V(.482,.429,.965))
+    self.pearl.brightness=(2.108+deep*1.48-.955*w.night+.832*self.draw)*(1.-.977*key)
+    self.indigo.node.worldPosition=chest:LocalToWorld(V(-.396,-.073,-1.093))
+    self.indigo.brightness=(2.55+deep*1.74-1.01*w.night)*(1.-.855*back)
+end
+
+---@param material Material
+function M:occlusion(material)
+    local p=self.actor.worldPosition
+    local active=self.touching and self.state~="Saddle" and self.state~="Dive" and self.state~="Leap"
+    for _,pad in ipairs(self.pads) do pad.enabled=active end
+    material:SetShaderParameter("footfall",Variant(Vector4(p.x,p.y,p.z,active and 1. or 0.)))
+    if not active then return end
+    for i,leg in ipairs(legs) do
+        local joint=self.bones[leg[3]]
+        local ball=self.bones[i==1 and "ToeL" or "ToeR"]
+        local heel=joint:LocalToWorld(V(0,-.062,-.025))
+        local toe=ball:LocalToWorld(V(0,-.013,.011))
+        local pad=assert(self.pads[i],"missing boot contact patch")
+        pad.node.worldPosition=(heel+toe)*.5
+        pad:SetInstanceShaderParameter("heel",heel)
+        pad:SetInstanceShaderParameter("ball",toe)
+        material:SetShaderParameter(i==1 and "left_heel" or "right_heel",Variant(heel))
+        material:SetShaderParameter(i==1 and "left_toe" or "right_toe",Variant(toe))
+    end
+end
+
+local chainEnds={"PlaitL7","M2_5","SashR5"}
+function M:check()
+    local notes={}
+    local wrist=self.mesh.skeleton:GetBone("HandL"):GetFinalWorldTransform().translation
+    for i,sim in ipairs(self.sims) do
+        local key=assert(chainEnds[i],"missing cloth endpoint")
+        local link=self.mesh.skeleton:GetBone(key)
+        local delta=(link:GetFinalWorldTransform().translation-link.node.worldPosition).length
+        notes[i]=sim:GetRootBoneName().."="..string.format("%.4f",delta).."/"..sim:GetDiagnostic()
+    end
+    local yGround=self.terrain:GetHeight(self.actor.worldPosition)
+    local strings={string.format("dy%.4f",self.actor.worldPosition.y-yGround)}
+    for i,leg in ipairs(legs) do
+        local foot=self.bones[leg[3]].worldPosition
+        local ground=self:support(foot)
+        local heel=self.mesh.skeleton:GetBone(leg[3]):GetFinalWorldTransform()
+        local boot=self.mesh.skeleton:GetBone(i==1 and "ToeL" or "ToeR"):GetFinalWorldTransform()
+        local h=heel*V(0,-.0945,-.014) --[[@as Vector3]]
+        local t=boot*V(0,-.045,.004) --[[@as Vector3]]
+        local hy=self:support(h)
+        local ty=self:support(t)
+        strings[i+1]=string.format("%.4f@%.3f[heel=%+.4f toe=%+.4f]",foot.y-ground-planted,ground,h.y-hy,t.y-ty)
+    end
+    return string.format("VH/NERIS %s phase=%.3f age=%.3f ankle=%s reach=%.3f hand=%.3f %s",self.fsm:GetCurrentState(0),
+        self.fsm:GetNormalizedTime(0),self.fsm:GetStateTime(0),table.concat(strings,","),self.range,wrist.y-self.actor.worldPosition.y,table.concat(notes," "))
+end
+return M

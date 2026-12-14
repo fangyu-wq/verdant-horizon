@@ -1,0 +1,169 @@
+{
+  "name": "Heliograph",
+  "defaultBlendTime": 0.16,
+  "parameters": {
+    "moveSpeed": {
+      "type": "float",
+      "min": 0,
+      "max": 44,
+      "default": 0
+    },
+    "stance": {
+      "type": "int",
+      "default": 0
+    }
+  },
+  "layers": [
+    {
+      "name": "Base",
+      "defaultState": "Ground",
+      "states": {
+        "Ground": {
+          "blendSpace": "FSM/Ground.blendspace",
+          "loop": true,
+          "blendTime": 0.18
+        },
+        "Crouch": {
+          "blendSpace": "FSM/Crouch.blendspace",
+          "loop": true,
+          "blendTime": 0.21
+        },
+        "Leap": {
+          "animation": "Animations/Neris_Leap.ani",
+          "loop": false,
+          "blendTime": 0.115
+        },
+        "Land": {
+          "animation": "Animations/Neris_Land.ani",
+          "loop": false,
+          "blendTime": 0.075
+        },
+        "Slide": {
+          "animation": "Animations/Neris_Slide.ani",
+          "loop": false,
+          "blendTime": 0.11
+        },
+        "Saddle": {
+          "animation": "Animations/Neris_Saddle.ani",
+          "loop": true,
+          "blendTime": 0.0
+        },
+        "Dive": {
+          "blendSpace": "FSM/Dive.blendspace",
+          "loop": true,
+          "blendTime": 0.25
+        },
+        "Resonate": {
+          "animation": "Animations/Neris_Resonate.ani",
+          "loop": true,
+          "blendTime": 0.21
+        },
+        "Draw": {
+          "animation": "Animations/Neris_Draw.ani",
+          "loop": true,
+          "blendTime": 0.153
+        },
+        "Release": {
+          "animation": "Animations/Neris_Release.ani",
+          "loop": false,
+          "blendTime": 0.064
+        },
+        "Inspect": {
+          "animation": "Animations/Neris_Inspect.ani",
+          "loop": true,
+          "blendTime": 0.153
+        },
+        "Splice": {
+          "animation": "Animations/Neris_Splice.ani",
+          "loop": true,
+          "blendTime": 0.153
+        },
+        "Hit": {
+          "animation": "Animations/Neris_Hit.ani",
+          "loop": false,
+          "blendTime": 0.072
+        }
+      },
+      "transitions": [
+        {
+          "from": "*",
+          "to": "Ground",
+          "condition": "stance == 0",
+          "blendTime": 0.18
+        },
+        {
+          "from": "*",
+          "to": "Crouch",
+          "condition": "stance == 1",
+          "blendTime": 0.21
+        },
+        {
+          "from": "*",
+          "to": "Leap",
+          "condition": "stance == 2",
+          "blendTime": 0.115
+        },
+        {
+          "from": "*",
+          "to": "Land",
+          "condition": "stance == 3",
+          "blendTime": 0.075
+        },
+        {
+          "from": "*",
+          "to": "Slide",
+          "condition": "stance == 4",
+          "blendTime": 0.11
+        },
+        {
+          "from": "*",
+          "to": "Saddle",
+          "condition": "stance == 5",
+          "blendTime": 0.0
+        },
+        {
+          "from": "*",
+          "to": "Dive",
+          "condition": "stance == 6",
+          "blendTime": 0.25
+        },
+        {
+          "from": "*",
+          "to": "Resonate",
+          "condition": "stance == 7",
+          "blendTime": 0.21
+        },
+        {
+          "from": "*",
+          "to": "Draw",
+          "condition": "stance == 8",
+          "blendTime": 0.153
+        },
+        {
+          "from": "*",
+          "to": "Release",
+          "condition": "stance == 9",
+          "blendTime": 0.064
+        },
+        {
+          "from": "*",
+          "to": "Inspect",
+          "condition": "stance == 10",
+          "blendTime": 0.153
+        },
+        {
+          "from": "*",
+          "to": "Splice",
+          "condition": "stance == 11",
+          "blendTime": 0.153
+        },
+        {
+          "from": "*",
+          "to": "Hit",
+          "condition": "stance == 12",
+          "blendTime": 0.072
+        }
+      ]
+    }
+  ]
+}

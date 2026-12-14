@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Cambium.shader" />
+    <surfacetexture name="bast" texture="Textures/Foliage/Bast.png" />
+</material>

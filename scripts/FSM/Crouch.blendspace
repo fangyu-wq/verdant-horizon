@@ -1,0 +1,17 @@
+{
+  "type": "BlendSpace1D",
+  "name": "Crouch",
+  "parameter": "moveSpeed",
+  "points": [
+    {
+      "value": 0,
+      "animation": "Animations/Neris_Stalk.ani",
+      "speed": 1
+    },
+    {
+      "value": 1.72,
+      "animation": "Animations/Neris_Sneak.ani",
+      "speed": 1
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+-- Region-local GPU grass. No spawning on the sea or on the footprint of the causeway.
+local V=Vector2
+local M={count=0}
+---@type Material[]
+local littoral={}
+---@type Material[]
+local canopy={}
+---@type table<number,GrassField[]>
+local active={}
+-- Four view layers in the regular world mask. Keep all instances and their
+-- trample/interaction data. Skip dispatches only when every occupied cell is out of view.
+local function layer(x,z)
+    local slot=(x-3)*2+(z-2)
+    return 1<<(slot+8)
+end
+---@class SeedCell
+---@field x number
+---@field z number
+---@field box BoundingBox
+---@type table<number,SeedCell[]>
+local coverage={}
+local plants={
+    {"Rush",263,V(.223,.743),V(.0029,.0074),.362,1.33,0,0},
+    {"Scarlet",134,V(1.13,1.54),V(.0097,.019),.614,1.082,0,0},
+    {"Poppy",13,V(.47,.79),V(.0049,.0079),1.34,.46,.044,6},
+    {"Wisp",18,V(.37,.72),V(.0037,.0062),.84,.52,.029,8},
+    {"Clover",109,V(.033,.115),V(.0018,.0033),.15,1.14,.014,3},
+    {"Rush",886,V(.051,.149),V(.0012,.0031),.097,1.96,0,0},
+}
+---@param region WorldTerrainRegion
+local function attach(region)
+    local n=region.node
+    local r=region.region
+    if (r.x~=3 and r.x~=4) or (r.y~=2 and r.y~=3) or active[n.ID] then return end
+    local name=string.format("Textures/Habitat/Meadow%d%d.png",r.x,r.y)
+    local texture=assert(cache:GetResource("Texture2D",name),name)
+    ---@type GrassField[]
+    local fields={}
+    active[n.ID]=fields
+    for idx,def in ipairs(plants) do
+        local carpet=idx>4
+        if r.x==3 or (idx~=2 and not carpet) then
+            local g=n:CreateComponent("GrassField",LOCAL)
+            g.viewMask=layer(r.x,r.y)
+            assert(g.supported,"GPU grass unsupported")
+            if def[7]>0 then
+                g.plantType=GRASS_PLANT_FLOWER
+                g.flowerSize=def[7]
+                g.flowerCup=carpet and .159 or idx==3 and .48 or .27
+                g.petalCount=def[8]
+            end
+            g.material=assert(cache:GetResource("Material","Materials/"..def[1]..".xml"))
+            local mask=idx==2 and "Carmine" or "Sward"
+            local control=string.format("Textures/Habitat/%s%d%d.png",mask,r.x,r.y)
+            local sward=assert(cache:GetResource("Texture2D",control),control)
+            -- The carpet takes density from Sward.b and follows the same
+            -- worn-down height on R as the taller grasses.
+            g.densityMap=carpet and sward or texture
+            g.controlMap=sward
+            g.densityChannel=carpet and 2 or idx-1
+            g.densityRange=carpet and (def[7]>0 and V(.41,.94) or V(.067,.71))
+                or idx==1 and V(.387,.789) or V(.035,.953)
+            g.density=def[2]
+            g.bladeHeight=def[3]
+            g.bladeWidth=def[4]
+            g.lean=def[6]
+            g.clumpSize=def[5]
+            g.clumpPointing=idx==2 and .64 or .87
+            -- Keep the flowers just above the leaves, even on the high side of a clump.
+            g.clumpHeightVariation=idx>2 and .207 or idx==2 and .318 or .407
+            g.maxSlope=47
+            g.viewDistance=110
+            g.lodDistance=17
+            g.farLodDistance=44
+            g.densityFalloffDistance=26
+            g.windDirection=V(.85,-.53)
+            g.gustSize=8.3
+            g.windSpeed=3.74
+            g.windStrength=.394
+            g.flutter=idx>2 and .22 or .37
+            g.castShadows=true
+            g.shadowDistance=29
+            g.trampleRecoveryTime=7
+            g.trampleAreaSize=73
+            g.interactionStrength=1.81
+            fields[#fields+1]=g
+            M.count=M.count+1
+        end
+    end
+end
+
+---@param scene Scene
+function M.init(scene)
+    for i,k in ipairs({"Marsh","Mariposa","Tidegrass"}) do
+        littoral[i]=assert(cache:GetResource("Material","Materials/"..k..".xml"))
+    end
+    for i,k in ipairs({"Verdure","Rosette","Frond","Heliconia"}) do
+        canopy[i]=assert(cache:GetResource("Material","Materials/"..k..".xml"))
+    end
+    SubscribeToEvent(scene,"NodeAdded",function(_,data)
+        local node=data["Node"]:GetPtr("Node")
+        if node then
+            for _,r in ipairs(node:GetComponents("WorldTerrainRegion",true)) do attach(r) end
+        end
+    end)
+    SubscribeToEvent(scene,"NodeRemoved",function(_,data)
+        local node=data["Node"]:GetPtr("Node")
+        if node and active[node.ID] then
+            M.count=M.count-#active[node.ID]
+            active[node.ID]=nil
+        end
+    end)
+end
+---@param scene Scene
+function M.readBounds(scene)
+    local coast=scene:GetChild("Caldera")
+    for i=3,4 do
+        for j=2,3 do
+            local data=coast:GetVar(string.format("Meadow%d%d",i,j)):GetString()
+            assert(#data==64,"Missing grass bounds in baked world")
+            ---@type SeedCell[]
+            local list={}
+            coverage[layer(i,j)]=list
+            for row=0,15 do
+                local flags=tonumber(data:sub(row*4+1,row*4+4),16) or 0
+                for col=0,15 do
+                    if flags&(1<<col)~=0 then
+                        local x=(i-4)*256+col*16+8
+                        local z=(j-3)*256-row*16-8
+                        -- 8 m cell half extent, plus 6 m for bilinear sampling, stems, lean and gusts.
+                        local box=BoundingBox(Vector3(x-14,-32,z-14),Vector3(x+14,188,z+14))
+                        list[#list+1]={x=x,z=z,box=box}
+                    end
+                end
+            end
+        end
+    end
+end
+
+---@param cells SeedCell[]
+---@param x number
+---@param z number
+---@param view Frustum
+local function intersects(cells,x,z,view)
+    for _,cell in ipairs(cells) do
+        local dx,dz=x-cell.x,z-cell.z
+        local r=dx*dx+dz*dz
+        -- The padded cell radius is <20 m. Always admit the full trample area
+        -- and potential shadow casters (29 m), even behind the camera.
+        if r<76*76 or (r<132*132 and view:IsInside(cell.box)~=OUTSIDE) then return true end
+    end
+    return false
+end
+
+---@param camera Camera
+function M.cull(camera)
+    local p=camera.node.worldPosition
+    local mask=math.floor(camera.viewMask)
+    local view=camera.frustum
+    for bit,cells in pairs(coverage) do
+        if intersects(cells,p.x,p.z,view) then mask=mask|bit else mask=mask&(~bit) end
+    end
+    if mask~=camera.viewMask then camera.viewMask=mask end
+end
+
+---@param scene Scene
+function M.refresh(scene)
+    for _,r in ipairs(scene:GetComponents("WorldTerrainRegion",true)) do attach(r) end
+end
+---@param slot integer
+---@param p Vector3
+function M.press(slot,p,radius)
+    if slot==0 then
+        local passing=Variant(Vector4(p.x,p.y,p.z,radius))
+        for _,m in ipairs(littoral) do m:SetShaderParameter("pathfinder",passing) end
+    end
+    for _,fields in pairs(active) do
+        for _,g in ipairs(fields) do g:SetInteractor(slot,p,radius) end
+    end
+end
+---@param p Vector3
+function M.cover(p)
+    if p.z> -120 or p.z< -320 or p.x>0 then return false end
+    for _,a in ipairs({{-31,-239,5.7,10},{-36,-230,6.5,11},{-24,-225,4.5,7.2},{-40,-249,11.2,6.5},
+        {-14,-211,6.1,9.7},{-52,-223,7.4,13},{-27,-195,5,7},{-35,-168,7,15},
+        {-48,-181,8,5},{-19,-258,4,7},{-11,-151,3.,8.}}) do
+        if ((p.x-a[1])/a[3])^2+((p.z-a[2])/a[4])^2<.89 then return true end
+    end
+    return false
+end
+function M.wind(intensity)
+    local rain=Variant(intensity)
+    for _,m in ipairs(littoral) do m:SetShaderParameter("rain",rain) end
+    for _,m in ipairs(canopy) do m:SetShaderParameter("rain",rain) end
+    for _,fields in pairs(active) do
+        for _,g in ipairs(fields) do
+            g.windSpeed=3.74+intensity*4.52
+            g.windStrength=.394+intensity*.828
+        end
+    end
+end
+return M
