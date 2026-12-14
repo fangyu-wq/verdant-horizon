@@ -1,0 +1,17 @@
+// Vary the relative bearing of the low boughs and leaders per tree. All
+// materials share the bend, including shadow passes. Radius and height stay
+// unchanged, so the offline population bounds still enclose every instance.
+void shape_crown(inout vec3 p, inout vec3 n, inout vec3 t, float twist) {
+    float h=clamp(p.y-.24,0.,1.);
+    float angle=twist*h*h*(3.-2.*h);
+    float s=sin(angle);
+    float c=cos(angle);
+    mat2 turn=mat2(vec2(c,s),vec2(-s,c));
+    vec2 shear=vec2(-p.z,p.x)*(6.*twist*h*(1.-h));
+    p.xz=turn*p.xz;
+    n.y-=dot(n.xz,shear);
+    n.xz=turn*n.xz;
+    t.xz=turn*(t.xz+t.y*shear);
+    n=normalize(n);
+    t=normalize(t);
+}

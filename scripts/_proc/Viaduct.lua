@@ -4,6 +4,22 @@ local V=Vector3
 local Q=Quaternion
 local pi,cos,sin=math.pi,math.cos,math.sin
 local box,beam,pipe=K.box,K.beam,K.pipe
+
+-- Only the stationary stock can use metre-scale world projection. Scute panels
+-- keep their own UVs so their finish follows them into the water.
+local finishes={Copper="TideBronze",Steel="TideSteel",Ivory="TideEnamel",Amber="TideAmber"}
+local stamps={SealArch={Copper="TideSleeve"},Lock={Alloy="TideDial",Ivory="TideCrest"}}
+local function fixed(parent,b,id,pos)
+    local prop=K.compile(b,id)
+    local stamped=stamps[id] or {}
+    for _,model in ipairs(prop.models) do
+        for slot,key in ipairs(model.materials) do
+            model.materials[slot]=stamped[key] or finishes[key] or key
+        end
+    end
+    return K.attach(parent,prop,id,pos)
+end
+
 local function road(root)
     local b,trim=K.new(),K.new()
     local rand=K.stream(407)
@@ -71,8 +87,8 @@ local function road(root)
             K.cable(b,"Steel",{start,start+V(0,-.05,3),start+V(-s*(k+.1),-1.34,4),start+V(k*.55,-3.7-k*.74,6)},.085)
         end
     end
-    K.place(root,b,"Rails")
-    K.limits(K.place(root,trim,"Treads"),126,73)
+    fixed(root,b,"Rails")
+    K.limits(fixed(root,trim,"Treads"),126,73)
 end
 
 local function pinnacles(root)
@@ -121,7 +137,7 @@ local function pinnacles(root)
             end
         end
     end
-    K.place(root,b,"Pins")
+    fixed(root,b,"Pins")
 end
 
 -- Keep the cut coordinates through every course. The shock liner and both
@@ -243,7 +259,7 @@ local function gateway(root)
     box(b,"Steel",V(0,7.35,0),6.57,1.2,1.84,.2)
     box(b,"Beam",V(0,7.35,-.95),3.33,.118,.18,.022)
     transom(b)
-    local arch=K.place(root,b,"SealArch",pos)
+    local arch=fixed(root,b,"SealArch",pos)
     -- The plate is cut in real Voronoi cells. The same pieces switch to rigid bodies on release.
     local gate=root:CreateChild("Seal")
     gate.position=pos
@@ -323,7 +339,7 @@ local function gateway(root)
     end
     K.ring(cap,"Chrome",axis+V(0,0,-1.043),.434,.055,40,V.FORWARD)
     K.oval(cap,"Gold",axis+V(0,0,-1.084),.384,.384,.177)
-    luminaire(arch,K.place(gate,cap,"Lock",V.ZERO))
+    luminaire(arch,fixed(gate,cap,"Lock",V.ZERO))
 end
 
 return function(root)

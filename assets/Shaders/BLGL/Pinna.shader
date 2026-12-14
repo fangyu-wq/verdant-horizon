@@ -1,7 +1,9 @@
 // The entire crown shares a coherent gust. Displacement vanishes at the rachis base.
 shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
-uniform sampler2D leaf_map : source_color,filter_linear_mipmap;
+#include "Crown.shaderinc"
+uniform sampler2D leaf_map : source_color,filter_linear_mipmap,repeat_disable;
+uniform sampler2D folds : filter_linear_mipmap,repeat_disable;
 uniform vec3 tint=vec3(.72,.87,.71);
 uniform float flex=.026;
 uniform float alpha_cut=.4;
@@ -10,7 +12,8 @@ uniform vec3 tissue=vec3(.72,.984,.51);
 varying vec2 variation;
 void vertex(){
     vec2 offset=VERTEX.xz-vec2(.01,.055);
-    float s=clamp(length(offset)*2.3,0.,1.);
+    float s=clamp((length(offset)-.022)*2.47,0.,1.);
+    shape_crown(VERTEX,NORMAL,TANGENT,1.18*(INSTANCE_CUSTOM.y-.5));
     vec3 root=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
     vec2 axis=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
     vec2 flow=vec2(.85,-.53);
@@ -23,24 +26,35 @@ void vertex(){
     variation=vec2(s,INSTANCE_CUSTOM.z);
 }
 void fragment(){
-    vec4 distant=texture(leaf_map,UV);
     float single=step(1.5,UV.x);
     float stem=step(3.5,UV.x);
-    ALPHA=mix(distant.a,1.,single);
+    vec2 uv=vec2((UV.x-single-3.*stem)*.5,UV.y);
+    // Filter along the narrow blade without averaging its entire length
+    // into the midrib. Fade the pleat as the two sides merge into one pixel.
+    vec2 dx=dFdx(uv)*vec2(.57,.91);
+    vec2 dy=dFdy(uv)*vec2(.57,.91);
+    float span=4.*(UV.x-2.)-2.*step(2.5,UV.x)-1.;
+    float resolved=(single-stem)*(1.-smoothstep(.056,.28,fwidth(UV.x)));
+    float fold=smoothstep(-.29,.29,span)*2.-1.;
+    float ribLine=(1.-smoothstep(.021,.118,abs(span)))*resolved;
+    vec4 leaf=textureGrad(leaf_map,uv,dx,dy);
+    vec4 rib=textureGrad(folds,uv,dx,dy);
+    ALPHA=mix(leaf.a,1.,stem);
     ALPHA_SCISSOR_THRESHOLD=alpha_cut;
-    float u=fract(UV.x)-.5;
-    float central=1.-smoothstep(.012,.047,abs(u));
-    float ridge=sin(u*141.+.411*sin(9.2*UV.y))*(1.-smoothstep(.004,.029,fwidth(u)));
-    float dry=smoothstep(.86,1.24,variation.x+variation.y*.19+UV.y*.19+sin(u*23.)*.04);
-    vec3 hue=mix(vec3(.026,.147,.092),vec3(.17,.249,.063),variation.y);
-    hue=mix(hue,vec3(.302,.176,.057),dry*.564);
-    hue=mix(hue*(.97+.193*central+.072*ridge+.119*sign(u)),vec3(.231,.169,.072),stem);
-    vec3 blade=mix(distant.rgb,hue,single)*COLOR.rgb*tint;
-    ALBEDO=blade*(1.-.132*rain);
-    BACKLIGHT=blade*tissue*(1.48-.38*central+.45*UV.y)*(1.-.78*stem);
-    ROUGHNESS=.63+.069*ridge+.128*dry-.13*rain;
-    SPECULAR=.294;
-    AO=.63+.331*variation.x;
-    vec3 face=NORMAL.y<0.?-NORMAL:NORMAL;
-    NORMAL=normalize(face+vec3(0.,.724,0.)+TANGENT*(.47*u+ridge*.087));
+    vec3 hue=mix(vec3(.76,.89,1.21),vec3(1.09,1.02,.79),variation.y);
+    vec3 rachis=mix(vec3(.062,.04,.021),vec3(.31,.264,.107),UV.y);
+    vec3 blade=mix(leaf.rgb*hue,rachis,stem)*COLOR.rgb*tint;
+    blade=mix(blade,vec3(dot(blade,vec3(.23,.68,.09))),.18);
+    ALBEDO=blade*(1.05+.16*ribLine-.124*rain);
+    BACKLIGHT=blade*tissue*(.18+1.57*rib.b)*(1.-stem-.48*ribLine);
+    ROUGHNESS=mix(rib.a+.065*ribLine,.73,stem)-.13*rain;
+    SPECULAR=.313+.05*rain;
+    AO=.62+.249*variation.x+.116*UV.y;
+    // Match n < 0 ? -N : N, including zero, without the vector select
+    // that faults at first draw on the beta.79 Vulkan / 610.88 combination.
+    vec3 eye=normalize(CAMERA_POSITION_WORLD-VERTEX);
+    vec3 face=NORMAL*(1.+2.*min(sign(dot(NORMAL,eye)),0.));
+    vec3 ribs=(rib.x-.5)*TANGENT+(rib.y-.5)*BINORMAL;
+    vec3 bent=normalize(face+(vec3(0.,.42,0.)+ribs*2.17)*(1.-stem)+.26*resolved*fold*TANGENT);
+    NORMAL=normalize(bent+eye*max(0.,.34-dot(bent,eye)));
 }

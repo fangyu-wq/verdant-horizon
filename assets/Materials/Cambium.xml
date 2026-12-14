@@ -1,4 +1,5 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Cambium.shader" />
     <surfacetexture name="bast" texture="Textures/Foliage/Bast.png" />
+    <surfacetexture name="cork" texture="Textures/Foliage/Bast_albedo.png" />
 </material>

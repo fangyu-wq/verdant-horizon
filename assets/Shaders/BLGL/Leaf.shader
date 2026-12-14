@@ -1,7 +1,8 @@
 // Light leaks through the thin leaves and breaks up on the woody midrib.
 shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
-uniform sampler2D leaf_map : source_color,filter_linear_mipmap;
+#include "Crown.shaderinc"
+uniform sampler2D leaf_map : source_color,filter_linear_mipmap,repeat_disable;
 uniform sampler2D folds : filter_linear_mipmap, repeat_disable;
 uniform vec3 tint=vec3(.72,.87,.71);
 uniform float flex=.026;
@@ -13,6 +14,7 @@ uniform vec3 tissue=vec3(.72,.984,.51);
 varying vec2 crown;
 varying vec3 sky;
 void vertex() {
+    shape_crown(VERTEX,NORMAL,TANGENT,canopy*1.18*(INSTANCE_CUSTOM.y-.5));
     vec3 pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     float gust=dot(pos.xz,vec2(.85,-.53))*.76-TIME*2.84;
     float f=INSTANCE_CUSTOM.x+pos.x*1.13+pos.z*1.71+TIME*3.43;
@@ -28,31 +30,35 @@ void vertex() {
 }
 void fragment() {
     float single=step(1.5,UV.x);
-    vec2 uv=UV-vec2(2.*single,0.);
-    vec4 leaf=texture(leaf_map,uv);
-    vec3 rib=texture(folds,uv).rgb;
-    ALPHA=mix(leaf.a,1.,single);
-    ALPHA_SCISSOR_THRESHOLD=alpha_cut;
-    float edge=abs(uv.x-.5);
-    float vein=1.-smoothstep(.012,.061,edge);
-    float pleat=cos(uv.y*64.-edge*10.)*(1.-smoothstep(.009,.065,fwidth(uv.y)));
-    vec3 fresh=mix(vec3(.043,.11,.089),vec3(.154,.236,.118),smoothstep(.087,.996,crown.x));
-    fresh*=.74+.29*uv.y+.19*vein+.022*pleat+.13*rib.b;
-    rib=mix(rib,vec3(.5+.346*(uv.x-.5),.5+.06*pleat,.54+.48*edge-.29*vein),single);
+    // A whole shoot uses [0,1], a young or old blade uses [2,2.5] or
+    // [2.5,3]. Rosette is a separate full sheet and has no atlas pages.
+    vec2 uv=vec2(mix(UV.x,(UV.x-single)*.5,canopy),UV.y);
+    vec2 dx=dFdx(uv)*(1.-.24*canopy);
+    vec2 dy=dFdy(uv)*(1.-.24*canopy);
+    vec4 leaf=textureGrad(leaf_map,uv,dx,dy);
+    vec4 rib=textureGrad(folds,uv,dx,dy);
+    ALPHA=leaf.a;
+    float distant=smoothstep(.023,.18,fwidth(UV.y));
+    ALPHA_SCISSOR_THRESHOLD=alpha_cut+canopy*(.051-.137*distant);
     vec3 age=mix(vec3(.743,.941,1.26),vec3(1.23,1.028,.78),crown.y);
-    vec3 living=mix(leaf.rgb,fresh,single)*age*tint*COLOR.rgb;
-    ALBEDO=living*(1.15+.091*crown.x-.127*rain);
-    ROUGHNESS=wax+.159*rib.b-.137*rain;
-    SPECULAR=.173+.079*crown.x+.093*rain;
-    AO=.653+.212*crown.x+.122*UV.y;
-    BACKLIGHT=living*tissue*(.17+1.52*rib.b)*(.82+.33*crown.x);
-    vec3 crease=(rib.x-.5)*TANGENT+(rib.y-.5)*BINORMAL;
+    vec3 living=leaf.rgb*age*tint*COLOR.rgb;
+    living=mix(living,vec3(dot(living,vec3(.23,.68,.09))),.19*canopy);
     vec3 eye=normalize(CAMERA_POSITION_WORLD-VERTEX);
+    float back=1.-smoothstep(-.09,.09,dot(NORMAL,eye)*NORMAL.y);
+    float underside=back*canopy;
+    ALBEDO=living*(1.15+.091*crown.x-.127*rain+canopy*.072+.32*underside);
+    ROUGHNESS=mix(wax+.159*rib.b,rib.a+.049+.087*back,canopy)-.137*rain;
+    SPECULAR=.173+.079*crown.x+.093*rain+canopy*(.069-.053*back);
+    AO=mix(.653+.212*crown.x+.122*UV.y,.814+.123*crown.x+.053*UV.y,canopy);
+    BACKLIGHT=living*tissue*(.17+(1.52+canopy*(.43+.71*back))*rib.b)*(.82+.33*crown.x);
+    vec3 crease=(rib.x-.5)*TANGENT+(rib.y-.5)*BINORMAL;
     // A standing banana leaf is a single sheet. Flipping its normals up
     // like a spray of tree leaves would split the blade at every vertical fold.
-    vec3 sheet=dot(NORMAL,eye)<0.?-NORMAL:NORMAL;
-    vec3 facing=NORMAL.y<0.?-NORMAL:NORMAL;
-    vec3 bent=normalize(mix(sheet+.22*sky+crease,facing+1.191*sky+crease*2.04,canopy));
+    // Match n < 0 ? -N : N, including zero, without the vector select
+    // that faults at first draw on the beta.79 Vulkan / 610.88 combination.
+    vec3 sheet=NORMAL*(1.+2.*min(sign(dot(NORMAL,eye)),0.));
+    vec3 blade=sheet+sky*(.84-.49*single)+crease*(1.57+.62*single);
+    vec3 bent=normalize(mix(sheet+.22*sky+crease,blade,canopy));
     // Keep the canopy's sky bias, but don't let a bent normal point through
     // the back of the leaf and turn a whole blade into a grazing reflection.
     NORMAL=normalize(bent+eye*max(0.,mix(.48,.32,canopy)-dot(bent,eye)));

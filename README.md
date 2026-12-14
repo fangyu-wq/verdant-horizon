@@ -16,7 +16,7 @@
 
 M6 的[海岸植被与披风](docs/captures/M6/M6Bound_Levee.png)和[逆光发丝](docs/captures/M6/M6Bound_Sunward.png)已并入根目录工程。两个入口只切换运行时，不切换美术版本。日常修改使用 `scripts/`、`assets/` 和 `tools/`；[迭代记录](docs/captures/M6/GroveAB.json)、历史视频和已构建的 Web 包不参与本地场景加载。
 
-本机需要 Python 3。`Play.cmd` 调用同目录的 `Play.ps1`，运行策略仅对这次启动生效。Windows 游玩与截图默认使用 `E:\Maker\UrhoXEditor\build_agent\bin\UrhoXRuntime.exe`（Release），加 `--beta79` 可切回发行版。修改 Lua 纹理配方后重启游戏即可；修改引擎 C++ 后才需重新编译运行版。场景烘焙、反射探针、PV、资源校验和 Web 构建沿用原工具链。
+本机需要 Python 3。`Play.cmd` 调用同目录的 `Play.ps1`，运行策略仅对这次启动生效。Windows 游玩与截图默认使用 `E:\Maker\UrhoXEditor\build_agent\bin\UrhoXRuntime.exe`（Release），加 `--beta79` 可切回发行版。修改运行时纹理配方后重启游戏即可；地表和断桥的离线贴图按[程序化制作入口](#程序化制作入口)分别重烘。修改引擎 C++ 后才需重新编译运行版。场景烘焙、反射探针、PV、资源校验和 Web 构建沿用原工具链。
 
 **在 Windows 上用浏览器试玩**：如果拿到的是 Web 候选 ZIP，请完整解压到空目录，双击其中的 `PlayWeb.cmd`。需要 Python 3、网络和支持 WebGPU 的桌面 Chrome 或 Edge，不需要编辑器。保持命令窗口打开，等场景预热约一分钟。看到暮色岬后点击画面，按 W 前进，按 C 潜行。退出时关闭命令窗口。
 
@@ -96,7 +96,10 @@ Tab 打开检视台后，可以拖动时间、预览天气、对照渲染通道�
 | 制作内容 | 入口与次序 |
 |---|---|
 | 真实地形、海床与开洞 | `python -B scripts/_proc/Coast.py` 内部调用 WorldTerrainCLI。再运行 `python -B scripts/_proc/Habitat.py` 重建种植点与林下遮蔽、红草远景覆盖图。只再生覆盖图可加 `--cover-only` |
-| 植物、星空、体积云、粒子、展厅影像 | 分别运行 `scripts/_proc/` 中的 `Foliage.py`、`SkyNoise.py`、`Westerly.py`、`Squall.py`、`Transmission.py` |
+| 土路、草地、岩壁和潮滩 | 修改 [Strata.lua](scripts/_proc/Strata.lua) 或 [Headland.xml](assets/Materials/Headland.xml) 的 `WTDetail` 首值后，运行 `python -B tools/tideforge.py --strata`。源码版按地面实际尺寸生成纹理，Pillow 打包成 [八张贴图](assets/Textures/Strata)。重启游戏即可，不用重建地形或场景。`Coast.py` 不再覆盖这些贴图 |
+| 断桥青铜、蓝钢和釉面 | 修改 [Tideforge.lua](scripts/_proc/Tideforge.lua) 后运行 `python -B tools/tideforge.py`，用源码版 TextureBaker Graph 和 Pillow 写入 [九张贴图](assets/Textures/Tideforge)，并用 beta.79 补齐元数据。无需重烘场景，两个入口都直接读取成图 |
+| 榕树、棕榈和林下蕉叶 | `python -B tools/tideforge.py --bark` 用源码版生成树皮与地衣。`python -B scripts/_proc/Foliage.py` 用 NumPy、SciPy 和 Pillow 生成叶色、法线、透光和粗糙度贴图。两步可独立执行，重启游戏即可。只有修改 [树形](scripts/_proc/Woodland.lua) 时才需要按下方场景流程重建模型和林地边界 |
+| 星空、体积云、粒子、展厅影像 | 分别运行 `scripts/_proc/` 中的 `SkyNoise.py`、`Westerly.py`、`Squall.py`、`Transmission.py` |
 | 人物与动作 | `.\Play.cmd --tailor --bake` 由 H3.5 原网格和内嵌贴图生成分区 PBR，Blender 绑定 119 根骨骼，再生成 18 段动作、MDL、编辑器预制体和场景 |
 | 场景与通用模型 | `.\Play.cmd --bake` 运行 `Bake.lua`，写入 `assets/Scenes/Main.xml`、模型和关联元数据 |
 | 景物反射 | 场景稳定后用 `.\Play.cmd --survey-probes` 采集三处 HDR 六面图并预滤波。结果写入 `assets/Reflections` |

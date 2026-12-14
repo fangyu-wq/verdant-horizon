@@ -23,6 +23,60 @@ local function hull(box,s)
     return r,min(0.,lo.y)-dz*tilt-flex,max(0.,hi.y)+dz*tilt+flex
 end
 
+-- The bounding box includes long buttress roots and a separate wind-blown
+-- crown. Extruding the crown down to the roots produces a false intersection
+-- with the light boxes in the cavern and draws the forest on all atlas faces.
+-- Compute two enclosing cylinders once during authoring, over every LOD.
+---@param model Model
+---@param s ArkPopulation
+local function treeHulls(model,s)
+    local shells={}
+    local scale=max(1.30*s.scale.x,1.31*s.scale.y)
+    local tilt=.5*abs(s.scale.z)
+    for slot=0,model.numGeometries-1 do
+        local base,top,reach=math.huge,-math.huge,0.
+        -- Cambium is rigid. Leaf.flex=.014, rain multiplier <=1.87,
+        -- horizontal gust <=1.21, vertical component <=.54.
+        local gust=slot==0 and 0. or .014*1.87
+        for level=0,model:GetNumGeometryLodLevels(slot)-1 do
+            local geo=model:GetGeometry(slot,level)
+            local vb=geo:GetVertexBuffer(0)
+            local buf=vb:GetData()
+            local stride=vb:GetVertexSize()
+            local first,count=geo:GetVertexStart(),geo:GetVertexCount()
+            assert(count>0 and buf:GetSize()>=(first+count)*stride,"missing tree hull vertices")
+            for j=first,first+count-1 do
+                buf:Seek(j*stride)
+                local p=buf:ReadVector3()
+                local r=scale*(sqrt(p.x*p.x+p.z*p.z)+1.22*gust)
+                local y=abs(p.y)+.55*gust
+                -- sin(a) <= a, 1-cos(a) <= a*a/2. Include all yaw angles.
+                local drift=tilt*(r+.5*tilt*y)+.55*gust
+                base=min(base,p.y-drift)
+                top=max(top,p.y+drift)
+                reach=max(reach,r+tilt*y)
+            end
+        end
+        shells[#shells+1]={lo=base,hi=top,r=reach}
+    end
+    return shells
+end
+
+-- A rectangular source illuminates its forward half-space. Also require a
+-- possible ray from some point on the entire emitter, not just its centre.
+local function reachable(shells,lamp,dx,dy,dz,h)
+    local dir=lamp.dir
+    local d=sqrt(dx*dx+dz*dz)
+    for _,q in ipairs(shells) do
+        local r,lo,hi=h*q.r,dy+q.lo*h,dy+q.hi*h
+        local front=dir.x*dx+dir.z*dz+lamp.flat*r+max(lo*dir.y,hi*dir.y)
+        local horiz=max(0.,d-r-lamp.halfDiagonal)
+        local vert=max(0.,lo-lamp.halfY,-hi-lamp.halfY)
+        if front>=-.5 and horiz*horiz+vert*vert<=lamp.limit2 then return true end
+    end
+    return false
+end
+
 ---@param scene Scene
 ---@param n Node
 ---@param mesh GpuInstancedMesh
@@ -34,6 +88,7 @@ return function(scene,n,mesh,s)
     local span=box.center.length+box.halfSize.length+(wind[s.name] or 0.)
     local radius=math.max(span,s.radius)*math.max(1.,s.scale.x*1.30,s.scale.y*1.31)
     local reach,base,top=hull(box,s)
+    local shells=s.name=="Banyan" and treeHulls(mesh.model,s) or nil
     local fixed={"ScreenGlow","Violet-1","Violet1"}
     local volumes={}
     for i,k in ipairs(fixed) do
@@ -42,7 +97,12 @@ return function(scene,n,mesh,s)
         lamp.lightMask=bit
         local w,h=lamp.sourceWidth,lamp.sourceHeight
         local extent=lamp.range+.5*sqrt(w*w+h*h)+1.
-        volumes[i]={p=lamp.node.worldPosition,r2=extent*extent,bit=bit}
+        local node=lamp.node
+        local dir=node.worldDirection
+        volumes[i]={p=node.worldPosition,r2=extent*extent,bit=bit,dir=dir,
+            flat=sqrt(dir.x*dir.x+dir.z*dir.z),halfDiagonal=.5*sqrt(w*w+h*h),
+            halfY=.5*(abs(node.worldUp.y)*h+abs(node.worldRight.y)*w),
+            rect=lamp.lightType==LIGHT_RECT,limit2=(lamp.range+.5)^2}
     end
     local mask=s.casts and 1 or 31  -- Never filter the sun. Keep all channels on non-casters.
     for row=0,img.height-1 do
@@ -63,7 +123,10 @@ return function(scene,n,mesh,s)
                         local dx,dz=x-v.p.x,z-v.p.z
                         local gap=max(0.,sqrt(dx*dx+dz*dz)-extent)
                         local dy=max(0.,lo-v.p.y,v.p.y-hi)
-                        if gap*gap+dy*dy<=v.r2 then mask=mask|v.bit end
+                        if gap*gap+dy*dy<=v.r2 and
+                            (not shells or not v.rect or reachable(shells,v,dx,y-v.p.y,dz,h)) then
+                            mask=mask|v.bit
+                        end
                     end
                 end
                 if mask&Beam.bit==0 then

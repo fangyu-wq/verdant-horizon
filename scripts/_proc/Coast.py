@@ -120,76 +120,10 @@ def terrain(build=True, height_only=False):
     print([(k,round(float(cx[1024-k,0]),1),round(float(h[1024-k,1024+round(cx[1024-k,0])]),2)) for k in range(-264,155,16)])
     if build: subprocess.run(cmd,check=True)
 
-def driftline(color,height,rough,bank):
-    # Place straw and broken shells in the terrain's own UVs. At ground level
-    # even a small error in reconstructed screen depth stretches a pebble into
-    # a stripe. Here the arrays get the same anisotropic filtering as the soil.
-    salt=np.random.default_rng(890372)
-    n=len(height)
-    for i in range(2800):
-        straw=i<390
-        x,z=salt.integers(n,size=2)
-        if bank[z,x]<(-.85 if straw else -.26): continue
-        length=salt.uniform(3.,13.) if straw else .82+salt.random()**3*4.9
-        width=salt.uniform(.47,1.2) if straw else length*salt.uniform(.44,.95)
-        radius=int(length*1.6+2)
-        dz,dx=np.ogrid[-radius:radius+1,-radius:radius+1]
-        patch=((dz+z)%n,(dx+x)%n)
-        theta=salt.normal(-.56,.92) if straw else salt.random()*np.pi
-        a,b=np.cos(theta),np.sin(theta)
-        u=(a*dx+b*dz)/length
-        v=(-b*dx+a*dz+salt.uniform(-.26,.26)*length*u*u)/width
-        shape=u*u+v*v*(1.+.39*u.clip(-1,1))
-        top=np.sqrt(np.maximum(0.,1.-shape))
-        cover=sat(top*2.15)
-        edge=sat(1.-shape*.45)**2*(1.-cover)
-        pigment=(np.array([191,148,72])*salt.uniform(.63,1.17) if straw else
-                 np.array([163,149,126])*salt.uniform(.39,1.32))
-        color[patch]+=(pigment-color[patch])*cover[:,:,None]-edge[:,:,None]*76.
-        height[patch]+=top*(.107 if straw else .116+.035*width)-.07*edge
-        rough[patch]-=(.042 if straw else .157)*top
-
-def surfaces():
-    # Periodic, physically scaled micro relief for the WorldTerrain texture arrays.
-    target=ASSETS/'Textures/Strata'
-    target.mkdir(exist_ok=True,parents=True)
-    albedo=[]; mixmaps=[]
-    for i,(key,tint,rgh) in enumerate([
-            ("Loam",(87,107,48),.82),("Slate",(97,101,99),.72),
-            ("Coral",(201,175,132),.75),("Clay",(142,108,72),.83)]):
-        n=512
-        b,m,c,d,e=[noise(k,n) for k in (107,37,11,4.5,1.9)]
-        fine=rng.standard_normal((n,n),dtype=np.float32)
-        a=.23*b+.21*m+.15*c+.12*d+.115*e+.08*fine
-        if i==1:
-            a+=.31*np.abs(m+d*.13)-.43*smooth(.15,.01,np.abs(c+e*.09))
-        if i==0:
-            a+=.13*smooth(.2,.05,np.abs(d+fine*.22))+.04*fine
-        if i==2: a=a*.52+.09*np.sin(np.arange(n)[:,None]*.42+m*1.5+d*.23)
-        color=np.array(tint)[None,None,:]*(1+a[:,:,None]*.51)+(e+d)[:,:,None]*[4,3,1]
-        height=sat(.46+a*.35)
-        rough=rgh+.15*a
-        if key=='Clay':
-            driftline(color,height,rough,c+.43*m)
-            height=sat(height)
-        dx=(np.roll(height,1,1)-np.roll(height,-1,1))*1.67
-        dy=(np.roll(height,1,0)-np.roll(height,-1,0))*1.67
-        l=np.sqrt(dx*dx+dy*dy+1)
-        png(target/(key+'A.png'),np.dstack([color,height*255]))
-        png(target/(key+'M.png'),np.dstack([.5+.5*dx/l,.5+.5*dy/l,rough,np.zeros_like(a)])*255)
-        albedo.append(key+'A.png')
-        mixmaps.append(key+'M.png')
-    for k,names,srgb in [('Albedo',albedo,'true'),('Mix',mixmaps,'false')]:
-        (target/(k+'.xml')).write_text(
-            '<texturearray>\n    <srgb enable="'+srgb+'"/>\n    <mipmap enable="true"/>\n'
-            '    <filter mode="anisotropic" anisotropy="8"/>\n    <address coord="u" mode="wrap"/>\n'
-            '    <address coord="v" mode="wrap"/>\n'+''.join('    <layer name="'+s+'"/>\n' for s in names)+
-            '</texturearray>\n',encoding='utf8')
-
+# Detail maps have their own GPU pass (tools/tideforge.py --strata). Rebuilding
+# elevation or control weights must not replace the painted surface arrays.
 if __name__=='__main__':
     TMP.mkdir(exist_ok=True,parents=True)
     import sys
     if '--height-only' in sys.argv: terrain(False,True)
-    else:
-        terrain()
-        surfaces()
+    else: terrain()

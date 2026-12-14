@@ -1419,7 +1419,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="158">
 				<attribute name="Model" value="Model;Models/Rails.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Grate.xml;Materials/Rubber.xml;Materials/Copper.xml;Materials/Ivory.xml;Materials/Gold.xml;Materials/Amber.xml" />
+				<attribute name="Material" value="Material;Materials/TideSteel.xml;Materials/Grate.xml;Materials/Rubber.xml;Materials/TideBronze.xml;Materials/TideEnamel.xml;Materials/Gold.xml;Materials/TideAmber.xml" />
 				<attribute name="Cast Shadows" value="true" />
 			</component>
 			<component type="RigidBody" id="734">
@@ -1442,7 +1442,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="159">
 				<attribute name="Model" value="Model;Models/Treads.mdl" />
-				<attribute name="Material" value="Material;Materials/Gunmetal.xml;Materials/Copper.xml;Materials/Steel.xml;Materials/Rubber.xml" />
+				<attribute name="Material" value="Material;Materials/Gunmetal.xml;Materials/TideBronze.xml;Materials/TideSteel.xml;Materials/Rubber.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="126" />
 				<attribute name="Shadow Distance" value="73" />
@@ -1458,7 +1458,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="160">
 				<attribute name="Model" value="Model;Models/Pins.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Copper.xml;Materials/Gold.xml;Materials/Amber.xml;Materials/Gunmetal.xml;Materials/Rubber.xml" />
+				<attribute name="Material" value="Material;Materials/TideSteel.xml;Materials/TideBronze.xml;Materials/Gold.xml;Materials/TideAmber.xml;Materials/Gunmetal.xml;Materials/Rubber.xml" />
 				<attribute name="Cast Shadows" value="true" />
 			</component>
 		</node>
@@ -1472,7 +1472,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="161">
 				<attribute name="Model" value="Model;Models/SealArch.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Ivory.xml;Materials/Amber.xml;Materials/Gold.xml;Materials/Copper.xml;Materials/Beam.xml" />
+				<attribute name="Material" value="Material;Materials/TideSteel.xml;Materials/TideEnamel.xml;Materials/TideAmber.xml;Materials/Gold.xml;Materials/TideSleeve.xml;Materials/Beam.xml" />
 				<attribute name="Cast Shadows" value="true" />
 			</component>
 			<component type="RigidBody" id="738">
@@ -2074,7 +2074,7 @@
 				<attribute name="Variables" />
 				<component type="StaticModel" id="186">
 					<attribute name="Model" value="Model;Models/Lock.mdl" />
-					<attribute name="Material" value="Material;Materials/Alloy.xml;Materials/Chrome.xml;Materials/Steel.xml;Materials/Amber.xml;Materials/Copper.xml;Materials/Ivory.xml;Materials/Gold.xml" />
+					<attribute name="Material" value="Material;Materials/TideDial.xml;Materials/Chrome.xml;Materials/TideSteel.xml;Materials/TideAmber.xml;Materials/TideBronze.xml;Materials/TideCrest.xml;Materials/Gold.xml" />
 					<attribute name="Cast Shadows" value="true" />
 				</component>
 				<component type="RigidBody" id="810">
@@ -8537,8 +8537,8 @@
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables">
-				<variant hash="485850885" type="Vector3" value="-574.914185 -55.1291237 -533.673462" />
-				<variant hash="485326103" type="Vector3" value="569.827881 179.58873 560.694702" />
+				<variant hash="485850885" type="Vector3" value="-574.487976 -54.6097832 -533.1427" />
+				<variant hash="485326103" type="Vector3" value="569.344543 179.099121 560.171387" />
 			</attribute>
 			<component type="GpuInstancedMesh" id="648">
 				<attribute name="Model" value="Model;Models/Banyan.mdl" />
@@ -8547,7 +8547,7 @@
 				<attribute name="Thinning Distance" value="314" />
 				<attribute name="Thinning Stride" value="2" />
 				<attribute name="Cast Shadows" value="true" />
-				<attribute name="Shadow Mask" value="13" />
+				<attribute name="Shadow Mask" value="1" />
 			</component>
 		</node>
 		<node id="433">
@@ -8558,8 +8558,8 @@
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables">
-				<variant hash="485850885" type="Vector3" value="-361.776703 -33.3808479 -442.477814" />
-				<variant hash="485326103" type="Vector3" value="285.204102 82.2009277 201.604218" />
+				<variant hash="485850885" type="Vector3" value="-360.305908 -31.9432144 -441.033569" />
+				<variant hash="485326103" type="Vector3" value="283.903503 80.674675 200.2686" />
 			</attribute>
 			<component type="GpuInstancedMesh" id="649">
 				<attribute name="Model" value="Model;Models/Sago.mdl" />
