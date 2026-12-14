@@ -59,8 +59,10 @@ function F:read(g,dt)
     elseif name=="walk" then
         if t<10 then c.z=1. end
         c.crouch=self:cross(.84) or self:cross(2.04)
-        c.burst=self:cross(3.14)
-        c.boost=t>3.14 and t<6.51
+        c.burst=self:cross(3.14) or self:cross(9.1)
+        c.boost=(t>=3.14 and t<6.51) or (t>=9.1 and t<9.2)
+        if t>=3.14 and t<9.1 then assert(p.slide==0,"Holding Shift triggered a slide") end
+        if self:cross(9.5) then assert(p.slide>0,"Tapping Shift did not start a slide") end
         c.jump=self:cross(5.34)
         c.aim=t>6.94 and t<8.
         c.scan=self:cross(8.08)

@@ -60,7 +60,7 @@ local function objective(v,g,w)
     if j.step==12 then
         local a=g.herd[3]
         local cx=w*.5
-        P.label(v,cx,85,"熔心守卫",16,P.foam,P.mid,250,3.2,true)
+        P.label(v,cx,85,a.spec.title,16,P.foam,P.mid,250,3.2,true)
         for i=1,3 do
             local c=a.spent[i] and P.muted or a.unclad[i] and P.aqua or P.amber
             local ox=cx-108+74*(i-1)
@@ -91,11 +91,11 @@ local function vitality(v,g,w,h)
     end
     local s=""
     if p.submerged then s=string.format("水深   %.1f m",max(0.,p.depth))
-    elseif p.riding then s=string.format("掠风鹿   %02d km/h",floor(p.speed*3.6+.5))
-    elseif g.veiled then s="藏身红草"
+    elseif p.riding then s=string.format("%s   %02d km/h",g.herd[1].spec.title,floor(p.speed*3.6+.5))
+    elseif g.veiled then s="藏身银芒"
     elseif p.crouched then s="潜行"
     elseif p.slide>0 then s="滑铲"
-    elseif g.focus.pulse>0 then s="感应脉冲" end
+    elseif g.focus.pulse>0 then s="花信回响" end
     if s~="" then P.label(v,x+35,y+32,s,14,c,P.left,250,1.,true) end
     local j=g.journey
     P.label(v,w-39,y-5,j.hint,16,P.foam,P.right,247,.65,true)

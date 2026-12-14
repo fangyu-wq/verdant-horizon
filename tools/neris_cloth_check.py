@@ -153,7 +153,7 @@ def pairs(tag):
 
 def wind_skin(g,vertices):
     """Evaluate the bind-space offsets from Neris.shader before bone rotation."""
-    if shader_id()!='d8c82cac5dddb486757729e296d246a5bbcf4e08fdd0513029acf2d3b82369ae':
+    if shader_id()!='5c518a89c76037c07b8954f6cdff5faf19a79bbdf989e6c4e052012c83bf6fc3':
         raise ValueError('Recheck the mantle formula against the new vertex shader')
     index=ck.cKDTree(g.p).query(vertices['p'])[1]
     assert np.array_equal(g.cape[index], (vertices['c'][:,1]>25)&(vertices['p'][:,1]<1.25))
@@ -175,8 +175,8 @@ def wind_skin(g,vertices):
         roll=(.006+.038*wake)*d*(wave+.31*np.sin(16.*d-1.23*phase-3.*u))
         dx=-softness*(.05-.017*wake+.025*d*wave)*x
         dz=-softness*(.009+(.009+.006*d)*ridge+roll)
-        dx=np.floor(dx*1024.+.5)/1024.
-        dz=np.floor(dz*1024.+.5)/1024.
+        dx=np.floor(dx*16384.+.5)/16384.
+        dz=np.floor(dz*16384.+.5)/16384.
         rotation=np.einsum('ij,ijab->iab',weights,mat[bones,:,:3])
         return rotation[:,:,0]*dx[:,None]+rotation[:,:,2]*dz[:,None]
     return deform
@@ -190,6 +190,11 @@ def inspect_frames(tag):
     checks=[test for test in tests if test[0]=='cape']
     checks+=ck.surface_pairs(g,[('forearm',g.arms&(g.p[:,1]<1.11),g.cape)])
     checks+=ck.surface_pairs(g,[('self',g.cape,g.cape)])[:1]
+    # Both gloves include the small webs between the scanned finger tips
+    # and the rolled cuff. Test every non-adjacent edge against the same hand.
+    for side,sign in [('left',-1.),('right',1.)]:
+        hand=(g.p[:,0]*sign>.306)&(g.p[:,1]<1.041)
+        checks+=ck.surface_pairs(g,[(side+'_hand',hand,hand)])[:1]
     if len(names)>119:
         bones,animal,links,rest,tris,_=ck.mount_model()
         assert bones==names[119:]
@@ -230,9 +235,9 @@ def check(tags):
     assert tags and len(set(tags))==len(tags)
     data=[inspect_frames(tag) for tag in tags]
     result=dict(method='CPU replay of the vertex displacement, recorded billow and joint transforms. Edges vs triangles, in both directions. No pixel or GPU readback implied.',
-                coverage='Loose mantle below 1.086 m vs legs, mantle vs arms below 1.11 m, non-neighbouring mantle triangles. Mounted route also tests lower body and clothing against mount. Distances in metres in bind pose. No extrapolation to other inputs.',
+                coverage='Loose mantle below 1.086 m vs legs, mantle vs arms below 1.11 m, non-neighbouring triangles within the mantle and within each gloved hand including wrist (side*x > .306, y < 1.041). Mounted route also tests lower body and clothing against mount. Distances in metres in bind pose. No extrapolation to other inputs.',
                 total=sum(s['frames'] for s in data),runs=data)
-    for label in ['cape','forearm','self','rider_mount','cloth_mount']:
+    for label in ['cape','forearm','self','rider_mount','cloth_mount','left_hand','right_hand']:
         count=sum(q['contacts'].get(label,{}).get('count',0) for s in data for q in s['poses'].values())
         result[label+'_frames']=count
     return result

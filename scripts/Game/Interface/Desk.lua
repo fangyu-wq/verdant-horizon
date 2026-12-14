@@ -9,12 +9,12 @@ local min,max,floor=math.min,math.max,math.floor
 local presets={{"dusk","黄昏"},{"storm","暴雨"},{"dive","潜海"},{"night","星夜"}}
 local switches={
     {"ssgi","SSGI"},{"ssr","SSR"},{"fog","体积雾"},{"wet","雨湿表面"},
-    {"iris","光斑投影"},{"lens","景深"},{"pulse","Focus 扫描"},{"perf","性能叠层"}
+    {"iris","光斑投影"},{"lens","景深"},{"pulse","花信回响"},{"perf","性能叠层"}
 }
 local notes={
-    {"曾是温室之间的授粉信使。","鞍侧的两片复合甲保护着同步线圈。","蹲伏接近，感应脉冲后按 E 超控。"},
-    {"沿方舟排水口巡游的清淤机。","背甲下有两只蓄能罐，额灯可左右摆动。","潜到探照光下方，贴海带林通过。"},
-    {"这里最后一位守种人。","左肩、右肩与背冠各有一层白瓷装甲。","先击碎金色甲片，再命中青色罐。"}
+    {"银芒开花时，它张帆收集花粉。","两侧鞍囊曾为十二座温室传递花信。","按 F 呼唤，等它折帆后靠近，按 E 上鞍。"},
+    {"曾在沉海方舟外滤取漂浮的花粉。","腹灯扫过海床时，前鳍会先于后鳍掠下。","潜到探照光下方，贴海带林通过。"},
+    {"最后一台仍在运转的育种机。","双肩与花冠上的封片锁住了种室。","先卸下金色甲片，再命中青色罐。"}
 }
 local function clock(t)
     local mins=floor(t*60+.5)
@@ -27,7 +27,7 @@ function D.dials(s,parent)
     local w=s.g.weather
     art(x,0,0,380,749,function(v,r,h)
         C.back(v,r,h,P.aqua)
-        C.heading(v,"FOCUS   /   01","渲染检视台",P.aqua)
+        C.heading(v,"TIDE   /   01","渲染检视台",P.aqua)
         P.capsule(v,r-47,49,44,P.aqua)
         P.text(v,24,119,"岛屿时间",15,P.ice,P.left,255,.45,true)
         P.text(v,r-24,119,clock(w.hour),19,P.aqua,P.right,255,1.,true)
@@ -97,7 +97,7 @@ function D.journal(s,parent)
         local b=s.book --[[@as FieldDisplay]]
         local a=b.a
         C.back(v,w,h,P.amber)
-        C.heading(v,"FIELD   /   02","机械兽图鉴",P.amber)
+        C.heading(v,"FIELD   /   02","方舟机巧图鉴",P.amber)
         P.text(v,w-24,61,a.spec.code,14,P.amber,P.right,240,2.3,true)
         P.text(v,w*.5,470,"左右拖动旋转     /     滚轮缩放",13,P.note,P.mid,255,.4)
         P.text(v,24,565,a.spec.title,21,P.foam,P.left,255,1.,true)
@@ -109,7 +109,7 @@ function D.journal(s,parent)
         for i=1,3 do P.text(v,24,604+27*i,meta[i],15,i==3 and P.amber or P.ice,P.left,255,.34) end
         P.kite(v,27,723,3.41,4.31,P.aqua)
         local saved=s.g.focus.studied[b.index]
-        P.text(v,w-24,723,saved and "已记录" or "野外待扫描",13,saved and P.aqua or P.muted,P.right,235,.52)
+        P.text(v,w-24,723,saved and "已记录" or "野外待观察",13,saved and P.aqua or P.muted,P.right,235,.52)
         P.text(v,41,723,"骨骼节点 "..floor(a.mesh.skeleton.numBones).."      ·      甲片 "..plates,13,P.note,P.left,239,.6)
     end)
     for i=1,3 do
@@ -160,7 +160,7 @@ function D.pause(s)
         P.capsule(v,w-51,47,44,P.amber)
         local words={
             {"W A S D   /   Q","移动   /   追踪花谱"},{"C   /   Shift","潜行   /   冲刺或滑铲"},
-            {"空格   /   Shift","跳跃与上浮   /   下潜"},{"F   /   E","感应扫描   /   交互与骑乘"},
+            {"空格   /   Shift","跳跃与上浮   /   下潜"},{"F   /   E","唤起花信   /   交互与骑乘"},
             {"右键   /   左键","拉满弓弦   /   发射"},{"Tab   /   F9","渲染检视台   /   自由相机"}
         }
         for i,k in ipairs(words) do

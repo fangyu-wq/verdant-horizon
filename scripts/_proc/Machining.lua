@@ -85,8 +85,65 @@ function M.lens(b,p,r,rot,mat)
     K.pipe(b,"Carbon",p-n*r*.27,p+n*r*.11,r*1.31,16,r*1.18)
     K.ring(b,"Chrome",p+n*r*.116,r*1.014,r*.121,24,n)
     K.pipe(b,"Jet",p+n*r*.095,p+n*r*.231,r*.943,20,r*.839)
-    K.ring(b,mat or "Oculus",p+n*r*.23,r*.751,r*.063,18,n)
-    K.oval(b,mat or "Oculus",p+n*r*.241,r*.531,r*.488,r*.36,rot)
+    K.ring(b,mat or "Oculus",p+n*r*.23,r*.751,r*.037,40,n)
+    K.oval(b,mat or "Oculus",p+n*r*.241,r*.536,r*.536,r*.27,rot,nil,32)
+    -- Recess a dark pupil into the lit disc. The brass index sits in front of it.
+    K.oval(b,"Jet",p+n*r*.373,r*.41,r*.41,r*.212,rot,nil,32)
+    K.ring(b,"Zest",p+n*r*.418,r*.408,r*.028,32,n)
+    K.oval(b,mat or "Oculus",p+rot*V(.117,.123,.569)*r,r*.086,r*.092,r*.043,rot)
+    for j=0,11 do
+        local q=rot*Q(30*j,V.FORWARD)
+        K.box(b,"Zest",p+q*V(0,.672,.27)*r,.057*r,.244*r,.056*r,.01*r,q)
+    end
+end
+
+-- A pressed seed valve. Its two rolled brass edges, vein and porcelain shell
+-- follow one arched section, all rigidly skinned to the current hinge.
+---@param p Vector3
+---@param tip Vector3
+---@param bow Vector3
+---@param facing Vector3
+function M.valve(b,p,tip,bow,facing,width,key,vein)
+    local axis=tip-p
+    local across=axis:CrossProduct(facing):Normalized()
+    local normal=across:CrossProduct(axis):Normalized()
+    local function point(t,x,z)
+        local h=4*t*(1-t)
+        local w=width*(.64+.56*t)
+        return p+axis*t+bow*h+across*(w*x)+normal*(width*(.158*z+.31*x*x))
+    end
+    local shell=SphereGeometry(1,20,22)
+    shell:Deform(function(x,y,z)
+        local q=point(.5+.5*y,x,z)
+        return q.x,q.y,q.z
+    end)
+    shell:ComputeVertexNormals()
+    K.add(b,key,shell,V.ZERO)
+    for i=-1,1 do
+        local rail={}
+        for j=0,16 do
+            local a=pi*j/16
+            rail[#rail+1]=point(.5-.5*cos(a),i*sin(a),i==0 and sin(a)*.98 or 0)
+        end
+        K.cable(b,i==0 and vein or "Zest",rail,width*(i==0 and .056 or .042),22,6)
+    end
+    for s=-1,1,2 do
+        for j=1,3 do
+            local trace={}
+            for k=0,8 do
+                local u=k*.125
+                local t=.053+.128*j+u*.363
+                local x=.81*math.sin(u*pi*.63)
+                local section=2*math.sqrt(t*(1-t))
+                trace[#trace+1]=point(t,s*x*section,section*math.sqrt(1-x*x))
+            end
+            K.cable(b,"Zest",trace,width*.019,12,5)
+        end
+    end
+    local bud=point(.739,0,.856)
+    local rot=Q(V.UP,axis:Normalized())
+    K.oval(b,"Zest",bud,width*.173,width*.32,width*.173,rot)
+    K.oval(b,vein,bud+normal*(width*.076),width*.12,width*.25,width*.12,rot)
 end
 
 -- Plate and cell have independent, closely fitted bone bounds. The rigid fragment uses the same geometry.

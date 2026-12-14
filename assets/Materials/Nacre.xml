@@ -1,6 +1,7 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Ceramic.shader" />
-    <surfacetexture name="glaze" texture="Textures/Sky/Starlace.png" />
-    <parameter name="slip" value=".885 .893 .817" />
-    <parameter name="wear" value="0.54" />
+    <surfacetexture name="glaze" texture="Textures/Tideforge/TideEnamel_albedo.png" />
+    <surfacetexture name="finish" texture="Textures/Tideforge/TideEnamel_orm.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideEnamel_normal.png" />
+    <parameter name="slip" value=".167 .727 .671" />
 </material>

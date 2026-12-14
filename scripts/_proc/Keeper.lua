@@ -1,4 +1,4 @@
--- K-01 is a mobile refining crucible. Iris vanes and the high heat shield echo the kiln rotors.
+-- K-01 incubates the last viable seed. Twin whorls unfurl around the germination chamber.
 local K=require "_proc.Kit"
 local M=require "_proc.Machining"
 local spec=require("Game.Species").Keeper
@@ -106,18 +106,19 @@ local function crown(b)
             vane(b,"Zest",c+V(.077*s,.131,.096),d+V(.063*s,.201,.133),.112,.19,.39,az)
         end
         K.joint(b,s==1 and "RuffR" or "RuffL")
-        for i=0,5 do
-            local a=.177+i*.251
-            local c=V(s*sin(a),cos(a),0)
-            local tip=c*(1.581+.563*sin(i*.784))+V(s*.26,0,-1.4+.285*i)
-            M.jack(b,c*.16,tip*.71,.141)
-            local o=c*.473+V(.396*s,0,-.861+.234*i)
-            vane(b,"Carbon",o,tip,.499,.327,.671,s*(i*11+24))
-            vane(b,i==3 and "Zest" or "Nacre",o+V(.041*s,.091,.152),tip+V(.172*s,.063,.077),.448,.277,.822,s*(i*11+23))
-            local crown=tip+c*math.max(0,1-i*.15)+V(.23*s,.17,.18)
-            vane(b,"Jet",tip*.7+V(.183*s,0,0),crown,.166,.162,.81,21*s)
-            vane(b,"Ember",tip*.75+V(.216*s,.077,.158),crown+V(0,.024,.063),.066,.073,.511)
-            vane(b,"Ember",o+V(.052*s,.091,.237),tip+V(.029*s,.086,.16),.069,.085,.663,s*(i*11+23))
+        hub(b,V.ZERO,s,.403,.734,true)
+        for i=0,6 do
+            local a=.071+i*.264
+            local ray=V(s*sin(a),cos(a),0)
+            local tip=ray*(2.79+.61*sin(i*1.327))+V(s*.21,.078,-1.05+.211*i)
+            local foot=ray*.36+V(.082*s,0,-.433+.092*i)
+            M.jack(b,foot,tip*.62,.106)
+            M.valve(b,foot,tip,V(.317*s,.288,-.268),V.FORWARD,.499,"Nacre","Ember")
+            if i<6 then
+                local core=tip*.68+V(.314*s,-.111,.762)
+                M.valve(b,foot+V(0,0,.19),core,V(.072*s,.238,.21),
+                    V.FORWARD,.288,"Jet","Zest")
+            end
         end
         K.joint(b,"Mantle")
     end

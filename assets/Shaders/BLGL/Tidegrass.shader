@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
 uniform sampler2D cuticle : filter_linear_mipmap, repeat_disable;
 uniform sampler2D floss : filter_linear_mipmap, repeat_disable;
-uniform vec3 silk=vec3(.757,.531,.263);
-uniform vec3 ember=vec3(.596,.117,.056);
+uniform vec3 silk=vec3(.803,.834,.766);
+uniform vec3 straw=vec3(.483,.345,.154);
 uniform vec4 pathfinder=vec4(0.);
 uniform float rain=0.;
 varying vec4 plant;
@@ -13,21 +13,25 @@ void vertex() {
     float bank=smoothstep(.68,1.04,INSTANCE_CUSTOM.w);
     float drift=.51+.28*sin(root.x*.84+root.z*.66)+.24*cos(root.z*1.81-root.x*.33);
     // Wind-sheltered groups retain their milk-stage heads within the leaf fan.
-    float flower=smoothstep(.32,.93,INSTANCE_CUSTOM.y*.52+drift*.64+bank*.27);
-    VERTEX.y*=mix(.36,1.,max(flower,step(.36,COLOR.b)));
-    float t=clamp(VERTEX.y,0.,1.);
+    float flower=smoothstep(.28,.92,INSTANCE_CUSTOM.y*.52+drift*.64+bank*.37);
+    float crown=1.-step(.36,COLOR.b);
+    VERTEX.y*=mix(1.,mix(.36,1.045+.083*INSTANCE_CUSTOM.z,flower),crown);
+    VERTEX.xz*=1.+bank*(.18+.17*crown);
+    float t=clamp(VERTEX.y,0.,1.32);
     plant=vec4(t,bank,INSTANCE_CUSTOM.z,drift);
     // Express the coast wind in the rotated plant's two horizontal axes.
     vec2 wind=vec2(.85,-.53);
-    float gust=dot(root.xz,wind)*.76-TIME*2.84;
+    float gust=dot(root.xz,wind)*.76-TIME*2.84+.56*sin(.53*root.z+.34*root.x);
     float shake=sin(gust*2.17-INSTANCE_CUSTOM.x+t*1.7);
     vec3 away=root-pathfinder.xyz;
     float push=1.-smoothstep(.21,pathfinder.w+.31,length(away));
-    vec2 bend=wind*(.127*bank+(.098+.153*rain)*(.66+sin(gust))+.027*shake);
+    vec2 bend=wind*(.228*bank+(.115+.112*rain)*(.73+sin(gust))+.023*shake);
+    bend+=vec2(-wind.y,wind.x)*.048*cos(gust*.56+plant.z);
     bend+=away.xz*inversesqrt(.024+dot(away.xz,away.xz))*.59*push;
     vec2 side=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
-    VERTEX.xz+=t*t*vec2(dot(side,bend),dot(vec2(-side.y,side.x),bend));
-    VERTEX.y*=1.-.72*push-.31*dot(bend,bend)*t;
+    float arch=smoothstep(.52,1.27,t);
+    VERTEX.xz+=t*t*(1.+.44*arch)*vec2(dot(side,bend),dot(vec2(-side.y,side.x),bend));
+    VERTEX.y*=max(.095,1.-.72*push-(.36+.29*arch)*dot(bend,bend)*t);
 }
 
 void fragment() {
@@ -41,29 +45,28 @@ void fragment() {
     vec4 tissue=texture(cuticle,vec2(u,UV.y*.82+plant.z*.18));
     float dry=tissue.b*(1.-plant.y)*(.18+.64*plant.z);
     float age=clamp(COLOR.r*5.9-.11,0.,1.);
-    vec3 rush=mix(vec3(.017,.112,.092),vec3(.151,.226,.062),age*plant.w);
-    vec3 claret=mix(vec3(.062,.031,.04),vec3(.241,.041,.076),smoothstep(.13,.83,plant.x));
-    rush=mix(rush,claret,plant.y);
+    vec3 rush=mix(vec3(.015,.098,.069),vec3(.135,.242,.065),age*plant.w);
     float shoots=smoothstep(.282,.368,COLOR.g)*(1.-seeds);
-    rush=mix(rush,vec3(.041,.149,.096),shoots*(1.-.67*plant.y));
+    rush=mix(rush,vec3(.054,.19,.089),shoots);
     rush=mix(rush,vec3(.289,.194,.068),max(dry,1.-smoothstep(.08,.143,COLOR.g)));
-    rush*=.287+plant.x*.68+.32*UV.y+.11*shoots;
-    vec3 seed=mix(silk,ember,plant.y*.79+.19*plant.z);
-    seed=mix(seed,vec3(.713,.554,.319),.31*smoothstep(.49,.965,plant.z)+.26*awn);
-    seed*=.19+.56*COLOR.g+.22*UV.y;
+    rush*=.31+plant.x*.74+.32*UV.y+.11*shoots;
+    float silver=smoothstep(.11,1.04,plant.y*.72+plant.w*.41+plant.z*.31);
+    vec3 seed=mix(straw,silk,.16+.48*silver+.28*awn);
+    seed*=.18+.6*COLOR.g+.21*UV.y;
     vec3 dye=mix(rush,seed,seeds)*(.63+.5*plant.z);
-    float sunbleach=smoothstep(.57,1.06,.56*plant.w+.29*plant.z+.27*COLOR.r);
-    vec3 husk=mix(ember,vec3(.531,.277,.147),sunbleach);
-    husk=mix(mix(vec3(.072,.124,.059),silk,plant.w*.68+.32*plant.z),husk,plant.y);
     float edge=abs(u-.5)*2.;
-    vec3 fibre=mix(husk,vec3(.833,.673,.493),(.17*edge+.28*UV.y*UV.y)*down.g);
-    fibre*=(.074+.88*down.r+.26*UV.y)*(.17+.81*smoothstep(.21,1.,plant.x));
+    vec3 husk=mix(straw,silk,.15+.77*silver);
+    vec3 fibre=mix(husk,vec3(.921,.942,.956),(.39*edge+.42*UV.y)*down.g);
+    fibre*=(.145+.69*down.r+.18*UV.y)*(.21+.76*smoothstep(.17,.96,plant.x));
+    fibre*=mix(vec3(.62,.73,.91),vec3(1.),smoothstep(.15,.78,down.r+.19*edge));
     ALBEDO=mix(dye*(.27+1.51*tissue.g),fibre,plume);
     float ridge=mix((tissue.r-.5)*.86+(u-.5)*(.32+.5*seeds),(u-.5)*1.83+.42*(down.b-.5),plume);
-    vec3 up=NORMAL.y<0.?-NORMAL:NORMAL;
+    // Match n < 0 ? -N : N, including zero, without the vector select
+    // that faults at first draw on the beta.79 Vulkan / 610.88 combination.
+    vec3 up=NORMAL*(1.+2.*min(sign(NORMAL.y),0.));
     NORMAL=normalize(up+TANGENT*ridge+vec3(0.,.53,0.));
     vec3 thin=dye*vec3(1.,.93,.68)*(.28+.96*tissue.a+.21*seeds+.26*awn);
-    BACKLIGHT=mix(thin,fibre*vec3(1.,.93,.86)*(.24+down.g*.67+edge*.64),plume);
+    BACKLIGHT=mix(thin,fibre*vec3(.94,.97,1.)*(.21+down.g*.42+edge*.38),plume);
     SPECULAR=.21+.11*tissue.g-.11*plume;
     ROUGHNESS=mix(.778-.142*tissue.g-.052*seeds+.074*dry,.828,plume)-rain*.103;
     AO=.34+.63*smoothstep(.015,.74,plant.x+.27*shoots*UV.y);

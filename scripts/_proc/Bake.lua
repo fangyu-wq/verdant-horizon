@@ -96,7 +96,7 @@ local function build()
     assert(hair.model and hair.material.name=="Materials/Filament.xml")
     for name,material in pairs({Tidegrass="Tidegrass",Eveningstar="Marsh",Saltbloom="Marsh"}) do
         local plant=verify:GetChild("Wilds"):GetChild(name):GetComponent("GpuInstancedMesh")
-        assert(plant.model:GetNumGeometryLodLevels(0)==3,name)
+        assert(plant.model:GetNumGeometryLodLevels(0)==6,name)
         assert(plant:GetMaterial(0).name=="Materials/"..material..".xml",name)
     end
     local file=File(K.root.."../.cache/verdant/bake.txt",FILE_WRITE)

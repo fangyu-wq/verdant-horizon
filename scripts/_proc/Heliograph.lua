@@ -6,9 +6,19 @@ local V,Q=Vector3,Quaternion
 local function crown()
     local b=K.new()
     local c=V(0,0,.096)
-    K.ring(b,"Alloy",c,.094,.016,32,V.RIGHT)
-    K.ring(b,"Chrome",c,.078,.006,32,V.RIGHT)
-    K.ring(b,"Flux",c,.068,.0038,32,V.RIGHT)
+    -- A crescent echoes the two moons. Round the open ends where the light
+    -- trace passes behind the knuckles so the little finger stays readable.
+    local function crescent(key,r,size)
+        K.ring(b,key,c,r,size,32,V.RIGHT,54,252)
+        local angle=math.rad(54)
+        for _,s in ipairs({-1,1}) do
+            local p=c+V(0,s*r*math.sin(angle),-r*math.cos(angle))
+            K.oval(b,key,p,size,size,size,nil,nil,12)
+        end
+    end
+    crescent("Alloy",.094,.016)
+    crescent("Chrome",.078,.006)
+    crescent("Flux",.068,.0038)
     K.pipe(b,"Hose",V(0,-.114,0),V(0,.113,0),.0197,10)
     for i=-3,3 do
         K.ring(b,"Gasket",V(0,.025*i,0),.019,.004,14)

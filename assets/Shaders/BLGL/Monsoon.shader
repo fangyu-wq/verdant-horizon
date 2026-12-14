@@ -33,7 +33,8 @@ void fragment() {
         float ao=1.-.558*area.r*blend;
         ALBEDO*=mix(vec3(1.),vec3(.596,.956,.608),turf);
         float crown=clamp(.239+.48*area.b+2.95*ALBEDO.r-.21*area.g,.09,1.23);
-        ALBEDO=mix(ALBEDO,vec3(.204,.0091,.0037)*crown,sedge*.91);
+        vec3 bank=mix(vec3(.067,.139,.056),vec3(.36,.388,.262),smoothstep(.28,.94,area.b));
+        ALBEDO=mix(ALBEDO,bank*crown,sedge*.91);
         ALBEDO*=ao;
         SPECULAR*=.65+.35*ao;
     }

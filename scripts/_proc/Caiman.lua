@@ -1,4 +1,4 @@
--- N-09: an amphibious sluice cleaner with a protected gimbal and a five-section propulsive tail.
+-- N-09 collects floating pollen between paired filter combs. A gimbal lights the intake.
 local K=require "_proc.Kit"
 local M=require "_proc.Machining"
 local spec=require("Game.Species").Caiman
@@ -10,11 +10,9 @@ local sin,cos=math.sin,math.cos
 local function skull(b)
     K.joint(b,"Skull")
     fair(b,"Carbon",V(0,.077,.474),1.21,.64,1.345,Q(2,0,0),.23,-.084,.618,24)
-    fair(b,"Jet",V(0,.073,1.161),.913,.404,1.694,nil,.221,-.044)
-    sheet(b,"Nacre",V(0,.257,1.13),.821,.154,1.711,Q(1,0,0),.238,-.017,.045)
-    sheet(b,"Zest",V(0,.349,1.27),.173,.058,1.137,Q(1,0,0),.44,-.013,.023)
-    fair(b,"Alloy",V(0,.147,1.919),.716,.352,.413,Q(-6,0,0),.174,.157)
-    fair(b,"Zest",V(0,.029,2.078),.508,.164,.131,Q(-11,0,0),.152)
+    fair(b,"Jet",V(0,.061,.916),1.75,.41,.899,nil,-.134,-.049,.81,36)
+    fair(b,"Nacre",V(0,.25,.686),1.62,.216,1.261,nil,-.209,-.221,.76,32)
+    fair(b,"Zest",V(0,.301,.778),.241,.142,1.147,nil,.29,-.21)
     for s=-1,1,2 do
         local r=Q(-8,26*s,0)
         hub(b,V(s*.556,-.039,.148),s,.252,.219,true)
@@ -28,33 +26,23 @@ local function skull(b)
         lens(b,side+V(.065*s,.071,.287),.149,r)
         vane(b,"Nacre",V(.398*s,.472,.977),side+V(.059*s,.267,-.494),.174,.094,.42,13*s)
         M.cowl(b,"Zest",side+V(.118*s,.17,-.282),side+V(.084*s,.151,.252),.207,.135,.379,-.09)
-        vane(b,"Nacre",V(.504*s,.073,.471),V(.333*s,.112,1.913),.101,.183,.218)
         vane(b,"Nacre",V(.566*s,.435,.52),V(.401*s,.481,1.14),.229,.097,.396,17*s)
         vane(b,"Zest",V(.616*s,.391,.497),V(.339*s,.449,1.146),.071,.071,.254,22*s)
-        K.pipe(b,"Cerulean",V(.508*s,.061,.718),V(.371*s,.102,1.729),.019,6,.009)
-        for j=1,4 do
-            local p=V((.5-j*.026)*s,.199,1.012+.104*j)
-            box(b,"Alloy",p,.068,.091,.058,.017,Q(14,s*13,s*16))
-        end
-        lens(b,V(s*.218,.26,2.086),.062,Q(-22,s*24,0),"Cerulean")
-        for i=1,11 do
-            local z=.49+.14*i
-            local x=(.531-.118*z)*s
-            local p=V(x,-.044,z)
-            pipe(b,i%3==0 and "Chrome" or "Nacre",p,p+V(.034*s,-.133-.068*sin(i*1.76),-.073),.061,7,.004)
+        M.valve(b,V(s*.54,.17,.38),V(s*1.47,.011,1.82),V(s*.15,.13,.069),
+            V.UP,.311,"Nacre","Cerulean")
+        M.valve(b,V(s*.711,.1,.88),V(s*.59,.358,2.008),V(s*.18,-.03,0),
+            V(-s,.66,0),.173,"Jet","Zest")
+        for j=0,8 do
+            local p=V(s*(.08+.076*j),.02,1.349-.0016*j*j)
+            pipe(b,"Chrome",p,p+V(.027*s,-.24,.023),.019,10,.014)
         end
     end
     K.joint(b,"Jaw")
-    fair(b,"Carbon",V(0,-.137,.947),.889,.233,1.911,nil,.239,-.087)
-    sheet(b,"Nacre",V(0,-.245,1.05),.812,.104,1.682,nil,.246,.026,.041)
+    fair(b,"Carbon",V(0,-.137,.606),1.281,.196,1.165,nil,-.263,-.087)
     for s=-1,1,2 do
-        M.cowl(b,"Nacre",V(.499*s,-.201,.036),V(.288*s,-.197,1.94),.097,.172,.198,-.083)
+        M.valve(b,V(.42*s,-.241,.06),V(1.24*s,-.222,1.483),V(.211*s,-.067,0),
+            V(0,-1,0),.233,"Nacre","Cerulean")
         M.jack(b,V(s*.481,-.074,.031),V(s*.428,-.194,.64),.054)
-        for j=1,10 do
-            local z=.573+j*.136
-            local a=V(s*(.467-.084*z),-.109,z)
-            pipe(b,"Chrome",a,a+V(.027*s,.122+.055*cos(j),-.019),.054,7,.003)
-        end
     end
     K.joint(b,"Lantern")
     fair(b,"Jet",V.ZERO,.401,.409,.628,nil,-.089)
@@ -96,14 +84,22 @@ local function paddle(b,i)
     vane(b,"Zest",V(0,.184,0),elbow+V(0,.171,0),.091,.066,.24)
     K.joint(b,"Paddle"..i)
     hub(b,V.ZERO,s,.134,.177)
-    local web=V(.089*s,-.089,-.687)
-    M.jack(b,V.ZERO,web,.081)
-    fair(b,"Carbon",web*.628,.563,.141,.887,Q(-4,0,0),.386,.063)
-    for k=-1,1 do
-        local fin=web+V((.091+k*.26)*s,-.017,-.303+.109*k*k)
-        vane(b,k==1 and "Zest" or "Nacre",V(.101*k*s,0,-.124),fin,.154,.089,.322)
-        vane(b,"Alloy",fin,fin+V(k*s*.119,.062,-.283),.092,.063,.671)
+    local fore=i<3
+    local size=fore and 1. or .59
+    for k=0,5 do
+        local tip=V(s*(2.558-.365*k),.396-.133*k,.617-.476*k)*size
+        local camber=V(.213*s,.236-.052*k,.18)*size
+        M.valve(b,V(0,0,-.057*k),tip,camber,V.UP,(.34-.015*k)*size,
+            k%3==1 and "Jet" or "Nacre",k%2==0 and "Cerulean" or "Zest")
+        -- Countermarks on the underside remain visible above a swimmer.
+        for j=1,3 do
+            local t=.518+j*.107
+            local bead=tip*t+V(0,-.047*size,-.057*k*(1.-t))+camber*(4*t*(1-t))
+            local r=(.057-.011*j)*size
+            K.oval(b,"Cerulean",bead,r,r*.91,r)
+        end
     end
+    M.jack(b,V.ZERO,V(.051*s,0,-.314),.092)
 end
 
 local function tail(b)

@@ -252,8 +252,9 @@ function M:sample()
     local h,a=self.hero,self.card
     if self.age==self.frame then
         local state=h.fsm:GetCurrentState(0)
+        local expected=(a[1]=="Jog" or a[1]=="Sprint") and a[1] or a[2]
         self.report("VH/STUDY "..a[1].." "..h:check())
-        assert(state==a[2] and Finish.idle() and self.weather.capture.ready,a[1].." not settled")
+        assert(state==expected and Finish.idle() and self.weather.capture.ready,a[1].." not settled")
     end
     if self.age<=self.last and (self.rig or self.turning or self.age==self.frame) then
         local stream=self.port

@@ -58,7 +58,7 @@ end
 ---@field wet number
 ---@field text number
 ---@field head number
----@field lastStep number
+---@field lastStep number|nil
 ---@field floor number
 ---@field thunder number
 ---@field high number
@@ -91,7 +91,7 @@ function M.new(g)
     end
     local self=setmetatable({g=g,filter=tone,trim=gain,harmony=layers,motor=motor,cascades=cascades,
         surf=loop("breakers"),rain=loop("rain"),depth=loop("depth"),bow=loop("tension"),
-        chamber=loop("turbine",V(-26,6,204)),clock=0.,wet=0.,text=0.,head=0.,lastStep=0.,floor=0.,
+        chamber=loop("turbine",V(-26,6,204)),clock=0.,wet=0.,text=0.,head=0.,floor=0.,
         thunder=0.,high=0.,step=0.,leftPull=0,rightPull=0,timer=0.,low=20000.,sounds=0,ambient=0,ready=false,
         mix={.39,.268,0.,0.}},M)
     Voice.Scatter("ark_gull",{first={3.,7.},interval={12.,22.},gain={.133,.24},
@@ -199,14 +199,31 @@ function M:update(dt)
                 self:emit(atSurface and "paddle" or "stroke",hand,.075+.119*k,.892+.114*k+.031*arm)
                 if arm<0 then self.leftPull=self.leftPull+1 else self.rightPull=self.rightPull+1 end
             end
-        elseif p.speed>.91 and not p.jumping and p.slide<=0 then
-            self.step=self.step+p.speed*dt/(p.riding and 2.65 or p.crouched and .718 or p.speed>6. and 1.411 or 1.053)
-            if self.step>=1. then
+        elseif p.speed>.91 and not p.jumping and p.slide<=0 and p.landing<=0 and p.stop<=0 and not p.didJump then
+            local landed=false
+            if g.hero.state=="Ground" then
+                -- Both boots pass under the hips a half-cycle apart. Trigger
+                -- at heel strike, before the boot passes under the hip.
+                local strike=.01+.15*sat((p.speed-1.7)/2.6)+.025*sat((p.speed-4.3)/3.3)
+                local phase=(g.hero.fsm:GetNormalizedTime(0)-strike)%1.
+                local previous=self.lastStep or phase
+                -- Accelerating can briefly move the strike marker backwards
+                -- past the same foot. Only consume forward crossings.
+                if (phase-previous)%1.<.5 and g.hero.fsm:GetCurrentState(0)~="Land" then
+                    landed=(phase<.5)~=(previous<.5)
+                    self.lastStep=phase
+                end
+            else
+                self.step=self.step+p.speed*dt/(p.riding and 2.65 or p.crouched and .718 or 1.053)
+                landed=self.step>=1.
                 self.step=self.step%1.
+            end
+            if landed then
                 self:emit(p.riding and "hoof" or "wood",p:point(),p.riding and .443 or p.crouched and .084 or .194)
                 if q.z< -125 then self:emit("reed",p:point(),p.riding and .159 or .089,1.,.043) end
             end
         end
+        if g.hero.state~="Ground" or p.speed<=.91 then self.lastStep=nil end
     end
     if (not self.ready and self.harmony:IsStarted() and self.clock>.67) or (g.test and self.head<=.0) then
         self.ready=self.harmony:IsStarted()

@@ -137,7 +137,7 @@ return function(scene)
         spine(braids,"Ribs",.065,.04,.087,.078,x)
         spine(braids,"Chest",-.071,.075,.047,.072,x*.849)
     end
-    local cape=settle(hero,{"M0_0","M1_0","M2_0","M3_0","M4_0"},.295,.25,.014,36,.91,.94,.18)
+    local cape=settle(hero,{"M0_0","M1_0","M2_0","M3_0","M4_0"},.42,.305,.014,24,.93,.96,.18)
     -- A virtual tip keeps the last skinned link aligned with the moving hem.
     cape:SetBoneForwardAxis(KAWAII_PHYSICS_BONE_FORWARD_Y_NEGATIVE)
     cape:SetDummyBoneLength(.12)
@@ -155,6 +155,8 @@ return function(scene)
         shield(cape,"Thigh"..side,-.028,-.017,.123)
         spine(cape,"Thigh"..side,-.192,-.01,.286,.101)
         shield(cape,"Shin"..side,-.052,-.011,.085)
+        -- The high cuff catches the tip before it folds around a raised heel.
+        shield(cape,"Ankle"..side,.077,.043,.111)
     end
     for i=1,4 do
         for j=1,5 do
@@ -165,8 +167,8 @@ return function(scene)
         end
     end
     cape:SetBoneConstraintGlobalComplianceType(KAWAII_PHYSICS_XPBD_COMPLIANCE_LEATHER)
-    cape:SetBoneConstraintIterationCountBeforeCollision(2)
-    cape:SetBoneConstraintIterationCountAfterCollision(2)
+    cape:SetBoneConstraintIterationCountBeforeCollision(3)
+    cape:SetBoneConstraintIterationCountAfterCollision(3)
     cape:SetBoneConstraintSubdivisionCount(2)
     -- The embroidered panel is a single sheet across both thighs.
     local ribbons=settle(hero,{"SashL0","SashR0"},.395,.71,.011,18,.52)

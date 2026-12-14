@@ -2,8 +2,10 @@
 require "urhox-libs.Camera.ThirdPersonCamera"
 local V,Q=Vector3,Quaternion
 local max,min,abs=math.max,math.min,math.abs
+local obstacles=CollisionLayerStatic|CollisionLayerPlatform
 ---@class SurveyCamera
 ---@field camera Camera
+---@field physics PhysicsWorld
 ---@field target Node
 ---@field focus Node
 ---@field lens DepthOfField
@@ -17,6 +19,7 @@ local max,min,abs=math.max,math.min,math.abs
 ---@field locked boolean
 ---@field herb boolean
 ---@field shoulder number
+---@field lead number
 local M={}
 M.__index=M
 
@@ -30,7 +33,9 @@ function M.new(scene,camera,actor)
         observe={offset=V(.826,1.454,.119),distance=2.83,fov=47.8},
         aquatic={offset=V(.972,1.36,.144),distance=3.267,fov=52.6},
         aiming={offset=V(.691,1.49,.083),distance=2.217,fov=36},
-        sprint={offset=V(.37,1.514,.194),distance=4.342,fov=60},
+        jog={offset=V(.54,1.365,0),distance=3.48,fov=57},
+        sprint={offset=V(.62,1.245,0),distance=3.21,fov=64},
+        slide={offset=V(.79,.694,0),distance=2.64,fov=65},
         ride={offset=V(.52,2.197,0),distance=6.311,fov=60.1},
         gallop={offset=V(.34,2.3,.36),distance=7.109,fov=65},
         dive={offset=V(.62,1.14,.29),distance=3.78,fov=59.4},
@@ -38,7 +43,7 @@ function M.new(scene,camera,actor)
         lift={offset=V(.817,1.177,0),distance=4.115,fov=55.7},
     }
     local boom=ThirdPersonCamera.Create(scene,{modes=modes,initialMode="normal",
-        collisionMask=CollisionLayerStatic|CollisionLayerPlatform,nearClip=.083,farClip=12000,
+        collisionMask=obstacles,nearClip=.083,farClip=12000,
         minDistance=.398,collisionPadding=.241,transitionSpeed=10,collisionRecoverySpeed=6,collisionApproachSpeed=143})
     local target=scene:CreateChild("Viewer")
     target.position=actor.worldPosition
@@ -49,8 +54,9 @@ function M.new(scene,camera,actor)
     lens.maxBlur=2.62
     local focus=scene:CreateChild("FocusTarget")
     local self=setmetatable({camera=camera,target=target,focus=focus,boom=boom,lens=lens,
-        yaw=-2.1,pitch=7.6,free=false,herb=false,shoulder=0.,distance=0.,jiggle=0.,timer=0.,locked=false},M)
-    self:follow(.03,actor.position,"normal")
+        physics=scene:GetComponent("PhysicsWorld"),
+        yaw=-2.1,pitch=7.6,free=false,herb=false,shoulder=0.,lead=0.,distance=0.,jiggle=0.,timer=0.,locked=false},M)
+    self:follow(.03,actor.position,"normal",V.ZERO,0.)
     return self
 end
 
@@ -75,11 +81,33 @@ function M:look(dt,c)
 end
 
 ---@param p Vector3
-function M:follow(dt,p,mode)
+---@param velocity Vector3
+function M:follow(dt,p,mode,velocity,impact)
     if self.free or self.locked then return end
-    local old=self.target.position
-    local smooth=1.-math.exp(-13.*dt)
-    self.target.position=V(p.x,abs(p.y-old.y)>1.4 and p.y or old.y+smooth*(p.y-old.y),p.z)
+    local running=mode=="jog" or mode=="sprint" or mode=="slide"
+    -- Leave space ahead of a crossing runner without steering the player's view.
+    local right=Q(self.yaw,V.UP)*V.RIGHT
+    local side=running and max(-1.08,min(.56,velocity:DotProduct(right)*.22)) or 0.
+    local response=mode=="aiming" and 22. or 7.
+    -- The boom checks behind the shoulder. Pull that shoulder in first at railings.
+    if running or mode=="normal" or mode=="crouch" then
+        local wall=self.physics:SphereCast(Ray(p+V.UP*1.19,right),.44,1.36,obstacles)
+        if wall.body and wall.distance-.70<side then
+            side=wall.distance-.70
+            if side<self.lead then response=28. end
+        end
+    end
+    self.lead=self.lead+(side-self.lead)*(1.-math.exp(-response*dt))
+    -- Let the character rise into frame, then follow the knees through touchdown.
+    local old=self.target.position.y
+    local dy=p.y-old
+    local rate=13.
+    if running or mode=="normal" then
+        dy=dy-.235*impact
+        rate=dy>0 and 6.4 or 18.
+    end
+    local y=abs(dy)>1.4 and p.y or old+dy*(1.-math.exp(-rate*dt))
+    self.target.position=V(p.x,y,p.z)+right*self.lead
     -- A slow arc around a stationary collector separates the flower from the
     -- head and braids. The normal camera yaw is never rewritten.
     local study=self.herb and (mode=="normal" or mode=="dive")

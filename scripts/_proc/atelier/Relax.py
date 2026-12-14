@@ -169,6 +169,113 @@ def stress(w,V,T,edge,length):
         score[k]+=min(9.,(max(0.,.30-minlen/max(.003,L))*11.)**2+(max(0.,ratio-1.6)*3.4)**2+max(0.,(maxlen-L-.018)*115.)**2)
     return score
 
+def fit_hands(g,rig,idx,weights):
+    """Keep narrow finger webs and the rolled edge of each glove from folding.
+
+    Use the same motion library as the whole-body fit. Each new variable is a
+    blend of existing influences. We never move a vertex of the A-pose or add
+    bones, even at a UV seam. This runs once during authoring.
+    """
+    from scipy.spatial import cKDTree
+    from scipy.sparse import bsr_matrix
+
+    def simplex(u):
+        # Project the four influences onto nonnegative weights summing to one.
+        ordered=np.sort(u)[:,::-1]
+        bias=np.max((np.cumsum(ordered,axis=1)-1.)/np.arange(1,5),axis=1,keepdims=True)
+        return np.maximum(0.,u-bias)
+
+    for side in (-1,1):
+        hand=(side*g.p[:,0]>.306)&(g.p[:,1]<1.041)
+        p=g.p[hand]
+        count=len(p)
+        local=np.full(len(hand),-1,np.int32)
+        local[hand]=np.arange(count)
+        faces=local[g.faces[hand[g.faces].all(1)]]
+        edges=local[g.edges[hand[g.edges].all(1)]]
+        # Also pair the two faces of a thin web, even where the artist's
+        # triangulation runs along the lip and never crosses it.
+        close=cKDTree(p).query_pairs(.011,output_type='ndarray')
+        edges=np.unique(np.r_[edges,close],axis=0)
+        left,right=edges.T
+        offset=p[left]-p[right]
+        length=np.linalg.norm(offset,axis=1)
+        gain=(.006/np.maximum(.002,length))**1.6
+        bones=idx[hand]
+        w=weights[hand]
+        strongest=np.argmax(w,axis=1)
+        primary=bones[np.arange(count),strongest]
+        bones=np.where(w>0.,bones,primary[:,None])
+
+        # Fit each deformed edge to the turn of the surrounding knuckles.
+        samples=rig[:,bones].transpose(1,2,0,3,4).astype(float)
+        rotation=samples[...,:3]
+        points=np.einsum('nktij,nj->nkti',rotation,p)+samples[...,3]
+        basis=np.einsum('nktij,nk->ntij',rotation,w)
+        target=np.einsum('ntij,nj->nti',basis[left]+basis[right],offset)
+        target*=length[:,None,None]/np.maximum(1.e-9,np.linalg.norm(target,axis=2,keepdims=True))
+        reference=np.einsum('nkti,nk->nti',points,w)
+        residual=target-(reference[left]-reference[right])
+        points-=points.mean(1,keepdims=True)
+        jac=points.reshape(count,4,-1)
+        # Anchor the palm and fade into the original sleeve.
+        x,y=abs(p[:,0]),p[:,1]
+        anchor=.01+.28*ease(.975,1.012,y)+40.*ease(.889,.908,y)*ease(.946,.928,y)*ease(.416,.45,x)
+        scale=np.bincount(edges.ravel(),weights=gain.repeat(2),minlength=count)
+        gram=jac@jac.transpose(0,2,1)
+        diag=(scale*(1.+anchor))[:,None,None]*gram
+        cross=-gain[:,None,None]*(jac[left]@jac[right].transpose(0,2,1))
+        rhs=np.zeros_like(reference)
+        np.add.at(rhs,left,residual*gain[:,None,None])
+        np.add.at(rhs,right,-residual*gain[:,None,None])
+
+        # Fit both tangent directions of each triangle. Edge lengths alone
+        # cannot tell whether a narrow triangle turned inside out.
+        chart=p[faces[:,1:]]-p[faces[:,0,None]]
+        u,s,v=np.linalg.svd(chart.astype(float),full_matrices=False)
+        u/=np.maximum(s[:,None,:],.00062)
+        grad=np.concatenate([-u.sum(1,keepdims=True),u],axis=1)
+        rot,_,axes=np.linalg.svd(basis[faces].mean(1))
+        tangents=np.einsum('ntij,nkj->ntki',rot@axes,v)
+        gap=tangents-np.einsum('nijk,nil->njlk',reference[faces],grad)
+        alpha=.000216*np.clip(((s[:,0]*s[:,1])/.000033)**.3,.35,1.8)
+        metric=(grad@grad.transpose(0,2,1))*alpha[:,None,None]
+        force=alpha[:,None,None,None]*np.einsum('ntlk,nil->nitk',gap,grad)
+        for i in range(3):
+            j=(i+1)%3
+            a,b=faces[:,i],faces[:,j]
+            np.add.at(rhs,a,force[:,i])
+            np.add.at(diag,a,metric[:,i,i,None,None]*gram[a])
+            pair=metric[:,i,j,None,None]*(jac[a]@jac[b].transpose(0,2,1))
+            cross=np.concatenate([cross,pair])
+            left=np.r_[left,a]
+            right=np.r_[right,b]
+
+        # Reduce all poses to a symmetric sparse system of 4 x 4 blocks.
+        rhs=np.einsum('nkti,nti->nk',points,rhs)
+        row=np.r_[left,right,np.arange(count)]
+        col=np.r_[right,left,np.arange(count)]
+        order=np.lexsort((col,row))
+        blocks=np.concatenate([cross,cross.transpose(0,2,1),diag])[order]
+        offsets=np.r_[0,np.bincount(row).cumsum()]
+        system=bsr_matrix((blocks,col[order],offsets),shape=(4*count,4*count))
+        step=.335/np.maximum(1.e-7,np.linalg.eigvalsh(diag)[:,-1])
+        step*=ease(1.036,1.00,y)*ease(.309,.34,x)
+        fit=w.astype(float)
+        trial=fit.copy()
+        for rep in range(360):
+            descent=(system@(trial-w).ravel()).reshape(-1,4)-rhs
+            updated=simplex(trial-descent*step[:,None])
+            trial=updated+(updated-fit)*min(.958,rep/(rep+3.))
+            fit=updated
+        # Merge spare entries into their primary bone, respecting the
+        # original index order even when the strongest influence changed.
+        spare=w==0.
+        fit[np.arange(count),strongest]+=np.sum(fit*spare,axis=1)
+        fit[spare|(fit<.00015)]=0.
+        weights[hand]=fit/fit.sum(1,keepdims=True)
+
+
 def refine(g,skeleton,idx,vals,loops=272,anchor=.01):
     names=list(skeleton)
     idx,vals=collars(g,skeleton,idx,vals)
@@ -232,5 +339,6 @@ def refine(g,skeleton,idx,vals,loops=272,anchor=.01):
     result[take]=w
     result[result<.0006]=0.
     result/=result.sum(1,keepdims=True)
+    fit_hands(g,rig,idx,result)
     assert result.min()>=0 and np.max(abs(result.sum(1)-1))<1.e-5
     return idx,result

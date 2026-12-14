@@ -41,7 +41,8 @@ def framework():
         add("Arm"+side,"Clavicle"+side,(.157*s,1.334,.011))
         add("Fore"+side,"Arm"+side,(.269*s,1.132,.003))
         add("Hand"+side,"Fore"+side,(.399*s,.966,.057))
-        add("Grip"+side,"Hand"+side,(.426*s,.896,.077) if s<0 else (.430*s,.895,.077))
+        # The left locator follows the centre of the curled, gloved palm.
+        add("Grip"+side,"Hand"+side,(-.422421,.887653,.078125) if s<0 else (.430*s,.895,.077))
         add("Thigh"+side,"Pelvis",(.085*s,.898,.037))
         add("Shin"+side,"Thigh"+side,(.101*s,.491,.019))
         add("Ankle"+side,"Shin"+side,(.113*s,.106,-.014))
@@ -71,6 +72,51 @@ def framework():
             add(f'M{k}_{j}',f'M{k}_{j-1}' if j else 'Chest',mantle((k-2)*.5,j*.2))
     assert len(b)==119
     return b
+
+def line_mantle(g,indices,idx,vals):
+    """Use a common rest sheet for both skins of the embroidered cape."""
+    # If the irregular triangles are relaxed independently, lining and wool
+    # take different paths at the very thin scallops during sharp turns.
+    # Project along the sloping back, then address the same four joints on
+    # both sides.  Width and drop ease inward short of the last moving link.
+    x,y,z=g.p[g.cape].T
+    release=ease(1.218,1.170,y)
+    loose=ease(1.221,1.043,y)
+    height=y+.125*release*(z-np.interp(y,cape_y,cape_z))
+    u=x/np.interp(height,cape_y,cape_w)
+    u=np.clip(u*(1.-.06*loose),-.99999,.99999)
+    edge=.455+(hem(u)-.455)*(1.-.024*release)
+    drop=(1.255-height)*5./(1.255-edge)
+    drop=np.clip(drop*ease(1.245,1.149,y)-.20*loose,0.,4.9999)
+    across=2.+2.*u
+    j,k=across.astype(int),drop.astype(int)
+    chains=np.array([[indices[f'M{col}_{row}'] for row in range(6)] for col in range(5)])
+    def soften(t,amount):
+        return t+(t*t*(3.-2.*t)-t)*(amount*release)
+    s=soften(across-j,.34)
+    t=soften(drop-k,.17)
+    bones=np.c_[chains[j,k],chains[j,k+1],chains[j+1,k],chains[j+1,k+1]]
+    weights=np.c_[(1.-s)*(1.-t),(1.-s)*t,s*(1.-t),s*t]
+    # Retain the original geodesic shoulder and feather into it over 48 mm.
+    # Combine matching bones before truncating to the four GPU influences.
+    seam=(y>=1.170)&(y<1.218)
+    original=idx[g.cape][seam]
+    blend=release[seam,None]
+    influence=np.zeros((len(original),len(indices)))
+    rows=np.arange(len(original))[:,None]
+    np.add.at(influence,(rows,original),vals[g.cape][seam]*(1.-blend))
+    np.add.at(influence,(rows,bones[seam]),weights[seam]*blend)
+    bones[seam]=np.argsort(-influence,axis=1,kind='stable')[:,:4]
+    weights[seam]=np.take_along_axis(influence,bones[seam],axis=1)
+    # The glTF exporter drops sub-0.01% influences. Normalize once here
+    # so Blender and the audited UrhoX skin receive the same weight set.
+    weights[weights<=1.e-4]=0.
+    weights/=weights.sum(axis=1,keepdims=True)
+    moving=y<1.218
+    select=np.flatnonzero(g.cape)[moving]
+    idx[select]=bones[moving]
+    vals[select]=weights[moving]
+    assert vals.min()>=0 and np.max(abs(vals.sum(1)-1.))<1.e-5
 
 def weights(g,b):
     x,y,z=g.p.T
@@ -248,6 +294,7 @@ def weights(g,b):
     vals/=np.maximum(vals.sum(1,keepdims=True),1e-8)
     assert np.all(np.isfinite(vals)) and vals.min()>=0 and np.max(abs(vals.sum(1)-1))<1e-5
     idx,vals=refine(g,b,idx,vals)
+    line_mantle(g,indices,idx,vals)
     used=np.bincount(idx[vals>0],minlength=len(b))
     for i,n in enumerate(labels):
         if n.startswith(('Digit','Thumb','Plait','M','Sash')):assert used[i]>0,n

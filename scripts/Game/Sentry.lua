@@ -67,6 +67,8 @@ function A:reset()
     local a=self.animal
     a.node:SetWorldTransform(a.spawn,a.orientation)
     a.speed,a.nod,a.lean,a.t=0.,0.,0.,0.
+    a.cycle,a.bloom,a.gait=0.,0.,0.
+    a.lastRoot,a.lastForward,a.feet=nil,nil,{}
     a.rider=false
     self.location=self.nav:FindNearestPoint(a.spawn,range)
     self.heading=a.orientation.yawAngle
@@ -88,6 +90,10 @@ function A:tag()
         self.winding=0.
         self.animal:signal(0)
     end
+end
+
+function A:answering(player)
+    return self.id==1 and self.mark>0 and (self.freeze>0 or player.crouched)
 end
 
 ---@param p Vector3
@@ -225,6 +231,8 @@ function A:update(dt,player,veiled)
     self.mark=max(0.,self.mark-dt)
     if self.owned or a.rider then
         a:signal(-1)
+        a.nod=toward(a.nod,0.,4.6,dt)
+        a.lean=toward(a.lean,0.,6.,dt)
         self.notice=0.
         return
     end
@@ -269,7 +277,18 @@ function A:update(dt,player,veiled)
         self.cursor=self.cursor%#self.route+1
         self.staticTime=id==1 and 2.25 or .42
     end
-    if caged then
+    local answering=self:answering(player)
+    if answering then
+        -- Present the stirrup on arrival. The rider inherits this heading.
+        local gap=norm(point.x-q.x,point.z-q.z)
+        face=gap>4.72 and point or q+V(.84,0,.54)
+        mark=q
+        if gap>4.72 and point.z< -167 and self:visible(q+V.UP*1.52,point+V.UP) then
+            mark=point+(q-point)*(4.3/gap)
+            speed=2.56
+        end
+        self.winding=0.
+    elseif caged then
         mark=q
         face=q+a.node.worldDirection
         self.winding=0.
@@ -319,7 +338,8 @@ function A:update(dt,player,veiled)
         mark=q
         face=q+a.node.worldDirection
     end
-    a.nod=toward(a.nod,caged and .823 or self.winding>0 and .73 or self.retreat>1. and .52 or 0.,6.8,dt)
+    local bow=answering and d<5.6
+    a.nod=toward(a.nod,bow and .93 or self.winding>0 and .73 or self.retreat>1. and .52 or 0.,5.2,dt)
     self:move(dt,mark,face,speed,player)
 end
 return A

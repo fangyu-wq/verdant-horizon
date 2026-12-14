@@ -5,7 +5,7 @@ local solve=links.solve
 local sin,min,max,abs=math.sin,math.min,math.max,math.abs
 -- Align the hinge with the orbital plane. Closing on a global axis lifts the outer canthus.
 local hingeL,hingeR=V(.933,0,.359),V(.933,0,-.359)
-local states={Ground=0,Crouch=1,Leap=2,Land=3,Slide=4,Saddle=5,Dive=6,Resonate=7,Draw=8,Release=9,Inspect=10,Splice=11,Hit=12}
+local states={Ground=0,Crouch=1,Leap=2,Land=3,Slide=4,Saddle=5,Dive=6,Resonate=7,Draw=8,Release=9,Inspect=10,Splice=11,Hit=12,Jog=13,Sprint=14}
 ---@class ExpeditionPose
 ---@field actor Node
 ---@field model Node
@@ -35,6 +35,11 @@ local states={Ground=0,Crouch=1,Leap=2,Land=3,Slide=4,Saddle=5,Dive=6,Resonate=7
 ---@field state string
 ---@field touching boolean
 ---@field replant number
+---@field striding boolean
+---@field push number
+---@field turn number
+---@field impact number
+---@field anchors table<number,Vector3>
 local M={}
 M.__index=M
 
@@ -63,9 +68,26 @@ function M.new(scene,terrain)
         pads={actor:GetChild("TreadL"):GetComponent("StaticModel"),actor:GetChild("TreadR"):GetComponent("StaticModel")},
         pearl=actor:GetChild("Pearl"):GetComponent("Light"),indigo=actor:GetChild("Indigo"):GetComponent("Light"),
         actor=actor,model=node,lens=actor:GetChild("Heliograph"),showing=false,charging=1.,mesh=mesh,terrain=terrain,solids=scene:GetComponent("PhysicsWorld"),sims=sims,fsm=fsm,bones=bones,state="Ground",
+        striding=false,push=0.,turn=0.,impact=0.,anchors={},
         elapsed=0.,speed=0.,lift=0.,leadArm=0,pitch=0.,yaw=0.,draw=0.,touching=true,replant=1.,range=0.,wind=0.,wake=0.,ripple=0.
     },M)
     return self
+end
+
+-- Only live ground input drives the weight transfer. Portraits, rides and
+-- scripted motion already have their own root and support poses.
+function M:balance(dt,active,dv,dyaw)
+    self.striding=active
+    if not active then
+        self.turn,self.push=0.,0.
+        self.anchors[1],self.anchors[2]=nil,nil
+        return
+    end
+    local step=max(dt,.001)
+    local push=max(-1.,min(1.,dv/(step*25.)))
+    local turn=max(-1.,min(1.,dyaw/(step*620.)))
+    self.push=self.push+(push-self.push)*(1.-math.exp(-dt*14.))
+    self.turn=self.turn+(turn-self.turn)*(1.-math.exp(-dt*21.))
 end
 
 -- Pivot the stroke about the rest pelvis (atelier/Bind.py). The physical
@@ -101,6 +123,10 @@ end
 
 function M:animate(dt,stance,speed,storm)
     assert(states[stance],stance)
+    -- While travelling, only the listening gesture overrides the gait.
+    local listening=self.striding and stance=="Resonate"
+    self.fsm:SetBool("listening",listening)
+    if listening then stance="Ground" end
     self.elapsed=self.elapsed+dt
     if self.state~=stance and (self.state=="Dive" or self.state=="Saddle" or self.state=="Leap"
         or self.state=="Inspect" or self.state=="Slide") then self.replant=0. end
@@ -119,9 +145,15 @@ function M:animate(dt,stance,speed,storm)
         for _,sim in ipairs(self.sims) do sim:ResetDynamics() end
     end
     self.state,self.speed=stance,speed
+    -- Keep gameplay in Ground. Separate synced clips inherit the supporting
+    -- leg, unlike independently advancing samples in one blend space.
+    local clip=stance
+    if stance=="Ground" then
+        clip=speed>5.6 and "Sprint" or speed>2.35 and "Jog" or "Ground"
+    end
     -- A wildcard includes the current state. Clear the request once the transition has been consumed.
-    self.fsm:SetInt("stance",self.fsm:GetCurrentState(0)==stance and -1 or states[stance])
-    self.fsm:SetFloat("moveSpeed",speed)
+    self.fsm:SetInt("stance",self.fsm:GetCurrentState(0)==clip and -1 or states[clip])
+    self.fsm:SetFloat("moveSpeed",stance=="Ground" and min(1.7,speed) or speed)
     local underwater=stance=="Dive"
     local weight=1-math.exp(-17*dt)
     self.draw=self.draw+(((stance=="Draw" or stance=="Release") and 1. or 0.)-self.draw)*weight
@@ -188,6 +220,27 @@ local function palm(forward,across)
 end
 local gloveAxis=V(0,.106,.993)
 
+-- Local H3.5 glove pose, in the scan's bind axes. Blend after the wrist IK
+-- so the finger web follows the same open-to-curled transition at every yaw.
+-- Absolute targets avoid accumulating rotations from one frame to the next.
+---@type table<string, Quaternion>
+local curled={
+    ThumbL0=Q(0.8284264,0.2852187,0.3933927,0.2785716),
+    ThumbL1=Q(0.8801260,0.2735988,-0.3873346,0.0222249),
+    Digit0L0=Q(0.9494595,-0.0884536,0.0792839,0.2905453),
+    Digit0L1=Q(0.8810590,-0.0304764,0.1931182,0.4307106),
+    Digit0L2=Q(0.9517214,0.0217973,0.1328336,0.2758740),
+    Digit1L0=Q(0.9268479,-0.0441699,0.1541254,0.3394809),
+    Digit1L1=Q(0.8471857,0.0207280,0.2719545,0.4559469),
+    Digit1L2=Q(0.9370378,-0.0218520,0.0715499,0.3411206),
+    Digit2L0=Q(0.9273558,0.0009400,0.1269228,0.3519955),
+    Digit2L1=Q(0.8482121,0.0122546,0.1822458,0.4971645),
+    Digit2L2=Q(0.9384134,-0.0119035,0.1041504,0.3292284),
+    Digit3L0=Q(0.9254673,-0.0042876,0.1363381,0.3534172),
+    Digit3L1=Q(0.8514894,0.0163827,0.1639097,0.4978263),
+    Digit3L2=Q(0.9438122,-0.0090869,0.0930266,0.3169889),
+}
+
 -- The rear tread is 11.5 mm higher in the scan. With the authored -5.32
 -- degree ankle correction both heel and ball touch the same tangent plane.
 local planted=.0953
@@ -239,6 +292,29 @@ end
 -- the curved toe cap for the kneeling pose and the rear edge for a slide.
 local heelEnd,heelFace=V(0,-.0926,-.045),V(0,-.0946,-.014)
 local toePad,toeTip,toeLip=V(0,-.045,.006),V(0,-.039,.035),V(0,-.027,.059)
+-- Hold the support foot in world space. Fade before toe-off, and give
+-- the leg back to the clip if a change of direction exhausts its reach.
+---@param self ExpeditionPose
+---@param pos Vector3
+local function plant(self,index,pos)
+    local phase=self.fsm:GetNormalizedTime(0)
+    local contact=abs((phase+(index==1 and .75 or .25))%1.-.5)
+    local span=.212-.101*min(1.,max(0.,(self.speed-1.7)/2.6))-.029*max(0.,(self.speed-4.3)/3.3)
+    local pivot=self.turn*(index==1 and -1. or 1.)*max(0.,1.-self.speed/2.8)
+    local support=max(-pivot,min(1.,(span-contact)/.037,(self.speed-.57)/.54))
+    if support<=0. or self.replant<1. then
+        self.anchors[index]=nil
+    else
+        local anchor=self.anchors[index] or pos
+        self.anchors[index]=anchor
+        local shift=V(anchor.x-pos.x,0.,anchor.z-pos.z)
+        local weight=min(1.,.104/max(.001,shift.length))
+        pos=pos+shift*(support*weight)
+    end
+    -- Lift the inside boot when pivoting below walking pace.
+    return pos+V(0,.105*max(0.,pivot),0)
+end
+
 ---@param self ExpeditionPose
 ---@param index integer
 ---@param rotation Quaternion
@@ -248,6 +324,7 @@ local function footprint(self,index,rotation,root)
     local ankle=self.bones[leg[3]]
     local ball=self.bones[index==1 and "ToeL" or "ToeR"]
     local pos=ankle.worldPosition
+    if self.striding and self.state=="Ground" then pos=plant(self,index,pos) end
     local y,n=self:support(pos)
     local a=rotation:Inverse()*ankle.worldRotation
     local q=a*ball.rotation
@@ -255,8 +332,10 @@ local function footprint(self,index,rotation,root)
         (a*ball.position).y+min((q*toePad).y,(q*toeTip).y,(q*toeLip).y))
     local clearance=max(.031,-plane)
     local lift=0.
-    if (self.state=="Ground" or self.state=="Crouch") and self.speed>.05 then
+    if (self.state=="Ground" or self.state=="Crouch") and (self.speed>.05 or abs(self.turn)>.01) then
         lift=max(0.,pos.y-root.y-clearance-.017)
+        -- A trace of the airborne pose can lift the first planted heel.
+        if self.anchors[index] then lift=lift*(1.-self.impact) end
     end
     -- A recovering foot should not drag the hips down a slope. Release
     -- the boot from the terrain normal as it clears the ground, while
@@ -289,6 +368,28 @@ function M:ik(w)
         local left,q1,d1=footprint(self,1,rotation,root)
         local right,q2,d2=footprint(self,2,rotation,root)
         local drop=max(-.138,min(d1,d2))
+        if state=="Ground" and self.striding then
+            local push,turn,impact=self.push,self.turn,self.impact
+            local bank=turn*min(1.,self.speed/3.5)
+            local load=max(.72*abs(push),abs(turn),impact)
+            drop=drop-.046*load-.10*impact
+            local b=self.bones
+            -- Brake with the knees rather than tipping the mantle onto the rear heel.
+            local lean=(push<0. and push*.36 or push)+impact
+            b.Spine.rotation=Q(8.*lean,9.*turn,-6.*bank)*b.Spine.rotation
+            b.Chest.rotation=Q(3.*lean,6.*turn,-3.*bank)*b.Chest.rotation
+            b.Neck.rotation=Q(-8.*lean,13.*turn,6.*bank)*b.Neck.rotation
+            -- Open the elbows for balance; make room for the bent lead
+            -- knee under the panel before the secondary motion settles.
+            local spread=12.*max(abs(turn),impact)
+            b.ArmL.rotation=Q(-spread,V.FORWARD)*b.ArmL.rotation
+            if self.fsm:GetCurrentState(1)~="Listen" then
+                b.ArmR.rotation=Q(spread,V.FORWARD)*b.ArmR.rotation
+            end
+            local panel=Q(-12.*load-15.*impact,V.RIGHT)
+            b.SashL0.rotation=panel*b.SashL0.rotation
+            b.SashR0.rotation=panel*b.SashR0.rotation
+        end
         self.lift=drop
         local pelvis=self.bones.Pelvis
         pelvis.position=pelvis.position+V(0,drop,0)
@@ -332,6 +433,11 @@ function M:ik(w)
             local align=palm(forward,frame*V.UP)*palm(tip.position,gloveAxis):Inverse()
             tip.worldRotation=authored:Slerp(align,strength)
             if i==1 then self.range=gap end
+        end
+        local closure=min(1.,strength*1.18)
+        for name,goal in pairs(curled) do
+            local joint=self.bones[name]
+            joint.rotation=joint.rotation:Slerp(goal,closure)
         end
         if active then
             local a=self.mesh.skeleton:GetBone("GripL"):GetFinalWorldTransform().translation

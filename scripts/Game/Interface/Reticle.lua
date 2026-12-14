@@ -165,7 +165,7 @@ local function signals(v,g,w,h)
                     end
                 else P.kite(v,x,y,4.5,6.,c,255) end
                 local word=d==2 and "追击" or d==1 and "警觉" or "巡游"
-                if watch.owned then word="已超控" end
+                if watch.owned then word="同行" end
                 P.label(v,x,y-25,a.spec.title.."   ·   "..word,14,c,P.mid,248,.3,true)
             end
         end

@@ -24,6 +24,17 @@ function B.cut(d)
     d.report(string.format("VH/TAKE S%d first=%d pre=%d time=%s",i,d.start,-d.frame,season[i]))
     w:choose(season[i],true)
     w:exposure(true)
+    -- Both fills follow the saddle. Their reflections sweep over the wet
+    -- ceramic at grazing incidence. Give them a finite area for this orbit
+    -- and restore the portrait lighting at the next cut.
+    if GetPlatform()=="Windows" then
+        local chase=i==3
+        for _,lamp in ipairs({d.edge,d.bounce}) do
+            lamp.punctualLight=not chase
+            lamp.radius=chase and 1.17 or 0.
+            lamp.softRadius=chase and .31 or 0.
+        end
+    end
     w.pulseTime=99.
     w.descent=i==1
     -- The aerial never approaches the ground more closely than 35 metres. Span

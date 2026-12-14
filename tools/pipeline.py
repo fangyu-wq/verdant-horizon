@@ -234,6 +234,15 @@ def check_burst(check, levels):
             raise ValueError(f'Clipped foreground at f{idx:05d}: {coverage:.2%} of the luma grid')
     check['burst_highlights']=windows
 
+    # In the tight orbit before the gate, a glint off the wet mount can
+    # hide the rider without clipping the whole frame. Neither lightning
+    # nor a rupture is cued in this section. Never repair a rejected frame.
+    fraction,idx=max((levels[i],i) for i in range(1593,1681))
+    check['chase_highlights']=dict(first=1593,last=1680,peak_frame=idx,
+                                   fraction_over_246=round(fraction,7))
+    if fraction>.01:
+        raise ValueError(f'Rider reflection at f{idx:05d}: {fraction:.2%} of the luma grid')
+
 
 def rushes(take):
     announce('Reading every uncompressed picture for light levels, cadence and single-frame intrusions')

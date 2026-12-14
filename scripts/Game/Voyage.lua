@@ -106,7 +106,7 @@ function J:stage(g,n,quiet)
         g.weather.targetStorm=.97
     elseif n==13 then
         p.checkpoint=V(-21,2.24,200)
-        self:notify("熔心守卫已休眠")
+        self:notify("抱种花母已休眠")
     elseif n==14 then
         p.checkpoint=V(-26,2.22,215.)
     elseif n==15 then
@@ -270,12 +270,13 @@ function J:guide(g,position)
     if n==1 then target=V(-31.2,22.63,-239)
     elseif n==2 or n==3 then
         target=animal.bone.Saddle.worldPosition+V.UP*.59
-        touch=n==3 and g.adjacent<3.46 and g.watchers[1].mark>0
-        if n==3 and not g.focus.studied[1] then self.hint="让鹿停在视野中央，记录至图鉴" end
-        if n==3 and g.watchers[1].mark<=0 then self.label="按 F 再次扫描，趁掠风鹿低头时靠近" end
+        local answering=g.watchers[1]:answering(p)
+        touch=n==3 and g.adjacent<3.46 and answering
+        if n==3 and not g.focus.studied[1] then self.hint="让渡穗停在视野中央，记录至图鉴" end
+        if n==3 and not answering then self.label="按 F 再次呼唤渡穗，蹲下靠近" end
     elseif n==4 then
         target=q.z< -132 and V(-26,13.76,-122) or V(-26,13.97,-48)
-        if not p.riding then target=animal.node.worldPosition+V.UP*2.57 self.label="靠近掠风鹿，按 E 继续骑乘" end
+        if not p.riding then target=animal.node.worldPosition+V.UP*2.57 self.label="靠近渡穗，按 E 继续骑乘" end
     elseif n==5 then
         target=g.damage.lock:LocalToWorld(V(0,2.65,-1.24))
         if not p.riding then self.label="按住右键，向能量锁发射光箭" end
@@ -291,7 +292,7 @@ function J:guide(g,position)
         self.label="穿过海带林，接通两座观测站   "..count.." / 2"
         self.hint=touch and "按 E 接入种源记录" or
             (p.depth<5.5 and "按住 Shift 下潜到 8 米" or p.depth>11 and "按空格上浮" or "从探照光下方绕过")
-        if g.watchers[2].animal.alert==2 and not touch then self.hint="向下潜，脱离寻灯鳄的追踪" end
+        if g.watchers[2].animal.alert==2 and not touch then self.hint="向下潜，脱离滤光鳐的追踪" end
     elseif n==8 then
         target=(q.z<37.8 and abs(q.x+26)>3.46) and V(-26,-8.63,38.64) or V(-26,-8.63,51)
     elseif n==9 then

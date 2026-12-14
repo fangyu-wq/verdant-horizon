@@ -350,8 +350,8 @@ function T:read(g,dt)
         if q.z<183.31 then
             steer(g,c,V(-26,2,190),dt,-2)
             c.boost=q.z>175 and q.z<181.8
-            c.burst=q.z>175 and not self.triggered
-            if c.burst then self.triggered=true end
+            c.crouch=c.boost and p.speed>=5.4 and not self.triggered
+            if c.crouch then self.triggered=true end
         elseif not boss.defeated then
             local i=1
             for k=1,3 do if not boss.spent[k] then i=k break end end
@@ -369,7 +369,7 @@ function T:read(g,dt)
             if self.evade>0 then
                 self.evade=self.evade-dt
                 c.x=self.side
-                c.burst=p.speed>3.71 and p.slide<=0
+                c.crouch=p.speed>=5.4 and p.slide<=0
                 c.boost=true c.aim=false
             end
             if t>wait and err<1.77 and p.charge>.9 and self.clock>self.nextShot and c.aim then

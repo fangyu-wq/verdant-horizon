@@ -105,8 +105,8 @@ function G:sentry(dt,c)
         local rider=self.watchers[1]
         if p.riding and not p.jumping then
             p:release()
-        elseif self.journey.step>=3 and not p.submerged and self.adjacent<3.46 and (rider.owned or
-            (rider.mark>0 and (p.crouched or rider.freeze>0))) then
+        elseif self.journey.step>=3 and not p.submerged and self.adjacent<3.46 and
+            (rider.owned or rider:answering(p)) then
             rider.owned=true
             self.boarded=true
             p:board(rider.animal)
@@ -114,7 +114,7 @@ function G:sentry(dt,c)
     end
     for i,watch in ipairs(self.watchers) do
         -- Even a rapid second press is a fresh scan. A single pulse tags each patrol once.
-        if p.resonating>0 and w.scanFX and w.energy>.0 and w.radius>=(watch.animal.node.worldPosition-w.origin).length
+        if p.resonating>0 and w.energy>.0 and w.radius>=(watch.animal.node.worldPosition-w.origin).length
             and watch.sequence~=self.sequence then
             watch.sequence=self.sequence
             watch:tag()

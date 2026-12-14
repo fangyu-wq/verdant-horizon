@@ -1,4 +1,4 @@
-"""Retarget CMU strides and solve interaction clips in model space, then write local UANI tracks."""
+"""Retarget CMU and expedition strides, solve interactions and write local UANI tracks."""
 from math import sin,cos,pi,sqrt,atan2,degrees
 from struct import pack
 from pathlib import Path
@@ -12,6 +12,17 @@ dest=Path(__file__).resolve().parents[3]/'assets/Animations'
 gaits={'Walk':(1.7,.87),'Jog':(4.3,.66),'Sprint':(7.6,.54),'Sneak':(1.72,.86)}
 with np.load(dest.parents[1]/'tools/neris_strides.npz') as source:
     strides=dict(source)
+strides['Sneak']=strides['Walk']
+# The generated fast walk has a raised heel even at mid-stance. Keep the
+# measured contact curves and borrow the counter-rotation and arm drive.
+# Both fits use right support at .25 and left support at .75.
+with np.load(dest.parents[1]/'tools/neris_expedition.npz') as field:
+    for gait in ('Walk','Jog'):
+        run=gait=='Jog'
+        weights=np.array([.32 if run else .08,.68 if run else .33,.62,.74,
+                          *([.76 if run else .42,.70 if run else .22,.3,0.]*2)])
+        strides[gait]=strides[gait]+(field[gait]-strides[gait])*weights[:,None]
+
 def v(x,y,z): return np.array((x,y,z),dtype=float)
 def norm(a): return np.linalg.norm(a)
 def unit(a): return a/max(norm(a),1.e-7)
@@ -71,9 +82,7 @@ def ease(q):
     return t*t*(3.-2.*t)
 
 def markers(mode,t):
-    # Periodic full-body fit from tools/neris_mocap.py. Both feet and the
-    # spine share one clock, including through the blend between gaits.
-    data=strides['Walk' if mode=='Sneak' else mode]
+    data=strides[mode]
     a=np.arange(1,len(data)//2+1)*2*pi*t
     return np.einsum('i,ijk->jk',np.r_[1.,np.cos(a),np.sin(a)],data)
 
@@ -111,7 +120,7 @@ def stride_arm(p,side,s,mode,upper,lower,f):
     # A-pose arm. Open the elbows to clear the mantle and the plated cuff.
     run=mode in ('Jog','Sprint')
     low=mode=='Sneak'
-    swing={'Walk':15.,'Sneak':11.,'Jog':23.,'Sprint':31.}[mode]
+    swing={'Walk':15.,'Sneak':11.,'Jog':6.,'Sprint':31.}[mode]
     drive=e(swing*f-(12. if low else 0.))
     u=drive.apply(upper)
     w=drive.apply(lower)
@@ -359,7 +368,7 @@ def pose(bones,mode,t,*,unbraced=False):
                 # moving right temple without pushing the elbow above the ear.
                 head,look_at=p.coords['Head']
                 focus=head+look_at.apply(v(.085,.041,-.020))
-                hand=focus+v(.094+.0018*front,-.128,.061)
+                hand=focus+v(.108+.0018*front,-.101,.091)
                 elbow=v(.425,-1.,-.056)
                 wrist=e(18.68,-117.88,149.9)
             else:
@@ -450,6 +459,7 @@ def pose(bones,mode,t,*,unbraced=False):
         wind=1.69*sin(a+.86*j) if not (slide or landing) else 0.
         bow=(.7,4.8,-.8,4.3,.9)[j]+wind
         if slide: bow+=71.-2.4*t
+        elif mode=='Jog': bow+=4.5
         elif kneel: bow+=6.2
         elif swim: bow+=3.
         elif ride and not unbraced: bow+=22.

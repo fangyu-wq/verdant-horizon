@@ -12,16 +12,6 @@
       "value": 1.7,
       "animation": "Animations/Neris_Walk.ani",
       "speed": 1
-    },
-    {
-      "value": 4.3,
-      "animation": "Animations/Neris_Jog.ani",
-      "speed": 1
-    },
-    {
-      "value": 7.6,
-      "animation": "Animations/Neris_Sprint.ani",
-      "speed": 1
     }
   ]
 }

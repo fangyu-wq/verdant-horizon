@@ -36,7 +36,7 @@ void vertex() {
         vec2 p=VERTEX.xy;
         vec3 shift=drape(p);
         // Keep the depth and material passes on the same submillimetre grid.
-        VERTEX.xz+=floor(shift.xy*1024.+.5)/1024.;
+        VERTEX.xz+=floor(shift.xy*16384.+.5)/16384.;
         pleat=shift.z;
         vec2 dx=(drape(p+vec2(.001,0.)).xy-shift.xy)*1000.;
         vec2 dy=(drape(p+vec2(0.,.001)).xy-shift.xy)*1000.;
@@ -133,6 +133,9 @@ void fragment() {
     vec3 chestnut = vec3(.0051,.0034,.0033)+vec3(.117,.071,.052)*strand;
     ALBEDO = mix(tone*(vec3(1.)+skin*vec3(-.068,.027,.118)),chestnut,hair);
     ROUGHNESS = mix(orm.g,.521,cover)-.083*lips-.033*flush;
+    // Preserve the packed groom contrast. Map the combed fibres, including
+    // the short locks that share a face slot, to softer dielectric gloss.
+    ROUGHNESS = mix(ROUGHNESS, .153 + .52*orm.g, hair);
     METALLIC = orm.b*(1.-hair);
     SPECULAR = clamp(fibre_response*nap+.321*skin+(.236+.223*orm.r)*hair+.405*coat+.234*eye,.236,.565);
     AO = mix(orm.r,.76+.24*orm.r,hair);

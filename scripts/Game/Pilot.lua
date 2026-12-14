@@ -2,6 +2,7 @@
 -- independent of the collision body so neither a saddle nor a tilted dive rotates a capsule.
 local V,Q=Vector3,Quaternion
 local min,max,abs,sin=math.min,math.max,math.abs,math.sin
+local landingTime=.245
 local function clamp(a,l,h) return max(l,min(h,a)) end
 local function damp(a,b,k,dt) return a+(b-a)*(1.-math.exp(-dt*k)) end
 local function delta(a,b) return (b-a+180)%360-180 end
@@ -26,6 +27,7 @@ local function decay(a,dt) return max(0.,a-dt) end
 ---@field speed number
 ---@field yaw number
 ---@field slide number
+---@field slideTap number
 ---@field heading number
 ---@field stop number
 ---@field air number
@@ -68,7 +70,7 @@ function P.new(scene,hero,orbit)
         scene=scene,pose=hero,orbit=orbit,ocean=scene:GetWaterWorld(),coast=hero.terrain,
         physics=scene:GetComponent("PhysicsWorld"),checkpoint=p,prev=p,
         platesPending=false,active=false,riding=false,submerged=false,locked=false,crouched=false,
-        aiming=false,jumping=false,slid=false,didJump=false,falling=false,
+        aiming=false,jumping=false,slid=false,didJump=false,falling=false,slideTap=0.,
         yaw=hero.actor.rotation.yawAngle,age=0.,speed=0.,slide=0.,heading=0.,stop=0.,air=0.,landing=0.,lock=0.,
         surface=0.,wet=0.,fall=0.,depth=0.,attack=0.,charge=0.,stagger=0.,resonating=0.,hold=0.,
         diveDelay=0.,waterTime=0.,swimPitch=0.,wade=0.,shoreOffset=V.ZERO,knock=V.ZERO,inertia=V.ZERO,stance="Ground",event="",mode="normal"
@@ -113,7 +115,7 @@ function P:ground(point,riding)
     walker.airSpeedRatio=1.
     walker.enableWalkMode=false
     walker.autoRotateToMoveDir=false
-    self.speed=0.
+    self.speed,self.slideTap=0.,0.
     self.air,self.landing,self.slide,self.fall=0.,0.,0.,0.
     self.prev,self.inertia,self.knock=point,V.ZERO,V.ZERO
     self.crouched,self.aiming,self.jumping=false,false,false
@@ -298,7 +300,9 @@ function P:stride(dt,c)
     end
     local moving=c.x~=0 or c.z~=0
     local ride=self.riding
-    self.slid,self.didJump=false,false
+    self.slid=false
+    -- A render frame may see several physics steps or the same step twice.
+    self.didJump=char.jumpStarted or (char.jumping and not self.jumping)
     local interact=self.hold>0 or self.stagger>.282
     local aim=not ride and c.aim and not interact
     self.aiming=aim
@@ -306,10 +310,20 @@ function P:stride(dt,c)
     local heading=spin+math.deg(math.atan(c.x,c.z))
     if ride and c.z<0 then heading=spin-math.deg(math.atan(c.x,-c.z)) end
     local sprint=c.boost and moving and not aim and not interact
-    if not ride and ground and not interact then
-        if self.slide<=0 and ((c.crouch and self.speed>=5.4) or
-            (c.burst and moving and (self.crouched or self.speed>3.52))) then
+    -- Start accelerating on press. Only a quick release commits to a slide.
+    local onFoot=not ride and ground and not interact
+    if not onFoot or not moving or aim or c.jump or c.crouch or self.slide>0 then
+        self.slideTap=0.
+    elseif c.burst then
+        self.slideTap=(self.crouched or self.speed>3.52) and .18 or 0.
+        self.crouched=false
+    else
+        self.slideTap=decay(self.slideTap,dt)
+    end
+    if onFoot then
+        if self.slide<=0 and ((c.crouch and self.speed>=5.4) or (not c.boost and self.slideTap>0)) then
             self.slide=.79
+            self.slideTap=0.
             self.heading=heading
             self.crouched=false
             self.slid=true
@@ -319,7 +333,7 @@ function P:stride(dt,c)
     end
     if ground then
         if self.air>.274 then
-            self.landing=.245
+            self.landing=landingTime
             self.event="land"
         end
         self.jumping=false
@@ -329,7 +343,7 @@ function P:stride(dt,c)
         self.jumping=self.air>.112 or char.jumping
     end
     local speed=ride and (sprint and 16.4 or 9.7) or self.crouched and 1.72 or
-        aim and 1.91 or sprint and 7.61 or 4.29
+        aim and 1.91 or sprint and 7.61 or c.walk and 1.7 or 4.29
     if not moving or interact then speed=0 end
     if ride and c.z<0 then speed=3.2 end
     if self.slide>0 then
@@ -337,14 +351,33 @@ function P:stride(dt,c)
         heading=self.heading
         moving=true
     end
-    self.speed=damp(self.speed,speed,ride and 4.51 or 14.38,dt)
+    -- Once a step has caught the landing, releasing input should brake
+    -- that step, not restart the two-foot crouch halfway through recovery.
+    local planted=self.landing>0 and not moving and (self.stance=="Land" or self.stance=="Leap" and self.speed<.57)
+    local stride=ground and not (ride or aim or interact or self.crouched or c.jump or planted)
+        and self.slide<=0 and self.stagger<=0 and self.wade<=0
+        and self.attack<=0
+    local previous,bearing=self.speed,self.yaw
     local facing=aim and spin or heading
     if moving or aim then
         local turn=delta(self.yaw,facing)
-        local rate=ride and 189 or 938
+        local rate=ride and 189 or stride and 742 or 938
         self.yaw=self.yaw+clamp(damp(0,turn,ride and 6. or 19.,dt),-dt*rate,dt*rate)
         if ride then self.mount.lean=damp(self.mount.lean,clamp(turn/39,-1.,1.),7.5,dt) end
     end
+    if stride then
+        -- Brake along the incoming track until the hips cross the turn.
+        -- A new input can redirect the very next step, even during a pivot.
+        local errorAngle=moving and delta(self.yaw,heading) or 0.
+        local limit=clamp((96.-abs(errorAngle))/68.,0.,1.)
+        if limit==0. then heading=self.heading
+        else heading=self.yaw+errorAngle*.36 end
+        local brake=limit==0. and 64. or 26.+previous*1.85
+        self.speed=previous+clamp(speed*limit-previous,-brake*dt,(16.+speed*1.55)*dt)
+    else
+        self.speed=damp(previous,speed,ride and 4.51 or 14.38,dt)
+    end
+    self.pose:balance(dt,stride,self.speed-previous,self.yaw-bearing)
     if moving then self.heading=heading end
     local axis=ride and (self.yaw+(c.z<0 and 180 or 0)) or self.heading
     local drive=angle(axis)*V(0,0,self.speed)+self.knock
@@ -353,14 +386,15 @@ function P:stride(dt,c)
     controls.yaw=math.deg(math.atan(drive.x,drive.z))
     controls.pitch=0
     controls:Set(CTRL_FORWARD,drive.length>.104 and not self.locked)
+    if self.didJump and self.stop>0 then self.stop=0. self.event="jump" end
     if c.jump and not interact and self.slide<=0 then self.stop=.161 end
     controls:Set(CTRL_JUMP,self.stop>0 and not self.locked)
-    if char.jumpStarted then self.stop=0 self.didJump=true self.event="jump" end
     self.mode=ride and ((self.speed>12 and "gallop") or "ride") or (aim and "aiming")
-        or self.crouched and "crouch" or sprint and "sprint" or "normal"
+        or self.slide>0 and "slide" or self.crouched and "crouch"
+        or self.speed>5.6 and "sprint" or self.speed>2.35 and "jog" or "normal"
     self.stance=ride and "Saddle" or self.stagger>0 and "Hit" or self.slide>0 and "Slide"
         or self.attack>0 and "Release" or aim and "Draw" or self.jumping and "Leap"
-        or self.landing>0 and "Land" or self.hold>0 and "Splice"
+        or planted and "Land" or self.hold>0 and "Splice"
         or self.resonating>0 and "Resonate" or self.crouched and "Crouch" or "Ground"
     if aim then self.charge=min(1.,self.charge+dt*2.123) else self.charge=0. end
     if p.y<2.1 and p.z<167 and self.diveDelay<=0 then
@@ -398,10 +432,12 @@ function P:update(dt,c)
         if self.submerged then self:swim(dt,c) else self:stride(dt,c) end
     end
     local hero=self.pose
-    hero.touching=not self.riding and not self.submerged and not self.jumping and self.wade<=0.
+    -- The capsule rises on jumpStarted, one step before onGround clears.
+    hero.touching=not (self.riding or self.submerged or self.jumping or self.didJump) and self.wade<=0.
     hero.pitch=self.orbit.pitch
     hero.yaw=delta(self.yaw,self.orbit.yaw)
     hero.charging=self.charge
+    hero.impact=sin(math.pi*self.landing/landingTime)
 end
 
 -- Resolve actual physics results before the camera. Seat and rider share the final animated hull pose.
@@ -424,7 +460,7 @@ function P:position(dt)
     else
         self.pose.actor:SetWorldTransform(p,facing)
     end
-    self.orbit:follow(dt,p,self.mode)
+    self.orbit:follow(dt,p,self.mode,self.inertia,self.pose.impact)
 end
 
 function P:settle()

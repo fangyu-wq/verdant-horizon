@@ -1,7 +1,14 @@
 {
   "name": "Heliograph",
   "defaultBlendTime": 0.16,
+  "boneMasks": {
+    "ListeningArm": { "startBone": "ClavicleR" }
+  },
   "parameters": {
+    "listening": {
+      "type": "bool",
+      "default": false
+    },
     "moveSpeed": {
       "type": "float",
       "min": 0,
@@ -20,8 +27,21 @@
       "states": {
         "Ground": {
           "blendSpace": "FSM/Ground.blendspace",
+          "syncGroup": "Stride",
           "loop": true,
-          "blendTime": 0.18
+          "blendTime": 0.115
+        },
+        "Jog": {
+          "animation": "Animations/Neris_Jog.ani",
+          "syncGroup": "Stride",
+          "loop": true,
+          "blendTime": 0.11
+        },
+        "Sprint": {
+          "animation": "Animations/Neris_Sprint.ani",
+          "syncGroup": "Stride",
+          "loop": true,
+          "blendTime": 0.1
         },
         "Crouch": {
           "blendSpace": "FSM/Crouch.blendspace",
@@ -89,7 +109,19 @@
           "from": "*",
           "to": "Ground",
           "condition": "stance == 0",
-          "blendTime": 0.18
+          "blendTime": 0.115
+        },
+        {
+          "from": "*",
+          "to": "Jog",
+          "condition": "stance == 13",
+          "blendTime": 0.11
+        },
+        {
+          "from": "*",
+          "to": "Sprint",
+          "condition": "stance == 14",
+          "blendTime": 0.1
         },
         {
           "from": "*",
@@ -163,6 +195,22 @@
           "condition": "stance == 12",
           "blendTime": 0.072
         }
+      ]
+    },
+    {
+      "name": "Scan",
+      "defaultState": "Off",
+      "boneMask": "ListeningArm",
+      "states": {
+        "Off": { "empty": true },
+        "Listen": {
+          "animation": "Animations/Neris_Resonate.ani",
+          "loop": true
+        }
+      },
+      "transitions": [
+        { "from": "Off", "to": "Listen", "condition": "listening", "blendTime": 0.21 },
+        { "from": "Listen", "to": "Off", "condition": "not listening", "blendTime": 0.16 }
       ]
     }
   ]

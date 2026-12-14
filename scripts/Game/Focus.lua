@@ -122,9 +122,8 @@ function F:update(dt)
     local w=self.weather
     self.pulse=math.max(0.,self.pulse-dt)
     self.age=self.age+dt
-    if not w.scanFX then self:clear() return end
     if w.energy>0 then self.pulse=7.6 end
-    if self.pulse>.0 then
+    if w.scanFX and self.pulse>.0 then
         self.amber:SetShaderParameter("seconds",Variant(self.age))
         self.cyan:SetShaderParameter("seconds",Variant(self.age))
     end
@@ -136,7 +135,7 @@ function F:update(dt)
         local allowed=(not a and m.point.enabled) or (a~=nil and not a.rider and not a.defeated and not a.spent[m.index] and
             (a.unclad[m.index]==true)==m.tank)
         if allowed and m.point.name=="Resonator" then allowed=m.point:GetComponent("StaticModel").enabled end
-        local lit=m.remaining>0 and allowed
+        local lit=w.scanFX and m.remaining>0 and allowed
         if lit~=m.node.enabled then m.node.enabled=lit end
     end
 end

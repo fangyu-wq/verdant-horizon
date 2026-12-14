@@ -1,4 +1,4 @@
--- A canopy surveyor. Needle-swept pinnae, a bifurcated weather vane and split trail shoes.
+-- A shore pollinator. The two seed sails fold aft at speed, the tail trims the turn.
 local K=require "_proc.Kit"
 local M=require "_proc.Machining"
 local V,Q=Vector3,Quaternion
@@ -146,14 +146,14 @@ local function trunk(b)
     box(b,"Nacre",V(0,.494,-.518),.513,.211,.12,.036,Q(-26,0,0))
     box(b,"Cerulean",V(0,.485,-.584),.333,.042,.033,.009,Q(-26,0,0))
     K.joint(b,"Tail")
-    for i=-1,1 do
-        local a=V(.026*i,0,0)
-        local p=V(.061*i,-.449+i*.052,-.476)
-        cable(b,"Carbon",{a,V(i*.082,.021,-.234),p,V(.141*i,-.714,-.417)},.038,12)
-        cowl(b,i==0 and "Zest" or "Nacre",p,V(.141*i,-.78-i*.096,-.409),.071,.104,.58,-.23)
+    hub(b,V.ZERO,1,.125,.214,true)
+    for s=-1,1,2 do
+        M.valve(b,V(s*.045,0,0),V(s*.286,-.786,-.734),V(s*.096,-.113,-.143),
+            V(0,.6,-1),.161,"Nacre","Cerulean")
     end
+    M.valve(b,V.ZERO,V(0,-.94,-.88),V(0,.03,-.18),V(0,1,-1),.134,"Jet","Zest")
 end
-local function coronet(b)
+local function sails(b)
     K.joint(b,"Neck")
     local head=V(0,.631,.49)
     cowl(b,"Alloy",V.ZERO,head,.373,.416,.209,.097)
@@ -175,48 +175,35 @@ local function coronet(b)
         sheet(b,j==2 and "Zest" or "Nacre",head*t+V(0,-.167,.187),.31-.021*j,.068,.242,Q(55,0,0),.081,.014)
     end
     K.joint(b,"Skull")
-    fair(b,"Carbon",V(0,.043,.211),.457,.344,.769,Q(13,0,0),.22,-.147,.55,24)
-    fair(b,"Jet",V(0,.067,.265),.477,.252,.549,Q(23,0,0),.267,-.171)
-    fair(b,"Nacre",V(0,.161,.217),.491,.151,.725,Q(14,0,0),.248,-.418,.61,24)
-    sheet(b,"Nacre",V(0,.165,.33),.236,.082,.581,Q(22,0,0),.46,-.027)
-    vane(b,"Zest",V(0,.269,-.078),V(0,.069,.526),.093,.057,.577)
-    vane(b,"Carbon",V(0,.285,-.019),V(0,.098,.479),.025,.041,.41)
-    for j=0,3 do
-        box(b,"Alloy",V(0,.12-j*.017,.471+j*.031),.094,.026,.014,.005,Q(23,0,0))
+    fair(b,"Jet",V(0,.066,.143),.571,.446,.654,Q(9,0,0),.13,-.094,.86,36)
+    fair(b,"Nacre",V(0,.211,.146),.562,.233,.692,Q(8,0,0),.166,-.46,.85,32)
+    -- A single iris floats inside an orrery. The keel curves past the iris,
+    -- leaving an open throat rather than a mammal's nose and teeth.
+    local iris=V(0,.052,.45)
+    M.lens(b,iris,.14,Q.IDENTITY)
+    K.ring(b,"Zest",iris,.203,.021,48,V.FORWARD)
+    for j=0,11 do
+        local rot=Q(30*j,V.FORWARD)
+        local p=iris+rot*V(0,.195,.021)
+        K.oval(b,j%3==0 and "Cerulean" or "Chrome",p,.009,j%3==0 and .032 or .013,.012,rot)
     end
-    cowl(b,"Nacre",V(0,.006,.454),V(0,-.091,.719),.26,.178,.104,-.193)
-    fair(b,"Alloy",V(0,-.107,.669),.308,.144,.183,Q(17,0,0),.251)
-    cowl(b,"Chrome",V(0,-.142,.111),V(0,-.213,.623),.221,.078,.164,-.037)
+    M.valve(b,V(0,.265,-.09),V(0,.266,.518),V(0,.092,0),V.UP,.11,"Jet","Zest")
     for s=-1,1,2 do
         hub(b,V(s*.236,.033,.003),s,.147,.108,true)
-        local lens=V(s*.176,.035,.403)
-        M.lens(b,lens,.088,Q(11,41*s,0))
-        K.oval(b,"Oculus",V(.093*s,-.127,.746),.043,.019,.015,Q(12,0,0))
-        cowl(b,"Nacre",V(s*.217,-.058,.108),V(s*.17,-.155,.485),.101,.11,.211,.09)
-        local socket=V(s*.151,.17,0)
-        local mid=V(s*.343,.546,-.144)
-        cowl(b,"Alloy",socket,mid,.151,.159,.179,.035)
-        cowl(b,"Zest",socket+V(s*.042,.057,.031),mid+V(s*.031,.027,.073),.104,.109,.188,.016)
-        local horn=V(s*.579,.943,-.673)
-        local hornb=V(s*.568,.821,.217)
-        cowl(b,"Alloy",mid-V(s*.063,.113,-.077),horn,.094,.112,.647,-.211)
-        vane(b,"Nacre",mid,hornb,.106,.125,.621)
-        K.pipe(b,"Oculus",mid+V(.026*s,.07,-.014),mid+(horn-mid)*.762,.017,6,.009)
-        cowl(b,"Chrome",mid+V(.071*s,.133,-.127),V(.52*s,.989,-.182),.079,.107,.653,.18)
-        vane(b,"Alloy",V(s*.134,.255,-.074),mid+V(s*.052,.13,-.108),.101,.097,.619)
-        vane(b,"Zest",mid+V(s*.019,.014,-.043),horn+V(s*.042,.099,-.184),.076,.102,.847)
-        vane(b,"Nacre",mid+V(s*.017,.096,-.054),horn+V(s*.04,.146,-.248),.093,.109,.89)
-        vane(b,"Chrome",mid+V(s*.131,.209,.157),hornb+V(s*.072,.118,.139),.058,.061,.87)
-        vane(b,"Jet",V(s*.09,.226,.14),lens+V(.036*s,.08,.061),.078,.043,.36)
-        vane(b,"Nacre",V(s*.221,.156,.071),lens+V(.052*s,.069,.063),.059,.037,.184)
-        vane(b,"Nacre",V(.215*s,.013,.109),V(.135*s,-.071,.676),.096,.082,.322)
-        for j=0,3 do
-            local ear=V(s*.271,-.004+j*.021,.238)
-            box(b,"Alloy",ear,.012,.01,.062,.002,Q(-12,-s*11,0))
-        end
+        M.valve(b,V(.194*s,.091,.033),V(.03*s,-.263,.784),V(.102*s,-.087,.015),
+            V(s,.31,.51),.122,"Nacre","Zest")
+        cable(b,"Zest",{V(.232*s,.064,.074),V(.261*s,.158,.313),V(.137*s,.213,.478)},.014,16)
         K.joint(b,s<0 and "PinnaL" or "PinnaR")
-        cowl(b,"Nacre",V.ZERO,V(s*.314,.093,-.362),.152,.096,.323,-.36)
-        cowl(b,"Zest",V(0,.035,0),V(s*.319,.146,-.338),.084,.052,.51,-.15)
+        local pin=V(.163*s,.056,.02)
+        pipe(b,"Alloy",V.ZERO,pin,.096,18,.073)
+        for i=0,5 do
+            local a=.266+.302*i
+            local tip=V(s*(.026+sin(a)*(1.137-.029*i)),cos(a)*(1.024-.047*i),-.493+i*.083)
+            local bend=V(s*(.125-.025*i),.112,.087)
+            M.valve(b,pin,tip,bend,V(.292*s,.09,1),.149-.008*i,
+                i%3==1 and "Jet" or "Nacre",i%2==0 and "Cerulean" or "Zest")
+        end
+        M.lens(b,pin+V(0,0,.068),.071,Q(0,18*s,0),"Zest")
         K.joint(b,"Skull")
     end
 end
@@ -237,7 +224,7 @@ return function()
     end
     M.joints(b,spec.plates)
     trunk(b)
-    coronet(b)
+    sails(b)
     for i,leg in ipairs(spec.legs) do gait(b,leg,i) end
     M.cells(b,spec.plates)
     return M.skin(b,"Strider")

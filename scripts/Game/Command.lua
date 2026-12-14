@@ -7,6 +7,7 @@
 ---@field dy number
 ---@field wheel number
 ---@field crouch boolean
+---@field walk boolean
 ---@field boost boolean
 ---@field burst boolean
 ---@field jump boolean
@@ -24,7 +25,7 @@ local M={}
 local function held(key) return input:GetKeyDown(key) end
 local function pressed(key) return input:GetKeyPress(key) end
 function M.neutral()
-    return {botany=false,x=0.,z=0.,dx=0.,dy=0.,wheel=0.,crouch=false,boost=false,burst=false,
+    return {botany=false,x=0.,z=0.,dx=0.,dy=0.,wheel=0.,crouch=false,walk=false,boost=false,burst=false,
         jump=false,up=false,inspect=false,scan=false,aim=false,fire=false,release=false,use=false,
         free=false,reset=false,menu=false} --[[@as ArkCommand]]
 end
@@ -38,6 +39,7 @@ function M.read()
     c.dx,c.dy=delta.x,delta.y
     c.wheel=input.mouseMoveWheel
     c.crouch=pressed(KEY_C)
+    c.walk=held(KEY_V)
     c.boost=held(KEY_LSHIFT) or held(KEY_RSHIFT)
     c.burst=pressed(KEY_LSHIFT) or pressed(KEY_RSHIFT)
     c.jump=pressed(KEY_SPACE)

@@ -78,7 +78,6 @@ function M.new(scene,w,n,hero,herd,screen,opt,report)
     local function soft(key)
         local l=scene:CreateChild(key,LOCAL):CreateComponent("Light",LOCAL)
         l.lightType=LIGHT_POINT
-        l.sourceRadius=1.17
         l.range=7.61
         l.volumetricFogIntensity=.095
         l.castShadows=true

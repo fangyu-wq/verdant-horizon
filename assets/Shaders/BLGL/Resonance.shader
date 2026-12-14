@@ -4,15 +4,19 @@ uniform vec3 origin=vec3(0.0);
 uniform float radius=0.0;
 uniform float charge=0.0;
 void fragment() {
-    float d=distance(VERTEX,origin);
-    float delta=d-radius;
-    float edge=max(.18,.003*d);
-    float wave=exp(-abs(delta)*1.72/edge);
-    float line=exp(-abs(delta+1.35)*6.0);
-    float tail=(1.0-smoothstep(-1.0,0.0,delta))*exp(-abs(delta)*.12);
-    float contour=pow(1.0-abs(dot(normalize(VIEW),NORMAL)),2.0);
-    float lattice=smoothstep(.82,1.0,cos(VERTEX.y*19.0));
-    vec3 light=vec3(1.0,.48,.06)*(3.15*wave+.83*line+(.11+.84*contour+.12*lattice)*tail);
-    ALBEDO*=1.0-.22*charge*tail;
-    EMISSION+=light*charge;
+    // Five scallops for the five flowers. Only trail the true interaction front.
+    vec3 p=VERTEX-origin;
+    float d=length(p);
+    vec2 dir=p.xz/max(.001,length(p.xz));
+    float x=dir.x;
+    float bloom=.5+.5*x*(5.+x*x*(16.*x*x-20.));
+    float wake=radius-d;
+    float width=.22+.009*d;
+    float petal=wake-min(d*.13,2.9)*bloom;
+    float edge=exp(-abs(petal)/width);
+    float echo=exp(-abs(petal-.81-1.32*bloom)*2.7);
+    float rim=1.-clamp(abs(dot(normalize(VIEW),NORMAL)),0.,1.);
+    float light=exp(-abs(petal)*.34)*rim*rim;
+    vec3 sea=mix(vec3(.028,.484,.423),vec3(.426,.937,.772),bloom);
+    EMISSION+=charge*smoothstep(0.,.28,wake)*(sea*(edge*1.35+.53*light)+vec3(.79,.62,.28)*echo*.64);
 }
