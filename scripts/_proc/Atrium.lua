@@ -1,4 +1,4 @@
--- Tidal Seed Archive, aisle 07. A double-height gallery with glass growing cabinets, a projection well
+-- Tide chart room, aisle 07. A double-height gallery with glass growing cabinets, a projection well
 -- and unobstructed submerged side aisles around the screen.
 local K=require "_proc.Kit"
 local V,Q=Vector3,Quaternion
@@ -242,9 +242,6 @@ return function(root)
     portal(c)
     gallery(c)
     K.limits(K.place(root,c,"Genebank"),126,84)
-    local key=K.new()
-    K.add(key,"Flux",OctahedronGeometry(.54,0):Scale(.54,1.18,.54),V.ZERO)
-    ring(key,"Beam",V.ZERO,.89,.04,32,V.FORWARD)
-    ring(key,"Gold",V.ZERO,.76,.046,32,V.RIGHT)
-    K.limits(K.place(root,key,"Keystone",V(0,4.76,3)),95)
+    local key=require("_proc.Keystone")()
+    K.limits(K.attach(root,key,"Keystone",V(0,4.76,3)),95)
 end

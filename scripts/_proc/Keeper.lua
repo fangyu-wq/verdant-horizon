@@ -1,4 +1,4 @@
--- K-01 incubates the last viable seed. Twin whorls unfurl around the germination chamber.
+-- K-01 walks the dry dock. Two independently sprung exhaust banks flank a marine boiler.
 local K=require "_proc.Kit"
 local M=require "_proc.Machining"
 local spec=require("Game.Species").Keeper
@@ -53,79 +53,77 @@ local function engineBlock(b)
     ring(b,"Chrome",V(0,0,1.431),.836,.085,34,V.FORWARD)
 end
 
-local function lens(b)
+local function flywheel(b)
     K.joint(b,"Skull")
-    M.lens(b,V(0,0,.196),.541,Q.IDENTITY)
-    for i=0,13 do
-        local a=360*i/14
-        local rot=Q(a,V.FORWARD)
-        local c=rot*V(0,.687,.229)
-        sheet(b,i%3==1 and "Zest" or "Alloy",c,.294,.234,.481,rot*Q(-21,9,0),.088,.031)
-        box(b,"Chrome",c+rot*V(0,-.038,.229),.171,.063,.123,.021,rot*Q(-21,9,0))
-        if i%2==1 then box(b,"Oculus",c+rot*V(0,-.057,.324),.107,.054,.063,.019,rot) end
+    local f=V.FORWARD
+    M.lens(b,f*.46,.418,Q.IDENTITY)
+    ring(b,"Ember",f*.245,.792,.056,56,f)
+    ring(b,"Alloy",f*.437,.936,.149,64,f)
+    ring(b,"Zest",f*.561,.934,.038,64,f)
+    ring(b,"Chrome",f*.416,1.078,.039,64,f)
+    for i=0,4 do
+        local rot=Q(i*72,f)
+        local p=rot*V(.08,.845,.452)
+        beam(b,"Zest",rot*V(-.13,.299,.415),p,.104,.143,.027)
+        pipe(b,"Alloy",p,p+f*.17,.092,12)
+        pipe(b,i==0 and "Ember" or "Chrome",p+f*.161,p+f*.21,.054,6)
     end
-    ring(b,"Alloy",V(0,0,.492),.245,.061,28,V.FORWARD)
-    -- Automatic optical iris and three radial safety ribs.
-    for j=0,2 do
-        local rot=Q(120*j,V.FORWARD)
-        box(b,"Carbon",rot*V(0,.244,.501),.041,.321,.069,.012,rot)
-        box(b,"Zest",rot*V(0,.29,.538),.029,.103,.036,.01,rot)
+    ring(b,"Nacre",f*.512,.757,.096,36,f,211,112)
+    for i=0,29 do
+        local rot=Q(i*12,f)
+        box(b,"Alloy",rot*V(0,1.098,.398),.109,.117,.18,.023,rot)
     end
-    ring(b,"Ember",V(0,0,.373),.776,.039,40,V.FORWARD,17,147)
-    ring(b,"Ember",V(0,0,.373),.776,.039,40,V.FORWARD,197,147)
-    -- Independent sensor stalks.
+    K.joint(b,"Hull")
     for s=-1,1,2 do
-        local o=V(s*.613,.614,.031)
-        M.cowl(b,"Carbon",o,V(s*.817,.707,.191),.294,.372)
-        M.lens(b,V(s*.731,.677,.213),.146,Q(6,9*s,0),"Cerulean")
-        vane(b,"Nacre",V(s*.183,.862,-.12),V(s*.89,.934,.391),.277,.181,.47,s*12)
+        local o=V(s*1.39,.014,1.527)
+        box(b,"Alloy",o,.425,.481,.785,.079)
+        M.lens(b,o+f*.403,.146,Q.IDENTITY,"Cerulean")
+        K.cable(b,"Zest",{o,V(s*1.67,-.34,1.31),V(s*1.34,-.48,.123)},.069,20)
     end
 end
 
--- Blind spiral of segmented thermal shields. Each side fans out when threatened.
-local function crown(b)
+local function boiler(b)
     K.joint(b,"Mantle")
-    local p=V(0,.468,-.227)
-    fair(b,"Alloy",p,2.181,1.857,2.147,Q(11,0,0),.083,-.051)
-    for j=0,2 do
-        local point=p+V(0,.109+j*.121,-.672+j*.564)
-        local radius=1.146-j*.052
-        ring(b,"Carbon",point,radius,.228,38,V.FORWARD)
-        ring(b,"Zest",point,radius+.137,.072,42,V.FORWARD)
-        ring(b,"Ember",point+V(0,0,.14),radius+.109,.039,40,V.FORWARD)
+    local p=V(0,.67,-.62)
+    pipe(b,"Alloy",p-V.FORWARD*1.41,p+V.FORWARD*1.22,1.085,40)
+    for _,z in ipairs({-1.36,-.97,.31,1.12}) do
+        ring(b,"Zest",p+V.FORWARD*z,1.108,.066,48,V.FORWARD)
     end
-    -- Sunburst shutters surround the central incubator, under the two moving fans.
-    for i=-4,4 do
-        local q=Q(0,0,i*17)
-        local socket=p+V(0,.342,.58)+q*V(0,1.245,0)
-        fair(b,"Nacre",socket,.306,.411,.546,q*Q(21,0,0),-.216,-.047,.51,16,M.vermilion)
-        box(b,"Zest",socket+q*V(0,.019,.265),.199,.263,.086,.036,q)
-        box(b,"Ember",socket+q*V(0,.019,.311),.065,.167,.032,.014,q)
+    fair(b,"Nacre",V(0,1.57,-.64),1.72,.91,1.76,nil,0,0,.52,28,Color(.045,.38,.423))
+    for i=-1,1 do
+        box(b,"Jet",V(0,1.601+.151*i,.27),1.31,.124,.238,.041)
+        box(b,"Ember",V(0,1.601+.151*i,.391),1.18,.032,.028,.008)
     end
+    pipe(b,"Zest",V(0,1.91,-1),V(0,2.46,-1),.46,32,.43)
+    K.oval(b,"Nacre",V(0,2.37,-1),.447,.34,.447,nil,M.vermilion,28)
+    ring(b,"Chrome",V(0,2.39,-1),.452,.048)
     for s=-1,1,2 do
-        local az=22*s
-        local mast=V(s*.824,.878,-.396)
-        hub(b,mast,s,.522,.724,true)
-        for i=0,2 do
-            local c=V((.428+i*.168)*s,.613,-.492-i*.279)
-            local d=V((.501+i*.386)*s,1.912-i*.233,-.889-i*.336)
-            vane(b,"Carbon",c,d,.421,.392,.462,az)
-            vane(b,"Nacre",c+V(.154*s,.104,0),d+V(.097*s,.193,.04),.338,.298,.535,az)
-            vane(b,"Zest",c+V(.077*s,.131,.096),d+V(.063*s,.201,.133),.112,.19,.39,az)
-        end
         K.joint(b,s==1 and "RuffR" or "RuffL")
         hub(b,V.ZERO,s,.403,.734,true)
-        for i=0,6 do
-            local foot,tip,core=spec.petal(s,i)
-            M.jack(b,foot,tip*.62,.106)
-            M.valve(b,foot,tip,V(.317*s,.288,-.268),V.FORWARD,.499,"Nacre","Ember",
-                i%3==2 and Color(.062,.22,.34) or M.vermilion)
-            if i<6 then
-                M.valve(b,foot+V(0,0,.19),core,V(.072*s,.238,.21),
-                    V.FORWARD,.254,"Jet","Zest",i%2==1 and Color(1,.383,.038) or nil)
+        beam(b,"Alloy",V.ZERO,V(1.78*s,.22,0),.58,.87,.084)
+        for i=0,1 do
+            local top=spec.funnel(s,i)
+            local r=i==0 and .446 or .274
+            local h=top.y
+            local base=top-V.UP*h
+            local function at(y) return base+V.UP*y end
+            pipe(b,"Carbon",base,at(h-.07),r,28,r*.81)
+            fair(b,"Nacre",at(h*.42),r*2.2,h*.58,r*2.2,nil,0,0,.39,28,
+                i==0 and Color(.99,.298,.039) or Color(.035,.251,.287))
+            for k=1,5 do ring(b,"Alloy",at(.38+.102*k),r*1.125,.054,32) end
+            for _,y in ipairs({h*.65,h-.32,h-.084}) do ring(b,"Zest",at(y),r*.94,.069,32) end
+            ring(b,"Ember",at(h-.208),r*.831,.039,32)
+            pipe(b,"Jet",at(h-.082),top,r*.776,28)
+            for side=-1,1,2 do
+                local shift=V(s*r*.646,0,r*.877*side)
+                jack(b,base+shift,at(h*.737)+shift,.078)
+                K.cable(b,"Zest",{V(0,.13,.21*side),base+shift+V(0,.413,.315*side),at(h*.67)+shift,at(h*.732)},.039,22)
             end
         end
-        K.joint(b,"Mantle")
+        local y=spec.funnel(s,1).y
+        for j=1,6 do box(b,"Chrome",V(s*1.984,.3+j*y*.093,-.09),.425,.083,.61,.031,Q(0,0,-s*14)) end
+        jack(b,V(s*.24,.481,.31),V(s*1.87,.384,.364),.169)
+        K.cable(b,"Hose",{V(s*.42,.21,0),V(s*1.57,-.246,0),V(s*2.21,.27,-.12),V(s*1.62,y*.89,-.12)},.106,26,10)
     end
 end
 
@@ -218,8 +216,8 @@ return function()
     end
     M.joints(b,spec.plates)
     engineBlock(b)
-    lens(b)
-    crown(b)
+    flywheel(b)
+    boiler(b)
     for i,leg in ipairs(spec.legs) do claw(b,i,leg) end
     M.cells(b,spec.plates)
     return M.skin(b,"Keeper")

@@ -1,0 +1,211 @@
+// Distances to a sheltered joint (x) and an exposed working edge (y), in
+// multiples of their wear widths. Take the nearer feature on each surface.
+vec2 workSector(vec2 p,float pitch) {
+    float angle=pitch*round(atan(p.x,p.y+.000001)/pitch);
+    vec2 axis=vec2(sin(angle),cos(angle));
+    return vec2(dot(p,vec2(axis.y,-axis.x)),dot(p,axis));
+}
+
+float spannerGap(vec2 p,float radius) {
+    return max(abs(p.x),dot(abs(p),vec2(.5,.866025)))-radius*.866025;
+}
+
+// Furnace.bearing is the same turning at the lever and all five arm joints.
+vec2 trunnion(vec3 p,vec4 centre) {
+    vec3 q=(p-centre.xyz)/centre.w;
+    vec2 face=vec2(length(q.xy),-q.z);
+    if (face.x>.99 || abs(face.y)>.35) return vec2(2.);
+    // The eight through-bolts are parallel, even at the diagonal stations.
+    vec2 xy=abs(q.xy);
+    vec2 bolt=xy.x>xy.y ? vec2(.704,0.) : vec2(0.,.704);
+    if (min(xy.x,xy.y)>.29) bolt=vec2(.497803);
+    float nut=spannerGap(xy-bolt,.058);
+    float keyway=spannerGap(xy,.29);
+    float root=min(length(vec2(keyway,face.y-.21)),length(face-vec2(.421,.14)));
+    root=min(root,min(length(vec2(nut,face.y)),length(face-vec2(.606,0.))));
+    float crest=min(length(face-vec2(.416,.21)),length(face-vec2(.517,.14)));
+    crest=min(crest,.69*length(face-vec2(.82,.087)));
+    float socket=min(length(vec2(nut,face.y-.08)),length(vec2(keyway,face.y-.24)));
+    float drain=smoothstep(-.19,.38,-q.y);
+    return vec2(root/(.038+.028*drain),min(crest/.035,socket/.017));
+}
+
+// Measure along the ram, not the world vertical. Each packing ring touches
+// the cylinder at its inner diameter; only the outer copper lip is exposed.
+vec2 packing(vec3 p,vec3 a,vec3 b,float radius) {
+    vec3 axis=b-a;
+    float t=dot(p-a,axis)/dot(axis,axis);
+    float r=length(p-a-axis*t)/radius;
+    float band=t<.3 ? .09 : (t<.52 ? .445 : (t<.74 ? .563 : .871));
+    float span=length(axis)/radius;
+    float endGap=min(abs(t-.18),abs(t-.416))*span;
+    float collar=(t-band)*span;
+    float outer=(t-band-.043)*span;
+    float seal=length(vec2(r-(band>.8 ? .67 : 1.),min(abs(collar),abs(outer))));
+    float lip=length(vec2(r-1.214,min(abs(collar),abs(collar-.013*span))));
+    float cap=length(vec2(r-1.164,outer));
+    // The painted sleeve stands 4% proud of the barrel.
+    return vec2(min(seal/.16,length(vec2(r-.99,endGap))/.069),
+                min(min(lip,cap)/.092,length(vec2(r-1.038,endGap))/.054));
+}
+
+vec2 handwheel(vec3 p) {
+    vec2 wear=trunnion(p,vec4(.91,1.119,-.465,.186));
+    // The 11 degree dial sits in a level flange. Fold the twelve screws
+    // around the flange, not the angled graduations or the luminous centre.
+    vec2 dial=p.yz-vec2(1.365,0.);
+    vec2 face=vec2(length(vec2(p.x,dot(dial,vec2(.19081,.98163)))),dot(dial,vec2(.98163,-.19081)));
+    float rim=min(length(face-vec2(.557,0.)),length(face-vec2(.269,.006)));
+    vec2 station=workSector(p.xz,.52359878);
+    float screw=length(vec2(length(station-vec2(0.,.652))-.059,p.y-1.19));
+    float flange=length(vec2(length(p.xz)-.811,p.y-1.16));
+    wear=min(wear,vec2(min(rim/.037,screw/.042),min(flange/.019,length(face-vec2(.596,.045))/.017)));
+    float anchor=length(station-vec2(0.,1.08));
+    float foot=length(vec2(anchor-.094,p.y-.236));
+    float lip=length(vec2(anchor-.094,p.y-.273));
+    float collar=length(vec2(anchor-.053,p.y-.273));
+    wear=min(wear,vec2(min(foot/.054,collar/.027),lip/.014));
+
+    // Eight tapering enamel covers alternate with four illuminated spines.
+    if (p.y<1.22 && p.y>.26 && min(p.x,abs(p.z))>.173) {
+        float u=clamp((p.y-.35)/.79,0.,1.);
+        float radius=.936-.175*u+.0336*sin(3.141593*u);
+        float skin=length(p.xz)-radius;
+        float arc=radius*sin(.23562*(1.-.13*pow(abs(2.*u-1.),6.)));
+        float side=arc-abs(station.x);
+        vec2 head=vec2(station.x,p.y-(p.y>.75 ? 1.069 : .419));
+        float boss=length(vec2(length(head)-.034,skin));
+        float barrel=length(vec2(length(head)-.034,station.y-(p.y>.75 ? .839 : .965)));
+        float clampGap=length(vec2(skin,min(abs(p.y-.48),abs(p.y-.571))));
+        float recess=length(vec2(skin,min(abs(p.y-1.14),abs(p.y-.35))));
+        float cut=length(vec2(skin,side));
+        float run=.029+.018*smoothstep(.0,.057,-head.y);
+        wear=min(wear,vec2(min(boss/run,min(clampGap/.027,recess/.058)),min(cut/.014,barrel/.008)));
+    }
+    // Two hand levers mirror each other. Only the return next to the rubber
+    // grip and the shoulders clear of the pivot are rubbed by the operator.
+    vec3 arm=p-vec3(.91,1.119,-.352);
+    vec2 section=abs(vec2(dot(arm,vec3(.88567,-.44883,.11894)),dot(arm,vec3(.11894,.46693,.87626))));
+    float travel=dot(arm,vec3(.44883,.76193,-.46693));
+    float grip=length(arm.yz-vec2(.421,-.258));
+    float base=abs(length(arm.xy)-.18);
+    float contact=min(base,abs(grip-.078));
+    float rail=min(length(section-vec2(.063,.0385)),length(section-vec2(.036,.0655)));
+    float outside=max(max(section.x-.064,section.y-.066),max(-travel,travel-.56));
+    return min(wear,vec2(max(contact,outside)/.026,max(rail,abs(travel-.34)-.19)/.018));
+}
+
+vec2 pressWear(vec3 p,vec2 centres) {
+    p.x=abs(p.x);
+    if (p.z<centres.x+1.5 && p.x<1.63 && p.y<2.1)
+        return handwheel(p-vec3(0.,0.,centres.x));
+    p.z-=centres.y;
+    if (p.x<3. || p.x>12.1 || p.y>18.4 || p.z>-.85) return vec2(2.);
+    vec3 knee=vec3(7.92,10.85,-2.84);
+    vec2 wear;
+    if (p.x<6. || (p.x<7.75 && p.y<9.4)) {
+        wear=packing(p,vec3(4.31,3.31,-.7),vec3(6.64,8.24,-1.87),.58);
+        wear=min(wear,trunnion(p,vec4(4.31,3.31,-1.7,1.026)));
+        wear=min(wear,trunnion(p,vec4(6.64,8.24,-2.69,.984)));
+    } else {
+        wear=packing(p,vec3(10.46,1.68,-3.02),knee,.854);
+        wear=min(wear,trunnion(p,vec4(10.46,1.68,-3.85,1.47)));
+    }
+    if (p.y>8.9) {
+        wear=min(wear,packing(p,knee,vec3(4.81,16.92,-2.37),.682));
+        wear=min(wear,trunnion(p,vec4(7.92,10.85,-3.79,1.78)));
+        wear=min(wear,trunnion(p,vec4(4.81,16.92,-3.26,1.37)));
+    }
+    return wear;
+}
+
+// Undo the feed drum's half-turn around X, then unwind the 13 degree twist
+// of the jaws. Pins are drilled on fixed axes, not on the twisted edges.
+vec2 dieWear(vec3 p,float facing) {
+    p.yz*=facing;
+    float r=length(p.xz);
+    if (r<2.8 || p.y>1.5 || p.y<-.95) return vec2(2.);
+    float u=clamp((p.y+.29)/1.65,0.,1.);
+    float a=atan(p.x,p.z);
+    float phase=a-.226893*u;
+    float angle=phase-.523599*round(phase/.523599);
+    float width=.18326*(1.-.13*pow(abs(2.*u-1.),6.));
+    float skin=r-(3.544-.42*u+.1498*sin(3.141593*u));
+    float cut=r*(width-abs(angle));
+    float edge=min(abs(cut),max(abs(p.y-1.36),-cut));
+    float heel=length(vec2(p.y+.095,skin));
+    float axis=a-.523599*round(a/.523599);
+    vec2 bolt=r*vec2(sin(axis),cos(axis));
+    float ferrule=length(vec2(bolt.x*.993572-bolt.y*.113203,p.y-.515));
+    float tip=length(vec2((angle+.226893*(u-1.))*r,p.y-1.27));
+    float boss=min(abs(ferrule-.115),abs(tip-.117));
+    // Grime spreads below the pin even on the inverted drum.
+    float down=facing*((p.y>.89 ? 1.27 : .515)-p.y);
+    float spread=.045+.043*smoothstep(-.07,.17,down);
+    float socket=length(vec2(bolt.x,p.y+.473));
+    vec2 root=vec2(min(length(vec2(boss,skin))/spread,heel/.146),length(vec2(edge,skin))/.073);
+    float lip=min(length(vec2(ferrule-.094,r-3.578)),length(vec2(tip-.117,r-3.21)));
+    root.y=min(root.y,lip/.032);
+    vec2 ring=vec2(length(vec2(socket-.268,bolt.y-3.72))/.112,length(vec2(socket-.24,bolt.y-3.84))/.048);
+    return min(root,ring);
+}
+
+// Tidemill.housing: only alternating stations have guards. Their front and
+// rear faces share six pivots and three narrow copper ribs per shoe.
+vec2 guardWear(vec3 p,vec3 bank) {
+    p.y-=bank.x;
+    p.z-=bank.y;
+    p.z=abs(p.z-bank.z*round(p.z/bank.z))-.64;
+    if (abs(p.z)>.81) return vec2(2.);
+    vec2 seat=workSector(p.xy,1.047198);
+    float pivot=length(seat-vec2(0.,5.52));
+    float boss=length(seat-vec2(.79,3.294));
+    float foot=length(vec2(pivot-.445,p.z-.14));
+    float shoulder=length(vec2(boss-.214,p.z-.166));
+    float rim=min(length(vec2(pivot-.365,p.z-.452)),length(vec2(boss-.146,p.z-.335)));
+    vec2 strip=seat-vec2(.242*clamp(round(seat.x/.242),-1.,1.),6.088);
+    float rib=sectionGap(strip,vec2(.0625,.3935),.035);
+    float mount=length(vec2(rib,p.z-.455));
+    float crown=length(vec2(rib+.035,p.z-.563));
+    // Sand scours the forward shoulder of the broad brace, between the bearings.
+    vec2 strut=seat-vec2(0.,5.52);
+    float transverse=dot(strut,vec2(.94241,.33446));
+    float along=dot(strut,vec2(.33446,-.94241));
+    float sweep=length(vec2(transverse-.062,p.z-.14));
+    sweep=max(sweep,abs(along-1.306)-.876);
+    return vec2(min(min(foot,shoulder),mount)/.104,min(min(rim,crown)/.048,sweep/.052));
+}
+
+vec2 winchWear(vec3 p,vec3 track) {
+    p.x=abs(p.x);
+    if (p.y>2. && p.z>62.) {
+        vec3 post=p-vec3(3.94,2.1,63.81);
+        float band=min(abs(post.y-.512),abs(post.y-4.44));
+        float r=length(post.xz);
+        float bar=sectionGap(post.xy-vec2(0.,2.57),vec2(.084,1.215),.023);
+        float jamb=sectionGap(post.xy-vec2(0.,2.57),vec2(.435,1.565),.162);
+        float foot=length(vec2(r-.535,jamb));
+        float seal=min(length(vec2(r-.46,band)),length(vec2(bar,post.z+.745)));
+        float rim=length(vec2(jamb+.162,post.z+.745));
+        return vec2(min(foot/.127,seal/.074),min(length(vec2(r-.535,band))/.053,rim/.042));
+    }
+    vec2 offset=p.yz-track.xy;
+    float h=dot(offset,vec2(.731354,-.681998))-1.31;
+    float along=dot(offset,vec2(.681998,.731354));
+    float z=along-track.z*clamp(round(along/track.z),-3.,3.);
+    float post=sectionGap(vec2(p.x-3.18,z),vec2(.325,.425),.128);
+    float cap=sectionGap(vec2(p.x-3.18,z),vec2(.36,.4735),.06);
+    float band=abs(h-.376)-.18;
+    float apron=length(vec2(post,band));
+    // The cable rubs the upper return, clear of the seam underneath the cap.
+    float ridge=length(vec2(cap+.031,h-.527));
+    float base=length(vec2(post,h+.47));
+    float tie=length(vec2(length(vec2(p.x-3.18,h-.512))-.088,abs(z)-.46));
+    // The ladder runs on 880 mm centres. The grate traps grit while the
+    // uncovered fold next to it takes the foot traffic.
+    float stepZ=along-.88*clamp(round(along/.88),-13.,13.);
+    float mat=sectionGap(vec2(p.x,stepZ),vec2(1.615,.36),.009);
+    float tread=length(vec2(mat,h+.4585));
+    float toe=max(p.x-2.276,length(vec2(abs(stepZ)-.382,h+.4585)));
+    return vec2(min(min(apron/.072,base/.136),min(tie/.065,tread/.047)),min(ridge/.062,toe/.027));
+}

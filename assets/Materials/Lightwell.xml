@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Lightwell.shader" />
+    <parameter name="cycle" value="0" />
+</material>

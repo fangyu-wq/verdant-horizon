@@ -1,5 +1,4 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Puffer.shader" />
-    <surfacetexture name="pores" texture="Textures/Reef/Calyx_albedo.png" />
-    <surfacetexture name="grain" texture="Textures/Reef/Calyx.png" />
+    <surfacetexture name="enamel" texture="Textures/Tideforge/TideEnamel_orm.png" />
 </material>

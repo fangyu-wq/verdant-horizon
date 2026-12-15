@@ -30,16 +30,19 @@ vec4 brush_field(vec3 point,float vertical,float spring) {
                     vec3 away=offset*inversesqrt(dist2+.108);
                     float touch=1.-smoothstep(.08,1.,sqrt(dist2));
                     // Leave the stem bent for a beat, then overshoot just once.
-                    float ease=1.-smoothstep(.14,.64,u)-.19*smoothstep(.51,.72,u)*(1.-smoothstep(.72,1.,u));
+                    float tail=1.-smoothstep(.72,1.,u);
+                    float ease=1.-smoothstep(.14,.64,u)-.19*smoothstep(.51,.72,u)*tail;
                     float w=touch*touch*(1.-u)*span;
                     force+=(away+drag*(.41-.85*dot(away,drag)))*ease*w;
                     total+=w;
-                    peak=max(peak,touch);
+                    // An expiring stroke must not amplify a newer one at a crossing.
+                    peak=max(peak,touch*tail);
                 }
                 a=b;
             }
-            field.xyz+=force*peak*hi.w/max(.0001,total);
-            field.w=max(field.w,length(force)*peak*hi.w/max(.0001,total));
+            force*=peak*hi.w/max(.0001,total);
+            field.xyz+=force;
+            field.w=max(field.w,length(force));
         }
     }
     field.xyz*=inversesqrt(max(1.,dot(field.xyz,field.xyz)));

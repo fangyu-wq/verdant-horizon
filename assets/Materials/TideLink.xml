@@ -1,0 +1,8 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tideforge.shader" />
+    <surfacetexture name="pigment" texture="Textures/Tideforge/TideSteel_albedo.png" />
+    <surfacetexture name="surface_data" texture="Textures/Tideforge/TideSteel_orm.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideSteel_normal.png" />
+    <parameter name="tile_m" value="1.36" />
+    <parameter name="washer" value="3.32 0.634 1.031 0" />
+</material>

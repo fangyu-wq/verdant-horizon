@@ -3,7 +3,7 @@ local V,Q=Vector3,Quaternion
 local S={}
 S.names={"Strider","Caiman","Keeper","Pursuer"}
 S.Strider={
-    title="渡穗",serial="A 17",code="SILKSAIL",span=4.61,height=3.36,
+    title="掠风",serial="A 17",code="WINDCUTTER",span=4.61,height=3.97,
     root=V(0,1.49,0),seat=V(0,.444,-.144),
     plates={
         {"Hull",V(-.417,.078,-.69),Q(-9,-112,16),.583},
@@ -48,7 +48,7 @@ S.Caiman={
     legsN=4,
 }
 S.Keeper={
-    title="抱种花母",serial="K 01",code="CALYX",span=9.5,height=6.82,
+    title="镇渊",serial="K 01",code="CAISSON",span=8.6,height=7.48,
     root=V(0,2.314,0),plates={
         {"Hull",V(-1.39,.826,1.089),Q(-12,-26,18),1.628},
         {"Hull",V(1.39,.826,1.089),Q(-12,26,-18),1.628},
@@ -56,13 +56,10 @@ S.Keeper={
     },
     legs={},legsN=6,
 }
--- The detached fan's convex hull uses the same two rows as the baked crown.
-function S.Keeper.petal(s,i)
-    local angle=.071+i*.264
-    local ray=V(s*math.sin(angle),math.cos(angle),0)
-    local tip=ray*(3.06+.77*math.sin(i*1.327))+V(s*.21,.078,-1.05+.211*i)
-    local foot=ray*.36+V(.082*s,0,-.433+.092*i)
-    return foot,tip,tip*.61+V(.314*s,-.111,.762)
+-- Local to each rocker. These coordinates also locate the live exhaust plumes.
+function S.Keeper.funnel(s,i)
+    local height=s<0 and 3.33 or 2.57
+    return V(s*(.83+.74*i),height-i*.83,-.34+.27*i)
 end
 for i=1,6 do
     local s=i%2==0 and 1 or -1

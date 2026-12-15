@@ -158,7 +158,7 @@ local function housing(b,p)
             local r=q*V.UP
             local pivot=face+r*5.52
             ring(b,"Beam",face+V.FORWARD*(s*.174),3.395,.046,14,V.FORWARD,j*60+105,30)
-            beam(b,"Gunmetal",pivot,face+q*V(.79,3.294,0),.252,.28,.064)
+            K.strut(b,"Gunmetal",pivot,face+q*V(.79,3.294,0),.252,.28,.064)
             beam(b,"Copper",pivot,face+q*V(-.684,3.314,0),.098,.14,.023)
             local collar=face+q*V(.79,3.294,s*.164)
             pipe(b,"Copper",collar,collar+V(0,0,s*.171),.221,12,.148)
@@ -167,7 +167,7 @@ local function housing(b,p)
             pipe(b,"Emerald",pivot+V(0,0,s*.447),pivot+V(0,0,s*.58),.297,12,.245)
             ring(b,"Beam",pivot+V(0,0,s*.443),.323,.027,20,V.FORWARD)
             pipe(b,"Gold",pivot+V(0,0,s*.577),pivot+V(0,0,s*.6),.102,6)
-            box(b,"Steel",face+r*6.11,1.074,1.344,.91,.17,q)
+            K.milled(b,"Steel",face+r*6.11,1.074,1.344,.91,.17,q)
             for k=-1,1 do
                 local f=face+q*V(.242*k,6.088,s*.477)
                 box(b,"Copper",f,.125,.787,.172,.035,q)
@@ -195,7 +195,7 @@ local function turbine(root)
             local axis=r*V.UP
             local q=p+axis*6.18
             box(b,"Emerald",q,2.471,.327,.927,.056,r)
-            box(b,"Gunmetal",q+axis*.13,1.27,.751,1.07,.088,r)
+            K.milled(b,"Gunmetal",q+axis*.13,1.27,.751,1.07,.088,r)
             if (j+2*i)%5~=1 then
                 if j%3==0 then
                     box(b,"Gold",q-axis*.271-V.FORWARD*.429,.541,.121,.291,.024,r)
@@ -235,7 +235,8 @@ local function turbine(root)
             l.volumetricFogIntensity=.26
         end
     end
-    local casing=K.limits(K.place(root,b,"TidalRings"),138,98)
+    local housingFinishes={Steel="RaceSteel",Copper="RaceBronze",Gunmetal="RaceIron"}
+    local casing=K.limits(K.place(root,b,"TidalRings",nil,nil,housingFinishes),138,98)
     local wheel=runner()
     for i,p in ipairs(stations) do
         K.limits(K.attach(casing,wheel,"Impeller"..i,p),116,75)
@@ -264,7 +265,7 @@ local function conveyor(root)
         for j=-3,3 do
             local z=j*3.36
             local p=V(s*3.18,1.31,z)
-            box(b,"Steel",p,.65,1.328,.85,.128)
+            K.milled(b,"Steel",p,.65,1.328,.85,.128)
             box(b,"Copper",p+V.UP*.376,.72,.36,.947,.06)
             box(b,"Beam",p+V(0,.296,-.496),.44,.136,.082,.014)
             if j>-3 then
@@ -296,7 +297,8 @@ local function conveyor(root)
     l.color,l.brightness,l.range=Color(.94,.388,.107),37.,12.47
     l.sourceRadius=.69
     l.drawDistance=72.
-    K.limits(K.place(root,b,"Tread"),96,74)
+    local guideFinishes={Steel="WinchSteel",Copper="WinchBronze",Ivory="WinchEnamel"}
+    K.limits(K.place(root,b,"Tread",nil,nil,guideFinishes),96,74)
 end
 
 function T.channel(root,stone)

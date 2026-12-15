@@ -1,0 +1,9 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tideforge.shader" />
+    <surfacetexture name="pigment" texture="Textures/Tideforge/TideSteel_albedo.png" />
+    <surfacetexture name="surface_data" texture="Textures/Tideforge/TideSteel_orm.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideSteel_normal.png" />
+    <parameter name="tile_m" value="1.36" />
+    <parameter name="oxide" value="0.062 0.098 0.072" />
+    <parameter name="pumpBank" value="-9.56 1.66 19.64" />
+</material>

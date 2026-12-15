@@ -8,7 +8,10 @@ local box,beam,pipe=K.box,K.beam,K.pipe
 -- Only the stationary stock can use metre-scale world projection. Scute panels
 -- keep their own UVs so their finish follows them into the water.
 local finishes={Copper="TideBronze",Steel="TideSteel",Ivory="TideEnamel",Amber="TideAmber"}
-local stamps={SealArch={Copper="TideSleeve"},Lock={Alloy="TideDial",Ivory="TideCrest"}}
+local stamps={Rails={Amber="TideGuide",Steel="TideRail",Ivory="TidePost"},
+    Treads={Gunmetal="TideStud"},
+    SealArch={Copper="TideSleeve",Amber="TidePennant",Ivory="TideJamb"},
+    Lock={Alloy="TideDial",Ivory="TideCrest",Copper="TideBearing",Steel="TideLink",Amber="TideOchre"}}
 local function fixed(parent,b,id,pos)
     local prop=K.compile(b,id)
     local stamped=stamps[id] or {}
@@ -42,9 +45,9 @@ local function road(root)
                 if j%5~=2 then
                     local angle=rand()<.075 and s*rand(-64,-18) or 0
                     local tilt=Q(0,0,angle)
-                    box(b,"Steel",p,.68,.58,.9,.115)
+                    K.milled(b,"Steel",p,.68,.58,.9,.115)
                     box(b,"Ivory",p+tilt*V(0,.52,0),.25,1.44,.39,.07,tilt)
-                    box(b,"Steel",p+tilt*V(0,1.23,0),.35,.19,.48,.04,tilt)
+                    K.milled(b,"Steel",p+tilt*V(0,1.23,0),.35,.19,.48,.04,tilt)
                     box(b,"Gold",p+tilt*V(-s*.076,1.135,0),.286,.085,.41,.012,tilt)
                     if k==1 then
                         local q=V(s*5.32,1.78,z)
@@ -104,9 +107,9 @@ local function pinnacles(root)
             for k=0,6 do
                 local t=.072+k*.148
                 local p=foot+(sky-foot)*t
-                box(b,"Steel",p,2.66,.89,3.8,.11,q)
+                K.milled(b,"Steel",p,2.66,.89,3.8,.11,q)
                 box(b,"Copper",p+axis*.24,2.78,.3,3.96,.086,q)
-                box(b,"Steel",p+q*V(0,.21,-1.96),1.36,1.65,.5,.071,q)
+                K.milled(b,"Steel",p+q*V(0,.21,-1.96),1.36,1.65,.5,.071,q)
                 if k~=0 then
                     box(b,"Gold",p+q*V(0,-.25,-2.232),.98,.13,.083,.017,q)
                     box(b,"Amber",p+q*V(.4*s,-2.91,-1.768),.29,3.93,.128,.04,q)
@@ -209,9 +212,9 @@ local function panel(gate,hull,p,index)
 end
 
 local function transom(b)
-    box(b,"Steel",V(0,7.27,-1.586),6.4,.553,1.82,.12)
+    K.milled(b,"Steel",V(0,7.27,-1.586),6.4,.553,1.82,.12)
     for s=-1,1,2 do
-        box(b,"Copper",V(2.56*s,7.18,-1.566),.41,.69,2.02,.067)
+        K.milled(b,"Copper",V(2.56*s,7.18,-1.566),.41,.69,2.02,.067)
         beam(b,"Ivory",V(2.59*s,7.38,-1.993),V(4.89*s,6.14,-1.),.245,.278,.052)
     end
     local face=Q(V.FORWARD,V(0,-.925,.38):Normalized())
@@ -246,17 +249,17 @@ local function gateway(root)
     local pos=V(0,0,101.2)
     for s=-1,1,2 do
         local p=V(s*5.21,0,0)
-        box(b,"Steel",p+V(0,3.4,0),1.93,7.45,2.63,.26)
+        K.milled(b,"Steel",p+V(0,3.4,0),1.93,7.45,2.63,.26)
         box(b,"Ivory",p+V(.13*s,3.3,-.95),1.21,6.03,.92,.19)
-        box(b,"Amber",p+V(.13*s,4.8,-1.412),1.04,1.96,.14,.028)
+        K.milled(b,"Amber",p+V(.13*s,4.8,-1.412),1.04,1.96,.14,.028)
         box(b,"Gold",p+V(-.61*s,3.8,-1.353),.132,3.36,.16,.032)
-        beam(b,"Steel",p+V(0,5.1,0),p+V(-s*2.73,7.5,0),1.59,1.56,.18)
+        K.strut(b,"Steel",p+V(0,5.1,0),p+V(-s*2.73,7.5,0),1.59,1.56,.18)
         pipe(b,"Copper",p+V(-s*.98,1.3,-1),p+V(-s*.98,6.07,-1),.224,10)
         for i=0,4 do
-            box(b,"Steel",p+V(0,1.33+i*.36,-1.48),.95,.12,.206,.036,Q(0,0,-18*s))
+            K.milled(b,"Steel",p+V(0,1.33+i*.36,-1.48),.95,.12,.206,.036,Q(0,0,-18*s))
         end
     end
-    box(b,"Steel",V(0,7.35,0),6.57,1.2,1.84,.2)
+    K.milled(b,"Steel",V(0,7.35,0),6.57,1.2,1.84,.2)
     box(b,"Beam",V(0,7.35,-.95),3.33,.118,.18,.022)
     transom(b)
     local arch=fixed(root,b,"SealArch",pos)
@@ -295,9 +298,9 @@ local function gateway(root)
     -- its own cast mounting, hinge pin and wear sleeve.
     for s=-1,1,2 do
         local x=s*.279
-        box(cap,"Alloy",V(x,3.198,-.284),.239,6.272,.27,.066)
+        K.milled(cap,"Alloy",V(x,3.198,-.284),.239,6.272,.27,.066)
         pipe(cap,"Chrome",V(x,.266,-.382),V(x,6.32,-.382),.079,12)
-        box(cap,"Steel",V(x,6.331,-.309),.358,.379,.446,.071)
+        K.milled(cap,"Steel",V(x,6.331,-.309),.358,.379,.446,.071)
         box(cap,"Amber",V(x,6.307,-.53),.26,.168,.086,.026)
         for i=0,2 do
             local y=4.74+i*.124
@@ -309,14 +312,14 @@ local function gateway(root)
         for s=-1,1,2 do
             local a=V(s*4.29,y+.1,-.18)
             local c=V(s*.306,y-.42,-.18)
-            beam(cap,j==2 and "Amber" or "Steel",a,c,.246,.21,.044)
+            K.strut(cap,j==2 and "Amber" or "Steel",a,c,.246,.21,.044)
             local joint=V(3.32*s,y-.023,-.297)
-            box(cap,"Copper",joint,.399,.516,.33,.055)
+            K.milled(cap,"Copper",joint,.399,.516,.33,.055)
             pipe(cap,"Alloy",joint+V(0,0,-.121),joint+V(0,0,-.231),.151,16)
             pipe(cap,j==2 and "Gold" or "Ivory",joint+V(0,0,-.229),joint+V(0,0,-.273),.087,6)
             if j<2 or j>3 then
                 local hub=c+V(0,0,-.189)
-                box(cap,"Alloy",hub,.455,.43,.399,.079)
+                K.milled(cap,"Alloy",hub,.455,.43,.399,.079)
                 box(cap,"Ivory",hub+V(0,0,-.186),.357,.347,.084,.052)
                 pipe(cap,"Steel",hub+V(0,0,-.222),hub+V(0,0,-.318),.119,12)
                 pipe(cap,"Copper",hub+V(0,0,-.315),hub+V(0,0,-.334),.082,6)
@@ -331,7 +334,7 @@ local function gateway(root)
         local turn=Q(i*30.,V.FORWARD)
         local radial=turn*V.UP
         box(cap,"Ivory",axis+radial*1.287+V(0,0,-.762),.216,.429,.132,.034,turn)
-        box(cap,"Alloy",axis+radial*1.281+V(0,0,-.823),.153,.262,.053,.015,turn)
+        K.milled(cap,"Alloy",axis+radial*1.281+V(0,0,-.823),.153,.262,.053,.015,turn)
         if i%3==0 then
             box(cap,"Gold",axis+radial*1.281+V(0,0,-.854),.061,.171,.024,.008,turn)
         end
