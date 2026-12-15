@@ -11,7 +11,10 @@ uniform float bump_response = .92;
 uniform float focus_power = 1.34;
 instance uniform float shutter = 0.0;
 instance uniform vec2 billow = vec2(0.0);
+instance uniform vec2 sky_state = vec2(0.0); // storm, night
+instance uniform vec4 thread_glow = vec4(0.0);
 varying float pleat;
+varying float upper_body;
 
 // The cloth is double skinned. Bend both faces along the same bind-space
 // axis so the embroidered edge follows the sheet without splitting.
@@ -31,6 +34,7 @@ vec3 drape(vec2 p) {
 
 void vertex() {
     pleat=0.;
+    upper_body=smoothstep(.09,.87,VERTEX.y);
     // Below the collar only the mantle has a nonzero green channel (Transfer.py).
     if (COLOR.g>.1 && VERTEX.y<1.25) {
         vec2 p=VERTEX.xy;
@@ -131,7 +135,7 @@ void fragment() {
     // roughness and micro-normal share the same combed, mip-filtered field.
     float strand = orm.r*orm.r;
     vec3 chestnut = vec3(.0051,.0034,.0033)+vec3(.117,.071,.052)*strand;
-    ALBEDO = mix(tone*(vec3(1.)+skin*vec3(-.068,.027,.118)),chestnut,hair);
+    ALBEDO = mix(tone*(vec3(1.)+skin*vec3(-.208,-.169,.059)),chestnut,hair);
     ROUGHNESS = mix(orm.g,.521,cover)-.083*lips-.033*flush;
     // Preserve the packed groom contrast. Map the combed fibres, including
     // the short locks that share a face slot, to softer dielectric gloss.
@@ -146,4 +150,31 @@ void fragment() {
     CLEARCOAT_ROUGHNESS = .257-.083*eye;
     EMISSION = shell*orm.a*vec3(.028,.758,.831)*focus_power;
     EMISSION += vec3(.93,.927,.914)*(glint*.84+point*.371+tear*.078);
+
+    // Deferred has no per-surface IRRADIANCE override. Resolve the diffuse
+    // return here so the surveyor never casts a pool of light onto the reeds.
+    float sea = smoothstep(.1,2.6,-VERTEX.y)*(1.-smoothstep(81.,103.,VERTEX.z));
+    float clear = (1.-sky_state.x)*(1.-sky_state.y)*(1.-sea);
+    float sun = dot(NORMAL,MAIN_LIGHT_DIRECTION);
+    float sky = clamp(.65+.47*NORMAL.y-.21*sun*clear,.12,1.);
+    sky *= 1.-clear*smoothstep(-.3,.61,sun);
+    vec3 bounce = mix(vec3(.31,.319,.344),vec3(.28,.291,.325),sky_state.x);
+    bounce = mix(bounce,vec3(.227,.287,.341),sea);
+    bounce = mix(bounce,vec3(.145,.133,.154),sky_state.y);
+    bounce *= mix(vec3(1.),vec3(1.08,1.09,.79),skin);
+    float scatter = (1.-.82*METALLIC)*(1.+.41*skin+.26*panel);
+    // The broad sky reflection breaks across the comb lines and gilt thread.
+    vec3 reflected = reflect(normalize(VERTEX-CAMERA_POSITION_WORLD),NORMAL);
+    float sheen = smoothstep(-.21,.65,reflected.y);
+    vec3 fibres = hair*(.021+.135*strand)*sheen + ALBEDO*gold*(.31+.65*sheen);
+    EMISSION += (ALBEDO*scatter+fibres)*bounce*(sky*AO*AO*mix(.18,1.,upper_body));
+
+    // The luminous thread returns amber light only to nearby facing surfaces.
+    if (thread_glow.w>0.) {
+        vec3 to_thread = thread_glow.xyz-VERTEX;
+        float d2 = dot(to_thread,to_thread);
+        float wrap = clamp(.31+.69*dot(NORMAL,to_thread)*inversesqrt(d2+.009),0.,1.);
+        float warmth = thread_glow.w*wrap*(1.-smoothstep(.035,.52,d2));
+        EMISSION += ALBEDO*vec3(.313,.155,.048)*(warmth*AO);
+    }
 }

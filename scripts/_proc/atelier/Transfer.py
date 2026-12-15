@@ -148,8 +148,14 @@ def convert():
     normals=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0])
     aligned=(normals*arr['n'][faces].mean(axis=1)).sum(axis=1)>0
     assert aligned.mean()>.97
+    write_skin(folder/'Neris.skin',arr,faces,rig,slots)
+    print('VH/MESH',len(rig),'bones',len(arr),'GPU vertices',len(faces),'triangles',
+          np.sum((arr['w']>.001).sum(1)>1),'multi-weight',round(aligned.mean(),4),'winding')
+    return rig
+
+def write_skin(path,arr,faces,rig,slots):
     i32=len(arr)>65535
-    with (folder/'Neris.skin').open('wb') as f:
+    with path.open('wb') as f:
         f.write(pack('<4sI',b'VH52',len(rig)))
         for name,parent,rest,lo,hi in rig:
             f.write(name.encode()+b'\0'+pack('<i9f',parent,*rest,*lo,*hi))
@@ -157,10 +163,7 @@ def convert():
         for name,start,n,center in slots:
             f.write(name.encode()+b'\0'+pack('<II3f',start,n,*center))
         f.write(pack('<III',len(arr),faces.size,int(i32)))
-        f.write(arr.tobytes())
+        f.write(arr.tobytes() if rig else arr.view('u1').reshape(-1,72)[:,:52].tobytes())
         f.write(faces.astype('<u4' if i32 else '<u2').tobytes())
-    print('VH/MESH',len(rig),'bones',len(arr),'GPU vertices',len(faces),'triangles',
-          np.sum((arr['w']>.001).sum(1)>1),'multi-weight',round(aligned.mean(),4),'winding')
-    return rig
 
 if __name__=='__main__': convert()
