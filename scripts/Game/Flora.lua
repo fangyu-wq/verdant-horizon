@@ -6,7 +6,7 @@ local journal={
     {"眠春兰","太阳要落山了。它还以为现在是春天。"},
     {"向风葵","你看，山脊上每一朵花，都朝着那座穹顶。"},
     {"潮汐灯","海风把种子带到了这里。根在海底，花却追着月亮。"},
-    {"紫星珊","这就是信里说的那一朵。隔着玻璃，朝东。"},
+    {"紫星珊","每当航图的光扫过来，它也跟着亮一下。"},
     {"烬心莲","在炉火里也能开花。原来它们早就走出了方舟。"}
 }
 local function active(i,n)
@@ -36,6 +36,7 @@ end
 ---@field track boolean
 ---@field pin integer
 ---@field close boolean
+---@field aquatic boolean
 ---@field ready boolean
 local H={}
 H.__index=H
@@ -74,7 +75,7 @@ end
 
 function H:clear()
     self.pin=0
-    self.count,self.index,self.track,self.ready,self.close=0,0,false,false,false
+    self.count,self.index,self.track,self.ready,self.close,self.aquatic=0,0,false,false,false,false
     for i=1,5 do
         self.saved[i],self.pollinated[i],self.open[i]=false,false,0.
         self.gift[i].enabled=false
@@ -101,8 +102,9 @@ function H:attend(g,c,dt)
         local d=(q-center).length
         if self:available(i,j.step) and not p.riding then
             if (self.pin==0 or self.pin==i) and d<best then pick,best=i,d end
-            if d<19.72 and not self.pollinated[i] and p.resonating>0 and
-                    w.energy>0 and w.radius>(w.origin-center).length and (w.origin-center).length<20. then
+            local swim=(i==3 or i==4) and p.submerged and d<8.
+            if not self.pollinated[i] and (swim or (d<19.72 and p.resonating>0 and
+                    w.energy>0 and w.radius>(w.origin-center).length and (w.origin-center).length<20.)) then
                 self.pollinated[i]=true
                 if g.sound then g.sound:emit("spring",center,.231,1.19) end
                 g.report("VH/BLOSSOM id="..i.." range="..d)
@@ -132,6 +134,7 @@ function H:attend(g,c,dt)
     end
     self.index,self.dist=pick,best
     self.name=pick~=0 and journal[pick][1] or ""
+    self.aquatic=pick==3 or pick==4
     self.close=best<3.42 and not j.edge
     self.ready=self.close and self.pollinated[pick] or false
     -- Pause to look over the right shoulder only when following an awakened flower.
@@ -144,8 +147,8 @@ function H:attend(g,c,dt)
         hold=d:DotProduct(ahead)>.708*math.sqrt(d.x*d.x+d.z*d.z)
     end
     g.orbit.herb=hold
-    if self.ready and c.use and g.hp>0 and not p.locked then
-        c.use=false
+    if self.ready and (self.aquatic or c.use) and g.hp>0 and not p.locked then
+        if not self.aquatic then c.use=false end
         self.saved[pick]=true
         if self.pin~=0 or pick>2 or (self.saved[1] and self.saved[2]) then self.pin,self.track=0,false end
         self.count=self.count+1

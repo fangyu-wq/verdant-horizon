@@ -15,8 +15,6 @@
 ---@field inspect boolean
 ---@field scan boolean
 ---@field aim boolean
----@field fire boolean
----@field release boolean
 ---@field use boolean
 ---@field free boolean
 ---@field reset boolean
@@ -26,7 +24,7 @@ local function held(key) return input:GetKeyDown(key) end
 local function pressed(key) return input:GetKeyPress(key) end
 function M.neutral()
     return {botany=false,x=0.,z=0.,dx=0.,dy=0.,wheel=0.,crouch=false,walk=false,boost=false,burst=false,
-        jump=false,up=false,inspect=false,scan=false,aim=false,fire=false,release=false,use=false,
+        jump=false,up=false,inspect=false,scan=false,aim=false,use=false,
         free=false,reset=false,menu=false} --[[@as ArkCommand]]
 end
 
@@ -49,8 +47,6 @@ function M.read()
     c.botany=pressed(KEY_Q)
     c.scan=pressed(KEY_F)
     c.aim=input:GetMouseButtonDown(MOUSEB_RIGHT)
-    c.fire=input:GetMouseButtonPress(MOUSEB_LEFT)
-    c.release=not input:GetMouseButtonDown(MOUSEB_LEFT)
     c.use=pressed(KEY_E)
     c.free=pressed(KEY_F9)
     c.reset=pressed(KEY_R)

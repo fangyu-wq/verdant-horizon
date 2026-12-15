@@ -17,9 +17,9 @@ local function get(n,part) return assert(n:GetChild(part,true),part) end
 ---@field gears Node[]
 ---@field impellers Node[]
 ---@field primary Node
----@field petals Node
+---@field flares Node
 ---@field corona Light
----@field orchard Material
+---@field trails Material
 ---@field column Material
 ---@field beam Material
 ---@field sky Material
@@ -46,10 +46,10 @@ function M.new(scene,weather)
     local stage=scene:GetChild("Chorus")
     local lift=get(scene,"Lift")
     local primary=get(stage,"Spindle")
-    local petals=get(stage,"Dispersal")
+    local flares=get(stage,"Dispersal")
     local self=setmetatable({stage=stage,light={},shafts={},scale={},gears={},impellers={},lift=lift,
         start=lift.worldPosition,pad=lift:GetComponent("RigidBody"),clock=0.,phase=0.,network=-1.,
-        petals=petals,orchard=petals:GetComponent("StaticModel").material,
+        flares=flares,trails=flares:GetComponent("StaticModel").material,
         corona=get(stage,"Corona"):GetComponent("Light"),primary=primary,height=0.,count=0,delta=0.,eye=V.ZERO,aim=V.ZERO,signed=false,
         column=primary:GetComponent("StaticModel").material,sky=weather.sky,
         beam=get(stage,"Ray1"):GetComponent("StaticModel").material,
@@ -112,11 +112,11 @@ function M:illuminate(t,axis)
         end
         self.count=count
     end
-    self.petals.enabled=t>=.07
+    self.flares.enabled=t>=.07
     self.corona.node.enabled=t>=0
     if t>=0 then self.corona.brightness=ramp(-.05,.87,t)*(98.26+9.12*sin(t*4.36)+58.16*(1.-ramp(.82,2.76,t))) end
     if t>=0 then
-        self.orchard:SetShaderParameter("elapsed",Variant(t))
+        self.trails:SetShaderParameter("elapsed",Variant(t))
         self.primary.enabled=true
         self.primary.scale=V(12.4+sin(t*1.41)*1.36,98.+1791*ramp(0.,2.12,t),13.58)
         self.column:SetShaderParameter("amplitude",Variant(1.62*ramp(-.05,.88,t)))
@@ -125,9 +125,32 @@ function M:illuminate(t,axis)
         for i=1,count do
             local u=ramp(i-1,i+9,t>4.37 and count+9 or count)
             local s=self.scale[i]
-            self.shafts[i].scale=V(s.x,s.y*(.074+u*.926),s.z)
+            -- The outer lighthouses sweep in banks; the channel markers stay upright.
+            local sweep=i%4==0 and 0. or ramp(1.4,5.3,t-i*.023)
+            local yaw=i*137.51+t*(i%2==0 and 13. or -9.)
+            self.shafts[i].rotation=Q(yaw,V.UP)*Q((31+6*(i%5))*sweep,V.FORWARD)
+            self.shafts[i].scale=V(s.x*(1.+sweep),s.y*(.074+u*.926),s.z*(1.+sweep))
         end
     else self.primary.enabled=false end
+end
+
+-- Answer the three calls with the same beacon network that lit the channel.
+-- illuminate() restores the ordinary sweep before each new pulse.
+function M:answer(t,passage)
+    if t>=2.04 then return end
+    local wave=sin(math.pi*(t%.68)/.68)^2
+    self.corona.brightness=self.corona.brightness+wave*156.
+    for i,shaft in ipairs(self.shafts) do
+        local s=shaft.scale
+        local side=i%2==0 and -1 or 1
+        local width=1.+wave*1.9
+        if passage=="鳐翼纹" then
+            shaft.rotation=shaft.rotation*Q(36.*side*wave,V.FORWARD)
+        else
+            width=width+wave*(1.+sin(t*9.24-i*.36))
+        end
+        shaft.scale=V(s.x*width,s.y,s.z*width)
+    end
 end
 
 function M:reset()
@@ -143,6 +166,6 @@ function M:check()
         if n.enabled and n:GetComponent("Light").enabled and self.shafts[i].enabled then lit=lit+1 end
     end
     return string.format("VH/CHOIR t=%.2f height=%.2f signals=%d spindle=%s",self.network,
-        self.position.y,lit,tostring(self.primary.enabled)).." dispersal="..tostring(self.petals.enabled).." corona="..tostring(self.corona.node.enabled)
+        self.position.y,lit,tostring(self.primary.enabled)).." dispersal="..tostring(self.flares.enabled).." corona="..tostring(self.corona.node.enabled)
 end
 return M

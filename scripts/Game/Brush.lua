@@ -33,7 +33,7 @@ function B:touch(key,p,radius,gain,duration)
     local t=self.clock
     -- A respawn, a camera cut or a lost contact must not mow a straight line
     -- across the island. The current tip still moves on every simulation step.
-    if not path or t-path.time>.24 or (p-path.tip).length>2.6 then
+    if not path or t>path.time+.24 or (p-path.tip).length>2.6 then
         self.paths[key]={tip=p,time=t,samples={{p=p,t=t}},radius=radius,gain=gain,duration=duration}
         return
     end
@@ -55,9 +55,8 @@ function B:advance(dt)
     b:Clear()
     local count=0
     for key,path in pairs(self.paths) do
-        local age=t-path.time
         local ttl=path.duration
-        if age>=ttl then
+        if t>=path.time+ttl then
             self.paths[key]=nil
         else
             count=count+1
@@ -73,7 +72,7 @@ function B:advance(dt)
             local r=path.radius
             b:WriteVector4(V4(x-r,y-r*1.65,z-r,r))
             b:WriteVector4(V4(X+r,Y+r*1.65,Z+r,path.gain))
-            b:WriteVector4(V4(p.x,p.y,p.z,age/ttl))
+            b:WriteVector4(V4(p.x,p.y,p.z,(t-path.time)/ttl))
             for i=#a,#a-knots+2,-1 do
                 local s=a[max(i,1)]
                 b:WriteVector4(V4(s.p.x,s.p.y,s.p.z,(t-s.t)/ttl))

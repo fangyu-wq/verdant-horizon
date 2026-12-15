@@ -51,32 +51,18 @@ end
 ---@class JourneyTest
 ---@field report any
 ---@field clock number
----@field mark number
----@field freshness number
----@field scan number
 ---@field triggered boolean
 ---@field story boolean
 ---@field finished boolean
----@field previous integer
----@field time number
----@field nextShot number
----@field before number
 ---@field step integer
 ---@field mode string
 ---@field saves table<number,boolean>
 ---@field cap string
----@field cover boolean
 ---@field jumped boolean
 ---@field gallop boolean
 ---@field strike boolean
----@field off boolean
----@field tap number
----@field senseAt number
----@field dashes integer
----@field evade number
----@field side number
----@field band integer
----@field leg integer
+---@field uses integer
+---@field floated boolean
 ---@field field integer
 ---@field leaf integer
 ---@field changed number
@@ -87,9 +73,9 @@ local T={}
 T.__index=T
 
 function T.new(name,report,file,revisit)
-    local self=setmetatable({mode=name,report=report,clock=0.,mark=0.,freshness=0.,scan=0.,
-        triggered=false,finished=false,story=name=="tour" or name=="bridge",previous=0,time=0.,nextShot=.0,before=0.,step=0,
-        field=1,leaf=0,changed=0.,sampleTime=0.,readTime=0.,leg=1,tap=0.,senseAt=0.,dashes=0,evade=.0,side=1.,band=0,saves={},cap=file or "",cover=false,jumped=false,gallop=false,strike=false,off=false},T)
+    local self=setmetatable({mode=name,report=report,clock=0.,
+        triggered=false,finished=false,story=name=="tour" or name=="bridge",step=0,
+        field=1,leaf=0,changed=0.,sampleTime=0.,readTime=0.,uses=0,floated=false,saves={},cap=file or "",jumped=false,gallop=false,strike=false},T)
     if revisit then self.revisit=require("_proc.Revisit")() end
     return self
 end
@@ -131,6 +117,7 @@ function T:collect(g,c,dt)
         if f.saved[i] then
             -- Take in the vista as the field journal reveals each new find.
             self.readTime=self.readTime+dt
+            if self.readTime>.58 then self:proof(30+i) end
             local u=min(1.,self.readTime/4.75)
             local way=goals[self.field+1] or g.journey.point
             local nextPos=way --[[@as Vector3]]
@@ -143,15 +130,15 @@ function T:collect(g,c,dt)
         elseif gap>3.04 then
             if g.player.submerged then dive(g,c,point-V.UP*.94,dt)
             else steer(g,c,point,dt,5.3,1.61) end
-            if gap<8.12 and not f.pollinated[i] and g.weather.pulseTime>2.6 then c.scan=true end
+            if not g.player.submerged and gap<8.12 and not f.pollinated[i] and g.weather.pulseTime>2.6 then c.scan=true end
         else
             self.sampleTime=self.sampleTime+dt
             local u=self.sampleTime
             local near=point-g.orbit.camera.node.worldPosition
             mouse(g,c,heading(aim)+8.*sin(1.27*u),math.deg(math.asin(-near:Normalized().y))+4.1*sin(u*1.82),dt)
-            if not f.pollinated[i] and g.weather.pulseTime>1.91 then c.scan=true end
+            if not g.player.submerged and not f.pollinated[i] and g.weather.pulseTime>1.91 then c.scan=true end
             if u>1.457 then self:proof(30+i) end
-            c.use=u>3.89 and f.ready
+            c.use=not g.player.submerged and u>3.89 and f.ready
         end
     else
         local dist
@@ -176,105 +163,58 @@ function T:read(g,dt)
     self.clock=self.clock+dt
     if n~=self.step then
         self.triggered=false
-        self.leg,self.field=1,1
+        self.field=1
         self.readTime,self.sampleTime=0.,0.
-        self.previous,self.step=self.step,n
-        self.mark,self.scan,self.before=self.clock,0.,-1.
+        self.step=n
     end
     if self.revisit and self.revisit(g,c,dt) then return c end
-    local last=self.before
-    self.before=t
-    local function once(time) return last<time and t>=time end
     local m=self.story
-    -- First reading of the captions, inspection of landmarks and deliberate aiming.
+    -- First reading of the captions, inspection of landmarks and sketching.
     -- "express" uses continuous input and the shortest solution as a separate regression.
     local wait=m and ({6,4.4,4.15,3.8,7,5,3,4.5,11,4.3,2.3,4,4.3,4.2,0,7})[n] or .23
     local board=g.dial
-    if board.active then
-        local j0=board.cursor
-        local dist=board:distance(j0)
-        if self.band~=board.station then
-            self.band=board.station
-            self.tap=m and 6.74 or .465
-            self.senseAt=m and 3.65 or .24
-        end
-        if board.clock>=self.senseAt then
-            c.scan=true
-            self.senseAt=math.huge
-        elseif board.clock>=self.tap then
-            if dist~=0 then
-                c.x=dist>0 and 1. or -1.
-                self.tap=board.clock+(m and .73 or .087)
-            elseif board:matched()==#board.value then
-                c.use=true
-            else
-                c.z=-1.
-                self.tap=board.clock+(m and 2.32 or .176)
-                self.senseAt=self.tap-(m and 1.19 or .072)
-            end
-        end
-        if board.clock>.85 and board.cursor==2 then self:proof(board.station+20) end
-        return c
-    else self.band=0 end
-    if g.veiled then self.cover=true end
     if p.riding and p.speed>12.4 then self.gallop=true end
-    if p.slid then self.strike=true self.dashes=self.dashes+1 end
+    if p.slid then self.strike=true end
     if m and t>wait and self:collect(g,c,dt) and self.clock<534. then return c end
     if n<=3 then
         local deer=g.herd[1].node.worldPosition
         local gap=(deer-q).length
-        if t>wait then
-            if n==1 and q.z< -239 then
-                steer(g,c,V(-32.4,0,-236.9),dt,5)
-                if q.z> -244 and not p.crouched then c.crouch=true end
-            else
-                if not p.crouched and p.speed<5.1 then c.crouch=true end
-                if gap<17 and g.watchers[1].mark<6 and g.weather.pulseTime>3.1 then c.scan=true end
+        if n==1 then
+            if t>wait then steer(g,c,V(-32.4,0,-233),dt,5) end
+            if g.pressure.wind>.42 then self:proof(1) end
+        elseif n==2 then
+            assert(g.pressure.wind==1 and not p.crouched and not g.boarded)
+            steer(g,c,deer,dt,4.6)
+            if g.focus.study[1]>.41 then self:proof(2) end
+        else
+            if t>.76 then self:proof(3) end
+            if t>wait then
                 steer(g,c,deer,dt,4.6,2.016)
-                if n==3 and gap<2.756 and not p.riding then c.use=true end
-            end
-        elseif m and n==1 then mouse(g,c,18.*sin(t*.68),7.-9.*sin(t*.51),dt)
-        else mouse(g,c,heading(deer-q),4,dt) end
-        if n==3 and gap>5.3 and g.weather.pulseTime>.283 and g.weather.pulseTime<.85 then self:proof(n) end
-        if m and n==2 and t<wait then
-            mouse(g,c,heading(deer-q)+13.1*sin(t*1.43),4.,dt)
+                if gap<3.23 then c.use=true end
+            elseif m then focus(g,c,deer+V.UP*1.56,dt)
+            else mouse(g,c,heading(deer-q),4,dt) end
         end
     elseif n==4 then
         local z=min(-49.,q.z+19.)
         local x=-26.-(z< -150 and 4.97*sin((z+124)*.046) or 0.)
         steer(g,c,V(x,0,z),dt,5.1)
         if t<wait then c.z=0. mouse(g,c,29.1*sin(t*.88),4.2-11.3*sin(t*.82),dt) end
-        c.boost=t>=wait and (not m or q.z> -163 or q.z< -204)
+        c.boost=not self.revisit and t>=wait and (not m or q.z> -163 or q.z< -204)
         if q.z> -107 then self:proof(n) end
     elseif n==5 then
         if p.riding then
-            mouse(g,c,0.,4.,dt)
-            if q.z< -46 then c.z=1. elseif p.speed<1.2 then c.use=true end
+            mouse(g,c,0.,3.,dt)
+            if j.gust>.48 then
+                assert(not g.damage.opened)
+                self:proof(51)
+            elseif q.z< -45 then c.z=1.
+            elseif j.interactive and t>wait then self:proof(50) c.use=true end
         else
-            if once(3.42) then c.scan=true end
-            local err=focus(g,c,g.damage.lock:LocalToWorld(V(0,2.65,-.887)),dt)
-            c.fire=t>wait+.86 and p.charge>=.947 and err<.93
-            if self.mode=="bridge" then
-                -- Distinguish the parked mount and the attacking pursuer. A camera
-                -- position is a poor substitute for the player's physical position.
-                local hit=g.relay.aimed
-                local camera=g.orbit.camera.node
-                local parked,hunter=g.herd[1].node,g.herd[4].node
-                local id=hit and hit.target and hit.target.node.name or (hit and hit.name or "none")
-                if once(3.13) or once(5.15) or once(7.36) or
-                    (c.fire and g.relay.cooldown<=0. and not g.relay.pending) then
-                    local aim=g.orbit:ray()
-                    local depth=(q-aim.origin):DotProduct(aim.direction)
-                    self.report(string.format("VH/SHOULDER t=%.3f pressing=%s aimed=%s dist=%.3f playerDepth=%.3f cam=%s player=%s mount=%s pursuer=%s",
-                        t,tostring(c.fire),id,hit and hit.distance or -1.,depth,camera.position:ToString(),q:ToString(),
-                        parked.position:ToString(),hunter.position:ToString()))
-                    self:proof(c.fire and 54+math.min(g.relay.shots,3) or 50+math.floor((t-2.)/2))
-                end
-            end
+            if g.adjacent<3.21 then c.use=true else steer(g,c,g.herd[1].node.worldPosition,dt) end
         end
     elseif n==6 then
         if self.mode=="bridge" and t>.68 then
-            self.report("VH/BRIDGE finished="..tostring(g.damage.opened).." shots="..g.relay.shots)
+            self.report("VH/BRIDGE finished="..tostring(g.damage.opened).." wind="..g.pressure.wind)
             g.exiting=true
             return c
         end
@@ -285,40 +225,47 @@ function T:read(g,dt)
         if m and t<wait then mouse(g,c,27.76*sin(t*.673),1.41-13.*sin(t*.628),dt) end
         if t>wait+.76 then
             steer(g,c,V(-26,0,11.62),dt,8.1)
-            c.boost=true
-            c.jump=q.z> -11.82 and not self.jumped
+            c.boost=not self.revisit
+            c.jump=not self.revisit and q.z> -11.82 and not self.jumped
             if c.jump then self.jumped=true end
         end
     elseif n==7 then
         if t>1.17 and t<2. then self:proof(58) end
-        local bell=board.buoy[board.selected].worldPosition
-        local goal=bell-V.UP*.94
-        local gap=(q-goal).length
-        if m and self.leg==1 and t<17.4 then
-            -- Read the patrol cone from below before swimming to the first listening post.
-            local croc=g.herd[2].node.worldPosition
-            if t<wait then mouse(g,c,3,15,dt)
-            elseif q.y> -9.671 and t<8.5 then dive(g,c,V(-32,-11.72,9.),dt)
-            else
-                local deltaEye=croc-g.orbit.camera.node.worldPosition
-                mouse(g,c,heading(deltaEye),math.deg(math.asin(-deltaEye:Normalized().y)),dt)
-                if g.weather.pulseTime>4.83 then c.scan=true end
-                if p.depth<8.4 then c.boost=true end
-                if (t>11.94 and g.focus.studied[2]) or g.herd[2].alert==2 then self.leg=2 end
-            end
-        elseif t>wait then
-            local ahead=goal
-            local second=board.received[1] or board.received[2]
-            if m and second and gap>14. then
-                ahead=V(goal.x,-11.9,goal.z-2.87)
-                if g.watchers[2].animal.alert==2 then ahead=V(goal.x,-13.91,goal.z-3.) end
-            end
-            dive(g,c,ahead,dt)
-            if gap<3.12 and j.interactive then c.use=true end
-            if m and gap>4 and g.weather.pulseTime>10.1 then c.scan=true end
-        else mouse(g,c,0,8,dt) end
-        if gap<11.7 and p.depth>6 then self:proof(n) end
+        assert(g.hp==100 and p.physics.updateEnabled and g.herd[2].alert~=2)
+        local east=self.revisit and board.first==0 or board.first==1
+        if t<.32 then
+            c.boost=not self.revisit
+            assert(p.dryBoost==c.boost,"Land sprint must be released before diving")
+        elseif t<wait+.21 then c.boost=false
+        elseif m and t<9.4 then
+            if t<6 then dive(g,c,V(-26,-8.9,10),dt)
+            else focus(g,c,g.herd[2].node.worldPosition,dt) end
+        elseif east then
+            if board.first==1 and q.x< -18.4 then
+                dive(g,c,V(-17.2,-12.7,23),dt)
+                if q.x> -29 then self:proof(24) end
+            elseif self.revisit and board.lit>0 and (j.point-q).length<5.5 then
+                -- Keep looking straight ahead and use just the indicated key.
+                c.x=j.button=="D" and 1. or j.button=="A" and -1. or 0.
+                c.z=j.button=="W" and 1. or j.button=="S" and -1. or 0.
+                c.up,c.boost=j.button=="空格",j.button=="Shift"
+                if c.x~=0 then self:proof(27) end
+            elseif not board.ribs[1].enabled then dive(g,c,V(-16.2,-6.48,30.5),dt)
+            elseif not board.ribs[2].enabled then dive(g,c,V(-14,-6.48,32),dt)
+            else dive(g,c,V(-11.84,-6.48,33.45),dt) end
+            if board.lit==1 then self:proof(22) end
+            if board.lit==2 then self:proof(23) end
+        else
+            if board.first==2 and q.x> -34. then dive(g,c,V(-35,-7.31,18.5),dt)
+            elseif (q-V(-42.11,-9.58,13.28)).length>1.78 then dive(g,c,V(-42.11,-9.58,13.28),dt)
+            else mouse(g,c,-79.,3.7,dt) end
+            if board.pause>.35 then self:proof(7) end
+            if board.lift>.46 then self:proof(21) end
+        end
     elseif n==8 then
+        assert(board.lit==3 and board.received[1] and board.received[2])
+        assert(board.passage==(self.revisit and "鳐翼纹" or "潮泡纹"))
+        if t>.39 then self:proof(71) end
         if t>wait then
             if q.z<38.3 then dive(g,c,V(-26,-9.56,38.9),dt)
             else dive(g,c,V(-26,-9.647,50),dt) end
@@ -332,6 +279,7 @@ function T:read(g,dt)
         if t>wait and j.interactive then c.use=true end
         if q.z>52 then self:proof(n) end
     elseif n==10 then
+        if q.z>72 then self:proof(10) end
         if t>wait then
             if q.z<62.3 then dive(g,c,V(-18.47,-9.15,62.99),dt)
             elseif q.z<80 then dive(g,c,V(-18.43,-9.04,82.33),dt)
@@ -345,58 +293,65 @@ function T:read(g,dt)
                 assert(d.x*d.x+d.y*d.y<3.2^2,"Pilot missed the bore of "..wheel.name)
             end
         end
+        if q.z>122 and q.z<124 then
+            assert((p.tow>1.)==(not not self.revisit))
+            self:proof(25)
+        end
         if m and t<wait then mouse(g,c,1,-1,dt)
-        elseif q.z<145 then dive(g,c,V(-26,-9.47,150),dt)
-        else dive(g,c,V(-26,2,180),dt,true) end
+        elseif q.z<151 then dive(g,c,V(-26,self.revisit and -9.35 or -11.41,156),dt)
+        elseif not self.revisit and not self.floated then
+            if board.supported and p.depth<6. then self:proof(26) end
+            if board.supported and p.depth<1.51 then self.floated=true end
+        else dive(g,c,V(-26,2,180),dt,self.revisit~=nil) end
         if q.z>152 and q.z<162 then self:proof(n) end
         if q.z>163.34 and q.z<164.34 then self:proof(59) end
         if not p.submerged and q.z>165.71 and q.z<166.86 then self:proof(60) end
     elseif n==12 then
-        local boss=g.herd[3]
-        if q.z<183.31 then
-            steer(g,c,V(-26,2,190),dt,-2)
-            c.boost=q.z>175 and q.z<181.8
-            c.crouch=c.boost and p.speed>=5.4 and not self.triggered
-            if c.crouch then self.triggered=true end
-        elseif not boss.defeated then
-            local i=1
-            for k=1,3 do if not boss.spent[k] then i=k break end end
-            local name=(boss.unclad[i] and "Tank" or "Plate")..i
-            local target=boss.bone[name]
-            local err=focus(g,c,target.worldPosition,dt)
-            local gap=m and 6.13 or .84
-            if self.scan<=0 then c.scan=true self.scan=6.1 end
-            self.scan=self.scan-dt
-            local warning=g.watchers[3].winding
-            if warning>.014 and warning<.673 and self.evade<=0 then
-                self.evade=.702
-                self.side=q.x< -26 and 1. or -1.
-            end
-            if self.evade>0 then
-                self.evade=self.evade-dt
-                c.x=self.side
-                c.crouch=p.speed>=5.4 and p.slide<=0
-                c.boost=true c.aim=false
-            end
-            if t>wait and err<1.77 and p.charge>.9 and self.clock>self.nextShot and c.aim then
-                c.fire=true self.nextShot=self.clock+gap
-            end
-            if boss.damage>0 and boss.unclad[2] then self:proof(n) end
+        local pump=g.pressure
+        if m and q.z<180 and t<4 then
+            steer(g,c,pump.valves[1].center,dt,4.)
+        elseif m and t<wait+3 and not g.focus.studied[3] then
+            focus(g,c,g.herd[3].bone.Hull.worldPosition,dt)
+            if g.focus.study[3]>.57 then self:proof(67) end
+        elseif pump.pending>0 then
+            local index=pump.pending
+            local expected=board.first==1 and {1,2,3} or {1,3,2}
+            assert(index==expected[pump.count+1])
+            local d=pump.valves[index].center-q
+            mouse(g,c,heading(d),14,dt)
+            if d.length<7.4 then c.z=-1. end
+            if g.watchers[3].winding<1.24 then self:proof(60+index) end
+        elseif pump.count>0 and g.watchers[3].retreat>0 then
+            if g.watchers[3].retreat<.81 then self:proof(72+pump.count) end
+            if g.watchers[3].retreat<.15 then self:proof(63+pump.count) end
+        else
+            local gap=steer(g,c,j.point,dt,5.,1.95)
+            c.use=gap<2.51
+            if gap>5. then self:proof(12) end
+            if not self.revisit and gap>8.8 then c.boost=true end
+            if p.speed>=5.4 and gap>7.5 and not self.triggered then c.crouch=true self.triggered=true end
         end
     elseif n==13 then
-        if t>wait then
+        if t>1.2 then self:proof(13) end
+        if self.revisit and t>1.3 and t<4.15 then
+            focus(g,c,g.herd[3].bone.Hull.worldPosition+V.UP*.77,dt)
+            if t>2.75 then self:proof(68) end
+        elseif t>max(wait,1.65) then
             if q.z<210 then steer(g,c,V(-20,2,213),dt,4)
             else steer(g,c,V(-26,2,216.32),dt,1.4,.62) end
             if j.interactive then c.use=true end
         end
     elseif n==14 then
+        if t>.91 then self:proof(14) end
         if t>wait+.742 then
             steer(g,c,j.lift,dt,12,.36)
-            c.use=j.interactive
         end
     elseif n==15 then
+        assert(not j.seed.enabled and j.lantern.enabled and (j.lantern.worldPosition-j.core-V.UP*1.04).length<.01)
         if t>9.77 then self:proof(n) end
     elseif n==16 and t>wait+.4 then
+        assert(self.uses==7 and self.floated and not j.reply)
+        if self.leaf==0 then self.report("VH/CONTROLS main="..self.uses.." autoLift=true") end
         self:proof(n)
         if self.cap~="" and self.story and self.leaf<10 then
             -- The trace branch reopens all recovered entries at the final anchor
@@ -423,15 +378,22 @@ function T:read(g,dt)
             return c
         end
         self.finished=j.key and j.coreReady and g.boarded and self.gallop and self.jumped and g.damage.opened
-            and g.herd[3].damage==3 and g.network.count==100 and self.cover and self.strike
+            and g.herd[3].damage==0 and not g.herd[3].defeated and g.herd[3].alert==-1
+            and g.pressure.count==3 and g.pressure.wind==1 and g.network.count==100
             and board.received[1] and board.received[2] and board.received[3]
+        for i,valve in ipairs(g.pressure.valves) do
+            assert(valve.opened and valve.base.enabled and valve.indicator.enabled and valve.wheel.position.y>.46)
+            assert(valve.badge and valve.badge.enabled and valve.badge.parent==g.herd[3].bone["Plate"..i])
+        end
+        for i,gift in ipairs(g.flowers.gift) do assert(gift.enabled==not not g.flowers.saved[i]) end
         if m then self.finished=self.finished and g.flowers.count==5 end
         self.report("VH/FIELDNOTES flowers="..g.flowers.count.." records="..g.focus.count)
-        self.report(string.format("VH/JOURNEY finished=%s hidden=%s gallop=%s jump=%s slide=%s hits=%d shots=%d seconds=%.3f",
-            tostring(self.finished),tostring(self.cover),tostring(self.gallop),tostring(self.jumped),
-            tostring(self.strike),g.relay.hits,g.relay.shots,self.clock))
+        self.report(string.format("VH/JOURNEY finished=%s gallop=%s jump=%s slide=%s valves=%d seconds=%.3f",
+            tostring(self.finished),tostring(self.gallop),tostring(self.jumped),tostring(self.strike),g.pressure.count,self.clock))
         g.exiting=true
     end
+    if c.use then self.uses=self.uses+1 end
+    assert(not c.scan and not (c.use and n==7))
     if t>(m and 135. or 48.) or self.clock>(m and 549. or 239.) then
         self.report("VH/ROUTE_STALLED n="..n.." xyz="..q:ToString().." target="..j.point:ToString())
         g.exiting=true

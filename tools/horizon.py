@@ -238,9 +238,9 @@ def main():
         folder.mkdir(parents=True,exist_ok=True)
         shot=folder/(ops.shot+'.png')
         flags+=['-screenshot='+shot.as_posix(),'-screenshot-frame='+str(ops.frame),'-vh-clean']
-    elif '-vh-meter' not in other and any(arg.startswith('-vh-route=') for arg in other):
-        # Use the native screenshot window for image QA. Measured runs instead
-        # follow the same SDL setup as an interactive player launch.
+    elif ops.beta79 and '-vh-meter' not in other and any(arg.startswith('-vh-route=') for arg in other):
+        # Only beta.79 needs the native capture window. The source build treats an
+        # unfulfilled frame request as an error; route proofs capture their own frames.
         flags+=['-screenshot='+(CACHE/(tag+'-guard.png')).as_posix(),'-screenshot-frame=99999999']
     started=time.time()
     # Runtime tokenizes commas even inside a single argv value. Keep all camera axes intact.

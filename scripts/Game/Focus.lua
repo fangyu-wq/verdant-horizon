@@ -48,6 +48,13 @@ function F:mark(host,position,model,ratio,subject,slot,isTank)
     return shell
 end
 
+---@param weather ArkWeather
+function F.field(weather)
+    return setmetatable({marks={},weather=weather,age=0.,pulse=0.,
+        studied={false,false,false},study={0.,0.,0.},count=0},F)
+end
+
+-- Raised shells belong to the archived cinematic, never the field journal.
 ---@param scene Scene
 ---@param herd WildMachine[]
 ---@param weather ArkWeather
@@ -55,8 +62,8 @@ function F.new(scene,herd,weather)
     local a=assert(cache:GetResource("Material","Materials/Auric.xml"))
     local crystal=a:Clone()
     crystal:SetShaderParameter("amber",Variant(V(.039,1.42,1.074)))
-    local self=setmetatable({marks={},amber=a,cyan=crystal,weather=weather,age=0.,pulse=0.,
-        studied={false,false,false},study={0.,0.,0.},count=0},F)
+    local self=F.field(weather)
+    self.amber,self.cyan=a,crystal
     local sample=scene:GetChild("PlateSample",true):GetComponent("StaticModel").model
     local cell=CylinderGeometry(.342,.342,.89,18):ToModel()
     for _,animal in ipairs(herd) do
@@ -86,7 +93,7 @@ function F:resetJournal()
     self.count=0
 end
 
--- Hold a scanned animal in the centre third of the view. Looking behind a wall does not count.
+-- A sketch needs sustained framing, independent of the signal pulse.
 ---@param g ArkSession
 function F:observe(g,dt)
     local cam=g.orbit.camera.node
@@ -94,11 +101,11 @@ function F:observe(g,dt)
     for i=1,3 do
         local watch=g.watchers[i]
         local a=watch.animal
-        if not self.studied[i] and watch.mark>0 and self.pulse>0 and not a.rider and not a.defeated then
+        if not self.studied[i] and not a.rider and not a.defeated then
             local at=a.node.worldPosition+V.UP*(a.spec.height*.5)
             local d=at-eye
-            if d.length<32 and d.length>.01 and d:Normalized():DotProduct(cam.worldDirection)>.943 and watch:visible(eye,at) then
-                self.study[i]=math.min(1.,self.study[i]+dt*.414)
+            if g.player.aiming and d.length<32 and d.length>.01 and d:Normalized():DotProduct(cam.worldDirection)>.957 and watch:visible(eye,at) then
+                self.study[i]=math.min(1.,self.study[i]+dt*.61)
                 if self.study[i]>=1 then
                     self.studied[i]=true
                     self.count=self.count+1
@@ -123,6 +130,7 @@ function F:update(dt)
     self.pulse=math.max(0.,self.pulse-dt)
     self.age=self.age+dt
     if w.energy>0 then self.pulse=7.6 end
+    if #self.marks==0 then return end
     if w.scanFX and self.pulse>.0 then
         self.amber:SetShaderParameter("seconds",Variant(self.age))
         self.cyan:SetShaderParameter("seconds",Variant(self.age))

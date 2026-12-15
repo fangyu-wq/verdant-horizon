@@ -1,9 +1,8 @@
--- An unbroken journey through one physical scene. Checkpoints remember the gate, the seed
+-- An unbroken journey through one physical scene. Checkpoints remember the gate, the prism
 -- and the reactor separately, so a mistimed dive never has to repeat the overland section.
 local Book=require "Game.Journal"
-local Meadow=require "Game.Meadow"
 local deckY=require("Game.Links").deckY
-local damage={13,21,27,12}
+local latch,spinUp=.86,.48
 local V,Q=Vector3,Quaternion
 local min,max,abs,sin=math.min,math.max,math.abs,math.sin
 local function clamp(x) return max(0.,min(1.,x)) end
@@ -12,6 +11,7 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 
 ---@class IslandVoyage
 ---@field seed Node
+---@field lantern Node
 ---@field point Vector3
 ---@field foot Vector3
 ---@field lift Vector3
@@ -27,6 +27,7 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 ---@field subtitle string
 ---@field toast string
 ---@field plate integer|nil
+---@field mail integer|nil
 ---@field posted number
 ---@field title string
 ---@field act integer
@@ -37,22 +38,18 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 ---@field visible number
 ---@field line number
 ---@field warp number
+---@field gust number
+---@field reply number|nil
 ---@field startYaw number
 ---@field startPitch number
 ---@field stroll number
 ---@field floor number
 ---@field bay number
 ---@field breakTime number
----@field counted boolean
----@field seen boolean
----@field tethered boolean
 ---@field key boolean
 ---@field coreReady boolean
----@field assisted boolean
 ---@field up boolean
 ---@field edge boolean
----@field cleared boolean
----@field lifted boolean
 ---@field interactive boolean
 local J={}
 J.__index=J
@@ -60,18 +57,23 @@ J.__index=J
 ---@param scene Scene
 function J.new(scene,start)
     local seed=scene:GetChild("Keystone",true)
-    local core=scene:GetChild("Armature",true):LocalToWorld(V(0,1.58,14.1))
+    local armature=scene:GetChild("Armature",true)
+    local core=armature:LocalToWorld(V(0,1.58,14.1))
+    -- Share the chart's optical clock, not its bobbing transform.
+    local lantern=seed:Clone(LOCAL)
+    armature:AddChild(lantern)
+    lantern.name,lantern.enabled="PilotLens",false
     local lift=scene:GetChild("Lift",true).worldPosition+V.UP*.117
-    local self=setmetatable({seed=seed,core=core,lift=lift,initial=start,exit=V.ZERO,look=V.ZERO,
+    local self=setmetatable({seed=seed,lantern=lantern,core=core,lift=lift,initial=start,exit=V.ZERO,look=V.ZERO,
         point=V.ZERO,foot=V.ZERO,title="",button="",label="",changed=0.,detour=false,subtitle="",toast="",survive=0.,
-        visible=0.,posted=0.,idle=0.,line=0.,step=1,act=1,elapsed=0.,timer=0.,warp=0.,startYaw=0.,startPitch=0.,
-        stroll=0.,floor=0.,bay=0.,breakTime=0.,counted=false,seen=false,tethered=false,key=false,
-        coreReady=false,assisted=false,up=false,edge=false,cleared=false,lifted=false,interactive=false},J)
+        visible=0.,posted=0.,idle=0.,line=0.,step=1,act=1,elapsed=0.,timer=0.,warp=0.,gust=0.,startYaw=0.,startPitch=0.,
+        stroll=0.,floor=0.,bay=0.,breakTime=0.,key=false,
+        coreReady=false,up=false,edge=false,interactive=false},J)
     return self
 end
 
 function J:notify(line,seconds,plate)
-    self.toast,self.plate,self.posted=line,plate,self.elapsed
+    self.toast,self.plate,self.posted,self.mail=line,plate,self.elapsed,nil
     self.visible=seconds or 3.61
 end
 
@@ -82,21 +84,23 @@ function J:stage(g,n,quiet)
     self.act=n<6 and 1 or n<12 and 2 or n<15 and 3 or 4
     self.title,self.label,self.button=Book.quests[n][1],Book.quests[n][2],""
     self.changed,self.detour,self.idle=self.elapsed,false,0.
-    self.timer=0.
+    self.timer,self.gust=0.,0.
     if not quiet then
         self.subtitle=Book.quests[n][3]
         self.line=6.24
         g:effect("chapter",g.player:point(),V.ZERO,self.act)
     end
     local p=g.player
-    if n==4 then
+    if n==1 and g.sound and not g.arrival then
+        g.sound:whistle()
+    elseif n==4 then
         p.checkpoint=g.herd[1].node.worldPosition+V(0,.21,0)
     elseif n==5 then
         p.checkpoint=V(-26,12.26,-48)
     elseif n==6 then
         p.checkpoint=V(-26,12.22,-18)
         g.weather:choose("storm",false)
-        self:notify("闸门解体  ·  暴雨将至")
+        self:notify("风闸已开  ·  暴雨将至")
     elseif n==7 then
         p.checkpoint=V(-26,-3.9,-1.74)
         g.weather:choose("dive",false)
@@ -106,16 +110,21 @@ function J:stage(g,n,quiet)
         p.checkpoint=V(-28,-9.41,48)
     elseif n==10 then
         p.checkpoint=V(-26,-8.847,61.6)
-        self:notify("已取得覆盖密钥")
+        self:notify("灯芯亮了  ·  带鱼群穿过暗河")
+    elseif n==11 then
+        g.dial:release()
+        p.checkpoint=V(-26,-10.5,108.6)
     elseif n==12 then
         p.checkpoint=V(-26,2.21,177.3)
+        g.pressure:prime(g)
         g.hp=100.
         g.weather.targetStorm=.97
     elseif n==13 then
         p.checkpoint=V(-21,2.24,200)
-        self:notify("抱种花母已休眠")
+        self:notify("三阀已通  ·  镇渊让出航道")
     elseif n==14 then
         p.checkpoint=V(-26,2.22,215.)
+        self.visible=0.
     elseif n==15 then
         g.weather:choose("night",false)
         self.startYaw,self.startPitch=p.orbit.yaw,p.orbit.pitch
@@ -126,9 +135,9 @@ function J:stage(g,n,quiet)
         g:effect("splice",self.lift,V.UP,1)
     elseif n==16 then
         g.report(g.network:check())
-        g.report(string.format("VH/END elapsed=%.2f ridden=%s gate=%s key=%s keeper=%d override=%s beacons=%d",
+        g.report(string.format("VH/END elapsed=%.2f ridden=%s gate=%s prism=%s valves=%d keeper=%d lit=%s beacons=%d",
             self.elapsed,tostring(g.boarded),tostring(g.damage.opened),tostring(self.key),
-            g.herd[3].damage,tostring(self.coreReady),g.network.count))
+            g.pressure.count,g.herd[3].damage,tostring(self.coreReady),g.network.count))
     end
     g.report(string.format("VH/STAGE %02d->%02d t=%.2f %s",old,n,self.elapsed,self.title))
 end
@@ -137,9 +146,8 @@ end
 function J:again(g)
     g.player:reset(self.initial)
     g.orbit.free=false
-    g.veiled=false
-    g.relay.hits,g.relay.shots=0,0
-    g.hp,g.bruise,g.hurt,g.boarded,g.tagged=100.,0.,0.,false,false
+    g.pressure:clear()
+    g.hp,g.bruise,g.hurt,g.boarded=100.,0.,0.,false
     g.dial:clear()
     g.puffers:reset()
     g.flowers:clear()
@@ -147,12 +155,12 @@ function J:again(g)
     g.damage:restore(g.herd)
     for _,w in ipairs(g.watchers) do w:reset() end
     g.focus:clear()
-    g.relay:clear()
     g.network:reset()
     g.weather:choose("dusk",true)
     g.fx:clear()
-    self.seed.enabled=true
-    self.up,self.key,self.coreReady,self.cleared,self.edge=false,false,false,false,false
+    self.seed.enabled,self.lantern.enabled=true,false
+    self.reply=nil
+    self.up,self.key,self.coreReady,self.edge=false,false,false,false
     self.breakTime,self.stroll,self.floor,self.survive=0.,0.,0.,0.
     self.elapsed,self.visible,self.bay,self.warp=0.,0.,0.,0.
     self.interactive=false
@@ -164,15 +172,13 @@ end
 -- Return to the last safe pad only when the gate would close on the traveller.
 ---@param g ArkSession
 function J:restored(g)
+    g.pressure.pending,self.gust=0,0.
     if self.step==6 then
         local at=g.damage.door:WorldToLocal(g.player:point())
         if at.z<1.48 then
             self:stage(g,5,true)
             if at.z> -2.4 or g.player.submerged then self:recover(g) end
         end
-    elseif self.step==13 or self.step==14 then
-        self.coreReady,self.warp=false,0.
-        self:stage(g,12,true)
     end
 end
 
@@ -187,10 +193,11 @@ function J:recover(g)
     g.hp=100.
     self.breakTime=0.
     self.edge=false
-    g.hurt,g.bruise,self.warp,self.survive,self.bay=0.,1.35,0.,0.,0.
-    g.relay:clear()
+    g.hurt,g.bruise,self.survive,self.bay=0.,1.35,0.,0.
+    g.pressure.pending,g.pressure.last,self.gust=0,nil,0.
     g.focus:clear()
     g.puffers:reset()
+    g.dial:release()
     p:reset()
     for i,w in ipairs(g.watchers) do
         if i~=1 or not w.owned then
@@ -211,38 +218,6 @@ function J:recover(g)
 end
 
 ---@param g ArkSession
----@param watch WildSentry
-function J:blow(g,watch)
-    local p=g.player
-    if self.up or watch.animal.defeated then return end
-    local who=watch.id
-    local target=watch.aimAt
-    local center=watch.animal.node.worldPosition
-    local q=p:point()
-    local radius=who==3 and 4.56 or who==2 and 5.94 or 3.17
-    local attack=who==3 and target or center
-    local d=q-attack
-    local avoid=p.slide>.083 or (p.jumping and p.inertia.y>0)
-    if who==3 then
-        g:effect("impact",V(attack.x,2.224,attack.z),V.UP,radius)
-        g.damage:scorch(V(attack.x,2.082,attack.z),V.UP,2.7)
-    end
-    if d.length>=radius or g.bruise>0 or avoid or (who==1 and g.veiled) then return end
-    if who==2 and not p.submerged then return end
-    local harm=assert(damage[who],"Unregistered sentry")
-    g.hp=max(0.,g.hp-harm)
-    g.hurt,g.bruise,self.survive=.65,1.291,0.
-    local dir=q-center
-    if dir.length>.1 then p.knock=dir:Normalized()*(who==3 and 15.32 or 9.64) end
-    if not p.riding then p.stagger=.52 end
-    g.orbit.jiggle=.817
-    g:effect("damage",q+V.UP,V.UP,harm)
-    if who==2 then self:notify("被探照灯发现  ·  从下方绕过",2.431)
-    elseif who==3 then self:notify("离开红圈或滑铲闪避",2.31) end
-    g.report("VH/HARM from="..who.." health="..g.hp.." t="..self.elapsed)
-end
-
----@param g ArkSession
 function J:ascend(g)
     local gameTime=self.timer
     local t=self.step==16 and (gameTime+17.26) or gameTime
@@ -250,6 +225,7 @@ function J:ascend(g)
     local y=119*rise(1.39,11.47,t)
     if net.height~=y then net:elevate(y) end
     net:illuminate(t-8.56)
+    if self.reply then net:answer(gameTime-self.reply,g.dial.passage) end
     local loc=net.position+V.UP*.139
     local level=rise(.05,1.57,t)
     local q=self.foot:Lerp(loc,level)
@@ -266,87 +242,78 @@ function J:ascend(g)
     self.point=q
 end
 
-local function focusAction(g,gate)
-    local p=g.player
-    if not gate then
-        if g.watchers[3].winding>0 then return "Shift","离开红圈，躲避冲击" end
-        if g.watchers[3].mark<=0 and not p.aiming then return "F","用花信照亮甲片" end
-    end
-    local target=gate and "金色能量锁" or "金甲或青色罐体"
-    if not p.aiming then return "右键","按住，瞄准"..target end
-    local code=g.relay.aimed and g.relay.aimed.code
-    if not (gate and code=="lock" or not gate and (code=="plate" or code=="tank")) then
-        return "鼠标","将准星对准"..target
-    end
-    if p.charge<.95 then return "右键","保持按住，等待蓄满" end
-    return "左键","发射光箭"
-end
-
 ---@param g ArkSession
 function J:guide(g,position)
     local n=self.step
     local q=position
     local animal=g.herd[1]
-    local a=g.herd[3]
+    local pressure=g.pressure
     local key,text="",Book.quests[n][2]
     local p=g.player
     local target=V.ZERO
     local touch=false
     if n==1 then
         target=V(-31.2,22.63,-239)
-        if Meadow.cover(q) then
-            if p.speed>=5.4 or p.slide>0 then text="停下脚步，留在银芒丛中"
-            elseif p.jumping then text="落在银芒丛中"
-            else key,text="C","蹲下，藏进银芒丛" end
-        else key,text="W A S D",p.crouched and "保持蹲姿，靠近白色草穗" or "走进前方的白穗草丛" end
+        key,text="W A S D",pressure.wind>0 and "继续穿过白穗，测定风向" or "沿白色草浪测风"
     elseif n==2 or n==3 then
         target=animal.bone.Saddle.worldPosition+V.UP*.59
-        local answering=g.watchers[1]:answering(p)
-        touch=n==3 and g.adjacent<3.46 and answering
-        if touch then key,text="E","骑上渡穗"
-        elseif n==3 and answering then key,text="W","靠近渡穗的鞍座"
-        elseif g.adjacent>30 then key,text="W","向蓝绿色的双帆靠近"
-        elseif p.resonating>0 then text="等待渡穗回应花信"
-        else key,text="F",n==2 and "用花信呼唤渡穗" or "再次呼唤渡穗" end
+        touch=n==3 and g.adjacent<3.46
+        if touch then key,text="E","骑上掠风"
+        elseif n==3 then key,text="W","迎向掠风，靠近鞍座"
+        else key,text="W","向红色双帆靠近" end
     elseif n==4 then
         target=q.z< -132 and V(-26,13.76,-122) or V(-26,13.97,-48)
         if not p.riding then
             target=animal.node.worldPosition+V.UP*2.57
             touch=g.adjacent<3.46
-            key,text=touch and "E" or "W",touch and "重新上鞍" or "回到渡穗身边"
-        elseif p.speed<1 then key,text="W","骑着渡穗向断桥出发"
+            key,text=touch and "E" or "W",touch and "重新上鞍" or "回到掠风身边"
+        elseif p.speed<1 then key,text="W","骑着掠风向断桥出发"
         elseif p.speed>12 then text=q.z< -132 and "沿草甸驰向断桥" or "穿过断桥，靠近闸门"
-        else key,text="Shift","按住，加速前进" end
+        else key,text="W","沿桥面向前，叩潮会让路" end
     elseif n==5 then
         target=g.damage.lock:LocalToWorld(V(0,2.65,-1.24))
-        if p.riding then key,text="E","下鞍，检查闸门"
-        elseif q.z> -30.4 and not p.aiming then key,text="S","后退几步，看向闸门中央"
-        else key,text=focusAction(g,true) end
+        if self.gust>0 then text="双帆送风，等闸门打开"
+        elseif not p.riding then
+            target=animal.node.worldPosition+V.UP*2.57
+            touch=g.adjacent<3.46
+            key,text=touch and "E" or "W",touch and "上鞍，借双帆开闸" or "回到掠风身边"
+        elseif (target-q).length>23 then key,text="W","骑近风闸"
+        else key,text,touch="E","扬帆开闸",true end
     elseif n==6 then
         target=V(-25.9,10.91,-5.7)
-        if p.riding then key,text="E","下鞍，准备跃海"
+        if p.riding then key,text="W","穿过闸门，桥头自动下鞍"
         elseif q.z< -14 then key,text="W","穿过闸门，跑向断桥尽头"
         elseif p.jumping then text="向着海面落下"
-        else key,text="空格","向前跳入海中" end
+        else key,text="W","向前入海，也可以跳下去" end
     elseif n==7 then
         local d=g.dial
-        target=d:nearest(q+V.UP*.94)
-        touch=p.submerged and (q+V.UP*.94-target).length<3.74
-        if touch then key,text="E","接入观测站"
-        elseif p.depth<5.5 then key,text="Shift","按住，下潜到水下 8 米"
-        elseif p.depth>11 then key,text="空格","向金色灯芯上浮"
-        elseif g.watchers[2].animal.alert==2 then key,text="Shift","潜到探照光下方"
-        else key,text="W",(d.received[1] or d.received[2]) and "游向另一座观测站" or "游向金色灯芯" end
+        local at=q+V.UP*.94
+        target=d:nearest(at)
+        local gap=(target-at).length
+        if p.dryBoost then text="先松开冲刺键，在浪里停稳"
+        elseif at.y> -3. then key,text="Shift","下潜到银鱼群旁，松开悬停"
+        elseif d.selected==1 and (d.lift>0 or d:byBell(at)) then
+            if d.first==0 then self.line=0. end
+            text=d.lift>0 and "气泡正托起记录器" or "松开移动键，陪蜜栗豚停一拍"
+        elseif gap<13 and at.y<target.y-2.8 then key,text="空格","向鱼群上浮"
+        elseif gap<13 and at.y>target.y+2.8 then key,text="Shift","向鱼群下潜"
+        elseif d.selected==2 and gap<10 then
+            if d.first==0 then self.line=0. end
+            key,text="W",d.lit==0 and "穿过银鱼群，让鳐灯照进铜壳" or "沿鱼群横游，点亮剩下的铜肋"
+        elseif d.first~=0 and gap>13 and q.z<36 then
+            key,text="W",d.fast and "顺鳐翼借流，潜深可听珊瑚" or "从珊瑚上游过，向上可借流"
+        elseif d.selected==1 then key,text="W","游向西站的蜜栗豚"
+        else key,text="W","游向东站的银鱼群" end
     elseif n==8 then
         target=(q.z<37.8 and abs(q.x+26)>3.46) and V(-26,-8.63,38.64) or V(-26,-8.63,51)
         key,text="W","游进蓝色展厅"
     elseif n==9 then
         target=self.seed.worldPosition
         touch=(q+V.UP*.94-target).length<3.67
-        if touch then key,text="E","取走覆盖密钥"
+        if touch then key,text="E","取回灯芯"
         elseif abs(q.y+.94-target.y)>3.5 and abs(q.z-target.z)<7 then
-            key,text=q.y<target.y and "空格" or "Shift",q.y<target.y and "向密钥上浮" or "向密钥下潜"
-        else key,text="W","靠近悬浮的金色棱晶" end
+            key,text=q.y<target.y and "空格" or "Shift",q.y<target.y and "向灯芯上浮" or "向灯芯下潜"
+        else key,text="W","游向航图前闪光的铜环" end
     elseif n==10 then
         local aisle=q.x< -25.9 and -32.87 or -18.47
         if q.z<64. and abs(q.x+26)<6.29 then target=V(aisle,-9.15,62.99)
@@ -357,19 +324,40 @@ function J:guide(g,position)
         else target=V(-26,-9.76,107) end
         key,text="W",q.z<72.23 and "绕过巨屏，游入侧廊" or "朝海蚀洞的蓝灯游去"
     elseif n==11 then
-        target=q.z<144 and V(-26,-8.77,144) or V(-26,2.84,173)
-        if q.z<144 then key,text="W","从蓝色光圈中央游过"
-        elseif p.submerged then key,text="W + 空格","向前游，同时上浮"
+        local pumps=g.network.impellers
+        local split=pumps[2].worldPosition
+        local exit=pumps[3].worldPosition
+        target=q.z<split.z-1 and split or q.z<exit.z-1 and exit or V(-26,2.84,173)
+        if q.z<exit.z+3.5 then
+            if q.y>split.y+1.85 then key,text="Shift","下潜到蓝灯之间"
+            elseif q.y<split.y-3.5 then key,text="空格","向蓝灯上浮"
+            else key,text="W",q.z<split.z and "从泵心游过，上层快，下层缓" or "跟着蓝灯，游出最后一座泵" end
+        elseif p.submerged and p.depth>1.6 then
+            if g.dial:byOutlet(p.root.position,exit) then
+                text=g.dial.supported and "鱼群正托你上浮" or "停一拍等鱼群，也可按空格上浮"
+            else key,text="空格","向金色灯带上浮" end
         else key,text="W","沿金色灯带上岸" end
     elseif n==12 then
-        target=a.bone.Hull.worldPosition+V(0,3.48,0)
-        key,text=focusAction(g,false)
+        local i=pressure:nextValve()
+        local center=pressure.valves[i].center
+        if pressure.pending~=0 then
+            target=center
+            if pressure:outside(q) then text="已到安全处，等待排汽"
+            else key,text="S","慢慢退到刻度圈外" end
+        else
+            target=center+V.UP*1.39
+            if (center-q).length>3.1 then key,text="W","靠近"..pressure.names[i]
+            else key,text,touch="E","开启"..pressure.names[i],true end
+        end
     elseif n==13 then
         target=self.core touch=(q+V.UP-target).length<3.26
-        key,text=touch and "E" or "W",touch and "覆盖核心指令" or "靠近主轴下的控制台"
+        key,text=touch and "E" or "W",touch and "将灯芯嵌入主轴" or "走到主轴下的灯座"
+    elseif n==14 and p.hold>0 then
+        target=self.core
+        text=self.timer<latch and "灯芯正在归位" or "主轴已接通"
     elseif n==14 then
-        target=self.lift touch=(q-target).length<2.29 and not p.jumping
-        key,text=touch and "E" or "W",touch and "启动升降台" or "走到圆台中央"
+        target=self.lift
+        key,text="W","走到圆台中央升灯"
     end
     local f=g.flowers
     self.detour=f.track and f.index~=0 and not self.edge
@@ -378,19 +366,28 @@ function J:guide(g,position)
         target=p.checkpoint
         touch=false
     elseif self.detour then
-        if f.ready then key,text="E","采集花粉"
-        elseif f.index==3 and p.depth<6 then key,text="Shift","向桥桩下的青光下潜"
+        if f.aquatic then
+            local dy=f.flower[f.index].worldPosition.y-q.y-.94
+            if f.dist<15 and abs(dy)>2.6 then
+                key,text=dy>0 and "空格" or "Shift",dy>0 and "向花心上浮" or "向花心下潜"
+            elseif f.dist<8 then key,text="W","靠近花心，自动写生"
+            else key,text="W",f.index==4 and "绕过巨屏，向东游" or "寻找桥桩下的青光" end
+        elseif f.ready then key,text="E","采集花粉"
         elseif f.pollinated[f.index] then key,text="W","靠近盛开的花朵"
         elseif f.dist<19.72 and p.resonating>0 then text="等待花朵绽放"
-        elseif f.dist<19.72 then key,text="F","用花信唤醒花朵"
-        else key,text="W",f.index==4 and "绕过巨屏，向东游" or "跟随青色花标" end
+        elseif f.dist<19.72 then key,text="F","用潮音唤醒花朵"
+        else key,text="W","跟随青色花标" end
     end
     if (key=="W" or key=="W A S D" or key=="W + 空格") and not p.aiming then
         local destination=self.detour and f.flower[f.index].worldPosition or target
         local delta=destination-q
         local bearing=math.deg(math.atan(delta.x,delta.z))
         local angle=(bearing-g.orbit.yaw+180)%360-180
-        if abs(angle)>59 and delta.x^2+delta.z^2>16 then
+        if n==7 and not self.detour and g.dial.selected==2 and (destination-q).length<5.5 then
+            -- In the shoal the next glint may be beside or behind the camera.
+            if abs(angle)>135 then key="S"
+            elseif abs(angle)>45 then key=angle>0 and "D" or "A" end
+        elseif abs(angle)>59 and delta.x^2+delta.z^2>16 then
             key,text="鼠标",angle>0 and "向右转，找到路标" or "向左转，找到路标"
         end
     end
@@ -402,7 +399,8 @@ end
 
 ---@param g ArkSession
 ---@param c ArkCommand
-function J:update(g,c,dt)
+---@param answer integer|nil
+function J:update(g,c,dt,answer)
     local p=g.player
     local aging=self.elapsed+dt
     self.elapsed=aging
@@ -412,12 +410,20 @@ function J:update(g,c,dt)
     self.visible=max(0.,self.visible-dt)
     self.survive=self.survive+dt
     if self.survive>8.6 and g.hp>0 then g.hp=min(100.,g.hp+dt*3.216) end
-    if self.coreReady then self.warp=min(1.,self.warp+dt*.48) end
-    g.network:turn(self.elapsed,self.warp)
+    -- Let the machinery wind up audibly before the lens engages the gears.
+    if self.coreReady then self.warp=min(1.,self.warp+dt*spinUp) end
+    g.network:turn(self.elapsed,rise(latch*spinUp,1.,self.warp))
     if not p.active then return end
     if self.up then
+        if self.step==16 and c.use and self.timer>1.6 and not self.reply then
+            self.reply=self.timer
+            self.subtitle,self.line="三闪。爸，顺着灯光回家吧。",4.4
+            if g.sound then
+                for i=0,2 do g.sound:emit("spring",nil,.44,.93+.13*i,.68*i) end
+            end
+            g.report("VH/REPLY "..g.dial.passage)
+        end
         self:ascend(g)
-        if self.step==16 and c.use and self.timer>5.6 then self:again(g) end
         return
     end
     if g.hp<=0 then
@@ -434,30 +440,43 @@ function J:update(g,c,dt)
         self.edge=true
         if self.breakTime>5.61 then self:recover(g) return end
     else self.breakTime=0. end
-    local answer=g.dial.answer
-    g.dial.answer=0
-    if n<4 and g.boarded then self:stage(g,4)
-    elseif n==1 and g.veiled then self:stage(g,2)
-    elseif n==2 and g.tagged then self:stage(g,3)
-    elseif n==4 and q.z> -62 then self:stage(g,5)
-    elseif n==5 and g.damage.opened then self:stage(g,6)
+    if n==1 then
+        g.pressure:sample(g,q)
+        if g.pressure.wind>=1 then self:stage(g,2) end
+    elseif n==2 and g.adjacent<=24 then
+        self:stage(g,3)
+    elseif n==3 and g.boarded then self:stage(g,4)
+    elseif n==4 and p.riding and q.z> -62 then self:stage(g,5)
+    elseif n==5 then
+        if self.gust>0 then
+            self.gust=self.gust+dt*(.86+.041*p.speed)
+            if self.gust>=1 then
+                g.damage:open()
+                g:effect("unfurl",g.damage.lastHit,V.UP,1)
+                self:stage(g,6)
+            end
+        elseif c.use and p.riding and (g.damage.lock:LocalToWorld(V(0,2.65,-1.24))-q).length<=23 then
+            self.gust=.001
+            if g.sound then g.sound:emit("ratchet",q,.67,.87) end
+        end
     elseif n==6 then
+        if p.riding and not p.jumping and q.z> -20 then p:release() end
         if p.submerged then self:stage(g,7)
         elseif g.weather.approachingBay and g.damage.door:WorldToLocal(q).z>1.48 then
             g.weather:revealBay()
         end
-    elseif n==7 then
+    elseif n==7 and answer then
         local d=g.dial
         if d.received[1] and d.received[2] then
             self:stage(g,8)
-            self:notify("观测站重新联网  ·  密钥已激活")
-        elseif answer>0 then
-            self:notify("记录已接入  ·  还剩一座观测站")
-            self.subtitle=answer==1 and "第七层……母亲的信里也写过那个地方。" or "那盏灯又亮了。另一份记录还在海带林里。"
-            self.line=5.84
-        elseif c.use and p.submerged and (q+V.UP*.94-d:nearest(q+V.UP*.94)).length<3.74 then
-            d:enter(g,d.selected)
+            self:notify(d.passage~="" and "两封信收齐  ·  "..d.passage or "两封信收齐  ·  去灯室吧")
+        else
+            p.checkpoint=answer==1 and V(-40,-9.45,14) or V(-15,-6.52,30)
+            self:notify(answer==1 and "西站来信  ·  西舷先到水" or "东站来信  ·  东舷先到水")
         end
+        self.mail=answer
+        self.subtitle=answer==1 and "你父亲的船每次进港，都会隔着雾鸣三声短笛。" or "涅里斯，我把灯芯封在旧航图前。"
+        self.line=5.84
     elseif n==8 and q.z>43 then self:stage(g,9)
     elseif n==9 and c.use and (q+V.UP*.94-self.seed.worldPosition).length<3.67 then
         self.key=true
@@ -466,17 +485,26 @@ function J:update(g,c,dt)
         self:stage(g,10)
     elseif n==10 and q.z>104 then self:stage(g,11)
     elseif n==11 and not p.submerged and q.z>169 then self:stage(g,12)
-    elseif n==12 and g.herd[3].defeated then self:stage(g,13)
-    elseif n==13 and g.dial.received[3] and self.key then
+    elseif n==12 then
+        if g.pressure.count==3 then self:stage(g,13)
+        elseif c.use then g.pressure:primeStroke(g) end
+    elseif n==13 and c.use and self.key and (q+V.UP-self.core).length<3.26 then
+        g.dial.received[3]=true
         self.coreReady=true
         p.hold=1.532
-        g:effect("splice",self.core,V.UP,1)
         self:stage(g,14)
-    elseif n==13 and c.use and self.key and (q+V.UP-self.core).length<3.26 then
-        g.dial:enter(g,3)
-    elseif n==14 and c.use and (q-self.lift).length<2.29 and not p.jumping then
+    elseif n==14 and p.hold<=0 and (q-self.lift).length<2.29 and not p.jumping then
         self:stage(g,15)
         self:ascend(g)
+    end
+    if self.step==14 and self.timer-dt<latch then
+        local u=rise(.12,latch,self.timer)
+        local seat=self.core+V.UP*1.04
+        local grip=g.hero.bones.HandR.worldPosition+V.UP*.21
+        local at=grip:Lerp(seat,u)+V.UP*(.64*sin(math.pi*u))
+        self.lantern:SetWorldTransform(at,Q(-82*(1.-u),V.UP),.24+.44*u)
+        self.lantern.enabled=true
+        if self.timer>=latch then g:effect("splice",seat-V.UP*.62,V.UP,1) end
     end
     self:guide(g,q)
 end

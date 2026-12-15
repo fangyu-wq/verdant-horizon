@@ -129,7 +129,7 @@ function Start()
         game_=require("Game.Session").new(scene_,hero_,weather_,animals_,opt,report,network_)
         SubscribeToEvent("PostUpdate","AfterMove")
     end
-    if not game_ then shoals_=require("Game.Puffers").new(scene_,camera_) end
+    if not game_ then shoals_=require("Game.Puffers").new(scene_) end
     if opt.meter and not director_ then meter_=require("_proc.FrameMeter").open(opt,report) end
     report("VH/READY view=S"..index.." "..graphics.width.."x"..graphics.height.." "..graphics.apiName..
         " temporal="..tostring(renderer.temporalShadows).." cache="..tostring(renderer:GetTemporalShadowStaticCache())..

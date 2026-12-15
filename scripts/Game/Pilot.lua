@@ -35,13 +35,14 @@ local function decay(a,dt) return max(0.,a-dt) end
 ---@field surface number
 ---@field age number
 ---@field depth number
----@field attack number
 ---@field stagger number
----@field charge number
 ---@field resonating number
 ---@field hold number
 ---@field diveDelay number
 ---@field waterTime number
+---@field dryBoost boolean
+---@field tow number
+---@field updraft boolean
 ---@field swimPitch number
 ---@field wade number
 ---@field shoreOffset Vector3
@@ -72,8 +73,8 @@ function P.new(scene,hero,orbit)
         platesPending=false,active=false,riding=false,submerged=false,locked=false,crouched=false,
         aiming=false,jumping=false,slid=false,didJump=false,falling=false,slideTap=0.,
         yaw=hero.actor.rotation.yawAngle,age=0.,speed=0.,slide=0.,heading=0.,stop=0.,air=0.,landing=0.,lock=0.,
-        surface=0.,wet=0.,fall=0.,depth=0.,attack=0.,charge=0.,stagger=0.,resonating=0.,hold=0.,
-        diveDelay=0.,waterTime=0.,swimPitch=0.,wade=0.,shoreOffset=V.ZERO,knock=V.ZERO,inertia=V.ZERO,stance="Ground",event="",mode="normal"
+        surface=0.,wet=0.,fall=0.,depth=0.,stagger=0.,resonating=0.,hold=0.,
+        diveDelay=0.,waterTime=0.,dryBoost=false,tow=1.,updraft=false,swimPitch=0.,wade=0.,shoreOffset=V.ZERO,knock=V.ZERO,inertia=V.ZERO,stance="Ground",event="",mode="normal"
     },P)
     return self
 end
@@ -147,7 +148,7 @@ function P:water(at)
     body.linearVelocity=V(self.inertia.x*.54,max(-8,self.inertia.y*.38),self.inertia.z*.54)
     self.submerged,self.crouched,self.aiming,self.jumping=true,false,false,false
     self.active=true
-    self.speed,self.slide,self.charge,self.waterTime=0.,0.,0.,0.
+    self.speed,self.slide,self.waterTime=0.,0.,0.
     self.swimPitch,self.wade=0.,0.
     self.diveDelay=.59
     self.event="splash"
@@ -200,9 +201,10 @@ function P:reset(p)
     if self.riding then self.mount.rider=false self.mount.speed=0 end
     self.locked=false
     self.yaw,self.orbit.yaw,self.orbit.pitch=0.,0.,7.
-    self.stagger,self.resonating,self.hold,self.attack=0.,0.,0.,0.
+    self.stagger,self.resonating,self.hold=0.,0.,0.
     self.diveDelay,self.waterTime=0.,0.
-    self.stop,self.charge,self.orbit.jiggle=0.,0.,0.
+    self.dryBoost,self.tow,self.updraft=false,1.,false
+    self.stop,self.orbit.jiggle=0.,0.
     local loc=p or self.checkpoint
     self:ground(loc)
     if loc.y< -1 then self:water(loc) end
@@ -220,6 +222,7 @@ end
 ---@param c ArkCommand
 function P:swim(dt,c)
     local p=self.hull.position
+    self.aiming=c.aim
     local sea,wave=self:wave(p)
     self.surface=damp(self.surface,sea,8,dt)
     self.depth=self.surface-p.y
@@ -228,7 +231,7 @@ function P:swim(dt,c)
     local planar=forward*V(c.x,0,c.z)
     if planar.length>1 then planar=planar:Normalized() end
     local speed=self.depth>1.46 and 4.488 or 3.622
-    local wish=planar*speed
+    local wish=planar*(speed*self.tow)
     if planar.lengthSquared>.01 then
         local desired=math.deg(math.atan(planar.x,planar.z))
         self.yaw=self.yaw+damp(0,delta(self.yaw,desired),6.,dt)
@@ -236,6 +239,7 @@ function P:swim(dt,c)
     local up=0.
     if c.boost then up=-3.53
     elseif c.up then up=3.889
+    elseif self.updraft then up=3.14
     elseif self.depth>1.71 then
         local pitch=self.orbit.pitch
         if abs(pitch)>12 then up=-sin(math.rad(pitch))*c.z*2.991 end
@@ -265,7 +269,7 @@ function P:swim(dt,c)
     if c.boost then breath=0. end
     local trim=clamp(slope*.91,-42.,54.)*dive-31.6*breath
     self.swimPitch=damp(self.swimPitch,trim*stroke,9.76,dt)
-    self.mode=(self.depth<1.28 and not c.boost) and "surf" or "dive"
+    self.mode=self.aiming and "aquatic" or (self.depth<1.28 and not c.boost) and "surf" or "dive"
     self.stance="Dive"
     if self.waterTime>.54 and p.y> -1.41 and not c.boost then
         local probe=V(p.x,p.y+.83,p.z)+planar*.44
@@ -356,7 +360,6 @@ function P:stride(dt,c)
     local planted=self.landing>0 and not moving and (self.stance=="Land" or self.stance=="Leap" and self.speed<.57)
     local stride=ground and not (ride or aim or interact or self.crouched or c.jump or planted)
         and self.slide<=0 and self.stagger<=0 and self.wade<=0
-        and self.attack<=0
     local previous,bearing=self.speed,self.yaw
     local facing=aim and spin or heading
     if moving or aim then
@@ -391,17 +394,18 @@ function P:stride(dt,c)
     controls:Set(CTRL_JUMP,self.stop>0 and not self.locked)
     self.mode=ride and ((self.speed>12 and "gallop") or "ride") or (aim and "aiming")
         or self.slide>0 and "slide" or self.crouched and "crouch"
-        or self.speed>5.6 and "sprint" or self.speed>2.35 and "jog" or "normal"
+        or self.speed>5.6 and "sprint" or self.speed>2.35 and "jog"
+        or self.resonating>0 and p.z< -167 and not self.orbit.herb and "offering" or "normal"
     self.stance=ride and "Saddle" or self.stagger>0 and "Hit" or self.slide>0 and "Slide"
-        or self.attack>0 and "Release" or aim and "Draw" or self.jumping and "Leap"
+        or self.jumping and "Leap"
         or planted and "Land" or self.hold>0 and "Splice"
-        or self.resonating>0 and "Resonate" or self.crouched and "Crouch" or "Ground"
-    if aim then self.charge=min(1.,self.charge+dt*2.123) else self.charge=0. end
+        or self.crouched and "Crouch" or "Ground"
     if p.y<2.1 and p.z<167 and self.diveDelay<=0 then
         local wave=self:wave(p)
         self.surface=wave
         if p.y+.99<self.surface then
             self:water(p)
+            self.dryBoost=c.boost
             self.stance,self.mode="Dive","surf"
         end
     end
@@ -422,7 +426,6 @@ function P:update(dt,c)
     self.slide=decay(self.slide,dt)
     self.landing=decay(self.landing,dt)
     self.stagger=decay(self.stagger,dt)
-    self.attack=decay(self.attack,dt)
     self.hold=decay(self.hold,dt)
     self.resonating=decay(self.resonating,dt)
     self.diveDelay=decay(self.diveDelay,dt)
@@ -436,7 +439,7 @@ function P:update(dt,c)
     hero.touching=not (self.riding or self.submerged or self.jumping or self.didJump) and self.wade<=0.
     hero.pitch=self.orbit.pitch
     hero.yaw=delta(self.yaw,self.orbit.yaw)
-    hero.charging=self.charge
+    hero.offer=self.resonating
     hero.impact=sin(math.pi*self.landing/landingTime)
 end
 

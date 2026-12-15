@@ -213,6 +213,12 @@ function M.brush(dt,hero,herd)
             local feet=a.node.worldPosition+Vector3.UP*.28
             trample(a.slot,feet,moving and (a.kind=="Strider" and 1.176 or 1.24) or 0.)
             if moving then bank:touch(a.kind,feet,1.59,1.24,1.62) end
+            if a.kind=="Strider" then
+                local bite=moving and a.activity=="graze" and a.weight or 0.
+                local muzzle=bite>0. and a:cuePoint("graze") or feet
+                trample(5,muzzle,bite*1.06)
+                if bite>.5 then bank:touch("graze",muzzle,1.28,1.14,.95) end
+            end
         elseif moving and a.kind=="Caiman" then
             reef:touch("ray",a.bone.Hull.worldPosition,2.22,1.16,2.82)
             reef:touch("port",a.bone.Paddle1:LocalToWorld(Vector3(-1.6,.2,.1)),1.63,.91,2.37)

@@ -1,5 +1,6 @@
 -- Shared lens for play, over-shoulder focus and free survey. The library handles wall collision.
 require "urhox-libs.Camera.ThirdPersonCamera"
+local Meadow=require "Game.Meadow"
 local V,Q=Vector3,Quaternion
 local max,min,abs=math.max,math.min,math.abs
 local obstacles=CollisionLayerStatic|CollisionLayerPlatform
@@ -33,6 +34,8 @@ function M.new(scene,camera,actor)
         observe={offset=V(.826,1.454,.119),distance=2.83,fov=47.8},
         aquatic={offset=V(.972,1.36,.144),distance=3.267,fov=52.6},
         aiming={offset=V(.691,1.49,.083),distance=2.217,fov=36},
+        overlook={offset=V(.87,2.61,.12),distance=3.38,fov=35},
+        offering={offset=V(.96,2.37,.12),distance=4.11,fov=49},
         jog={offset=V(.54,1.365,0),distance=3.48,fov=57},
         sprint={offset=V(.62,1.245,0),distance=3.21,fov=64},
         slide={offset=V(.79,.694,0),distance=2.64,fov=65},
@@ -113,7 +116,9 @@ function M:follow(dt,p,mode,velocity,impact)
     local study=self.herb and (mode=="normal" or mode=="dive")
     local k=study and 4.24 or 7.85
     self.shoulder=self.shoulder+((study and 1. or 0.)-self.shoulder)*(1.-math.exp(-k*dt))
-    self.boom:SetMode(study and (mode=="dive" and "aquatic" or "observe") or mode)
+    local lens=study and (mode=="dive" and "aquatic" or "observe") or mode
+    if mode=="aiming" and Meadow.cover(p) then lens="overlook" end
+    self.boom:SetMode(lens)
     self.timer=self.timer+dt
     self.jiggle=max(0.,self.jiggle-1.92*dt)
     local amp=self.jiggle*self.jiggle
@@ -128,9 +133,5 @@ function M:follow(dt,p,mode,velocity,impact)
     self.focus.position=view.position+view.direction*d
     self.lens.focalRange=mode=="lift" and 244 or (mode=="aiming" and 17 or 44)
     self.lens:FocusOnNode(self.focus)
-end
-
-function M:ray()
-    return self.camera:GetScreenRay(.5,.5)
 end
 return M

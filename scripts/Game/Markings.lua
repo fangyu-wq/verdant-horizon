@@ -1,38 +1,44 @@
--- Kiln identification, codex stamps and soot use one runtime atlas.
+-- Builder's plates and analogue pressure dials, printed at the shipyard.
 local DA=require "urhox-libs/Rendering/DecalAtlas"
+local P=require "Game.Interface.Pen"
 ---@type table<string,any>
 local data=require "Game.Species"
 local V,Q=Vector3,Quaternion
 local M={}
 local atlas=DA.new({size=2048})
 M.atlas=atlas
-local function rect(c,x,y,w,h,ink)
-    nvgBeginPath(c)
-    nvgRect(c,x,y,w,h)
-    nvgFillColor(c,ink)
-    nvgFill(c)
-end
-local function stamp(c,spec,num)
-    local black=nvgRGBA(16,28,32,255)
-    local hot=nvgRGBA(224,79,14,255)
-    local salt=nvgRGBA(231,227,201,255)
-    rect(c,10,14,104,228,black)
-    rect(c,19,23,86,56,hot)
-    for i=0,2 do
-        nvgBeginPath(c)
-        local y=38*i+99
-        nvgMoveTo(c,26,y+31)
-        nvgLineTo(c,62,y+1)
-        nvgLineTo(c,98,y+31)
-        nvgLineTo(c,62,y+18)
-        nvgClosePath(c)
-        nvgFillColor(c,salt)
-        nvgFill(c)
+local function stamp(c,key)
+    local ground=key=="Strider" and P.slate or key=="Caiman" and P.ocean or P.oxide
+    P.band(c,6,9,500,238,ground,255,68)
+    P.box(c,19,22,474,212,P.amber,239,6,56)
+    for _,x in ipairs({69,443}) do
+        P.kite(c,x,128,21,34,P.amber)
+        P.dot(c,x,128,8,ground)
+        P.dot(c,x,67,6,P.amber)
+        P.dot(c,x,189,6,P.amber)
     end
-    DA.Text(c,num and ("K 0"..num) or spec.serial,310,95,{size=167,spacing=6,maxWidth=351,color=black})
-    rect(c,139,181,349,6,black)
-    DA.Text(c,num and ({"PORT","STARBOARD","CROWN"})[num] or spec.code.."   /   VII",299,213,{size=43,spacing=6,maxWidth=315,color=black})
-    for i=0,5 do rect(c,482-i*10,182,5,14+i*4,hot) end
+    if key=="Strider" then P.crest(c,256,128,181,P.sand)
+    elseif key=="Caiman" then P.capsule(c,256,128,141,P.aqua)
+    else
+        for _,x in ipairs({197,315}) do P.kite(c,x,128,50,76,P.amber,255,18) end
+    end
+end
+
+local function manometer(c,i)
+    local pigment=({{160,86,21},{15,85,101},P.oxide})[i]
+    P.dot(c,256,128,124,pigment)
+    P.arc(c,256,128,108,0,math.pi*2,P.amber,255,6)
+    for j=-10,10 do
+        local angle=j*.218-1.57
+        local r=j%5==0 and 63 or 82
+        P.line(c,256+r*math.cos(angle),128+r*math.sin(angle),256+98*math.cos(angle),128+98*math.sin(angle),P.sand,255,6)
+    end
+    P.line(c,256,128,192,94,P.foam,255,12)
+    P.dot(c,256,128,18,P.amber)
+    for _,x in ipairs({65,447}) do
+        P.kite(c,x,128,48,18,pigment)
+        for k=1,i do P.dot(c,x+24*(k-(i+1)/2),182,9,pigment) end
+    end
 end
 
 local function scorch(c,w,h)
@@ -73,15 +79,16 @@ end
 ---@type table<string,Model>
 local meshes={}
 function M.prepare()
-    for _,key in ipairs(data.names) do
-        atlas:Add(key,512,256,function(c) stamp(c,data[key]) end,{distress=.047,seed=11})
+    local keys={"Strider","Caiman","Pursuer","K1","K2","K3","Impact"}
+    for _,key in ipairs({"Strider","Caiman","Pursuer"}) do
+        atlas:Add(key,512,256,function(c) stamp(c,key) end,{distress=.047,seed=11})
     end
     for i=1,3 do
-        atlas:Add("K"..i,512,256,function(c) stamp(c,data.Keeper,i) end,{distress=.041+i*.022,seed=6+i})
+        atlas:Add("K"..i,512,256,function(c) manometer(c,i) end,{distress=.041+i*.022,seed=6+i})
     end
     atlas:Add("Impact",768,768,scorch,{distress=.163,roughness=.94})
     atlas:Bake()
-    for _,key in ipairs({"Strider","Caiman","Keeper","Pursuer","K1","K2","K3","Impact"}) do
+    for _,key in ipairs(keys) do
         meshes[key]=atlas:MapUV(atlas:Plane(key,1),key):ToModel()
     end
     M.ink=atlas:CreateSharedMaterial()
