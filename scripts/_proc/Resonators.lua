@@ -3,6 +3,61 @@ local K=require "_proc.Kit"
 local V,Q=Vector3,Quaternion
 local pipe,ring,box=K.pipe,K.ring,K.box
 local cinnabar=Color(1,.074,.026)
+local sin,cos,pi=math.sin,math.cos,math.pi
+
+-- A cupped acoustic reflector. The stays follow its rolled edges, clear
+-- of the removable recorder even at the top of its suspension travel.
+local function hydrophone(b)
+    local joint=V(1.295,-.835,0)
+    local tip=V(1.207,1.312,.273)
+    K.cable(b,"Gold",{V(.919,-1.442,0),joint,V(1.632,.234,.11),tip},.026,24)
+    K.pipe(b,"Ivory",V(.948,-1.611,0),joint,.242,12,.148)
+    pipe(b,"Gunmetal",joint-V.FORWARD*.403,joint+V.FORWARD*.403,.246,18)
+    local function point(t,x,z)
+        local h=sin(pi*t)
+        return V(1.295+.403*h-.088*t-.16*z-.232*x*x,
+            -.835+2.147*t+.246*x,.273*t+.511*x*(.74+.52*t))
+    end
+    local shell=SphereGeometry(1,24,32)
+    shell:Deform(function(x,y,z)
+        local p=point(.5+.5*y,x,z)
+        return p.x,p.y,p.z
+    end)
+    shell:ComputeVertexNormals()
+    K.add(b,"Saltplate",shell,V.ZERO)
+    for j=-1,1 do
+        local rim={}
+        for k=0,18 do
+            local a=k*pi/18
+            rim[#rim+1]=point(.5-.5*cos(a),j*sin(a),j==0 and -sin(a) or 0)
+        end
+        K.cable(b,"TideBronze",rim,j==0 and .067 or .029,32,8)
+    end
+    for s=-1,1,2 do
+        local pin=joint+V(0,0,s*.392)
+        pipe(b,"Saltplate",pin,pin+V(0,0,.103*s),.212,16,.149)
+        pipe(b,"Seedlight",pin+V(0,0,.101*s),pin+V(0,0,.119*s),.098,8)
+        K.cable(b,"Gunmetal",{joint+V(0,0,.236*s),V(1.64,-1.42,.414*s),
+            V(1.25,-2.1,.459*s),V(.292,-2.615,.1*s)},.054,16,8)
+        K.cable(b,"Gold",{point(.1,.282*s,.57),point(.46,.589*s,.891),point(.87,.371*s,.69)},.021,18)
+    end
+    for k=1,5 do
+        local t=k*.099+.126
+        local span=math.sqrt(4*t*(1-t))
+        local rib={}
+        for j=-5,5 do
+            local a=j*pi/10
+            rib[#rib+1]=point(t,span*sin(a),-span*cos(a))
+        end
+        K.cable(b,"TideBronze",rib,.026,20)
+    end
+    local pickup=point(.769,0,-.79)
+    pipe(b,"Gunmetal",pickup,pickup+V.RIGHT*.093,.141,16,.121)
+    ring(b,"Seedlight",pickup+V.RIGHT*.092,.084,.013,20,V.RIGHT)
+    pipe(b,"TideBronze",tip,tip+V(-.112,.265,.033),.076,10,.038)
+    K.oval(b,"Seedlight",tip+V(-.112,.265,.033),.039,.063,.039)
+end
+
 local function caisson()
     local b=K.new()
     K.lathe(b,"Slate",{{.02,-12},{1.61,-12},{1.62,-7.74},{1.48,-7.42},{1.23,-7.38},{1.11,-7.2},
@@ -20,17 +75,7 @@ local function caisson()
         pipe(b,"Copper",V(.63,-6.41,0),V(.59,-3.58,0),.094,8)
         pipe(b,"Steel",V(1.86,-9.11,0),V(.69,-5.98,0),.212,8,.092)
         box(b,"Steel",V(.86,-1.64,0),.47,.62,.42,.06,Q(0,0,-21))
-        if i%2==0 then
-            local curl={V(1,-1.49,0),V(1.56,-.44,-.14),V(1.42,.71,-.39),V(.684,1.66,-.57)}
-            K.cable(b,"Emerald",curl,.107,12,7)
-            K.cable(b,"Gold",{V(1.04,-1.51,0),V(1.68,-.44,-.14),V(1.54,.71,-.39),V(.75,1.68,-.57)},.025,16,6)
-            pipe(b,"Ivory",curl[3],curl[4],.19,9,.048)
-            box(b,"Gunmetal",curl[2],.31,.496,.266,.055)
-            K.oval(b,"Saltplate",curl[2],.229,.337,.236,Q(-16,0,-7),cinnabar)
-            local pivot=curl[2]+V(.213,0,0)
-            ring(b,"TideBronze",pivot,.137,.031,16,V.RIGHT)
-            pipe(b,"Seedlight",pivot,pivot+V(.028,0,0),.104,14)
-        end
+        if i%2==0 then hydrophone(b) end
         box(b,"Saltplate",V(.919,-1.699,0),.384,.619,.72,.106,Q(0,0,-21),cinnabar)
         for j=-1,1 do
             box(b,"TideBronze",V(1.107,-1.734,j*.141),.113,.389,.064,.021,Q(0,0,-21))
@@ -44,26 +89,35 @@ end
 
 local function dial()
     local b=K.new()
-    for n=0,2 do
-        ring(b,"Copper",V.ZERO,1.02,.077,17,V.FORWARD,120*n+6,93)
-        ring(b,"Gold",V.ZERO,.949,.042,17,V.FORWARD,120*n+8,91)
-        local q=Q(0,0,n*120+111)
-        box(b,"Gold",q*V(.987,0,0),.187,.123,.141,.017,q)
-    end
-    ring(b,"Beam",V.ZERO,.652,.026,28,V.FORWARD)
-    K.oval(b,"Gold",V.ZERO,.153,.514,.139,Q(0,0,17))
-    K.oval(b,"Ivory",V(-.204,.163,0),.091,.37,.091,Q(0,0,43))
-    ring(b,"TideBronze",V.ZERO,.787,.102,48,V.FORWARD)
-    ring(b,"TideBronze",V.ZERO,1.087,.038,48,V.FORWARD)
-    for j=0,35 do
-        local q=Q(0,0,10*j)
-        local major=j%3==0
-        box(b,major and "Saltplate" or "TideBronze",q*V(0,.933,0),major and .186 or .083,
-            major and .359 or .239,major and .254 or .157,.024,q,major and cinnabar or nil)
-        for s=-1,1,2 do
-            K.add(b,major and "Seedlight" or "Ivory",BoxGeometry(.035,major and .218 or .077,.038),
-                q*V(0,.809,s*(major and .138 or .097)),q)
+    -- The twelve pickups correspond to the twelve positions of the tuner.
+    pipe(b,"Copper",V(0,-.74,0),V(0,.897,0),.116,16)
+    K.oval(b,"Gold",V.ZERO,.218,.676,.218,nil,nil,28)
+    for s=-1,1,2 do
+        local seat=V(0,.569*s,0)
+        ring(b,"Beam",seat,.341,.027,36)
+        pipe(b,"Ivory",seat,seat+V(0,.231*s,0),.368,24,.137)
+        ring(b,"TideBronze",seat+V(0,.047*s,0),.346,.061,36)
+        ring(b,"Saltplate",seat+V(0,.094*s,0),.3,.049,32)
+        for j=0,2 do
+            local y=s*(.25+j*.087)
+            ring(b,"TideBronze",V(0,y,0),.226-j*.017,.024,28)
         end
+        for j=0,11 do
+            local q=Q(j*30,V.UP)
+            box(b,"TideBronze",seat+q*V(0,.048*s,.408),.091,.18,.148,.022,q)
+            box(b,"Seedlight",seat+q*V(0,.048*s,.487),.058,.099,.022,.009,q)
+        end
+    end
+    for j=0,2 do
+        local wire={}
+        for k=0,22 do
+            local t=k/22
+            local r=.352+.178*sin(t*pi)
+            local a=j*2*pi/3+t*3.65
+            wire[k+1]=V(r*cos(a),1.131*t-.566,r*sin(a))
+        end
+        K.cable(b,"TideBronze",wire,.041,32,8)
+        K.oval(b,"Beam",wire[12],.068,.068,.068)
     end
     return K.compile(b,"Escapement")
 end

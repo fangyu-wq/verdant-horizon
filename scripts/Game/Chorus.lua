@@ -1,7 +1,7 @@
 -- Shared kinetic scenery. Light propagation is evaluated from the requested time,
 -- so stepping the film, replaying the finale and restarting the level give the same network.
 local V,Q=Vector3,Quaternion
-local max,min,cos,sin=math.max,math.min,math.cos,math.sin
+local max,min,sin=math.max,math.min,math.sin
 local function sat(t) return max(0.,min(1.,t)) end
 local function ramp(a,b,t)
     local u=sat((t-a)/(b-a))
@@ -15,6 +15,7 @@ local function get(n,part) return assert(n:GetChild(part,true),part) end
 ---@field shafts Node[]
 ---@field scale Vector3[]
 ---@field gears Node[]
+---@field impellers Node[]
 ---@field primary Node
 ---@field petals Node
 ---@field corona Light
@@ -46,7 +47,7 @@ function M.new(scene,weather)
     local lift=get(scene,"Lift")
     local primary=get(stage,"Spindle")
     local petals=get(stage,"Dispersal")
-    local self=setmetatable({stage=stage,light={},shafts={},scale={},gears={},lift=lift,
+    local self=setmetatable({stage=stage,light={},shafts={},scale={},gears={},impellers={},lift=lift,
         start=lift.worldPosition,pad=lift:GetComponent("RigidBody"),clock=0.,phase=0.,network=-1.,
         petals=petals,orchard=petals:GetComponent("StaticModel").material,
         corona=get(stage,"Corona"):GetComponent("Light"),primary=primary,height=0.,count=0,delta=0.,eye=V.ZERO,aim=V.ZERO,signed=false,
@@ -58,16 +59,30 @@ function M.new(scene,weather)
         self.shafts[i]=get(stage,"Ray"..i)
         self.scale[i]=self.shafts[i].scale
     end
-    for j=1,3 do self.gears[j]=get(scene,"Rotor"..j) end
+    local mill=get(scene,"TidalRings")
+    for j=1,3 do
+        self.gears[j]=get(scene,"Rotor"..j)
+        self.impellers[j]=get(mill,"Impeller"..j)
+    end
+    local sparks=assert(cache:GetResource("CascadeParticleSystem","Effects/Pour.effect"))
+    for side=-1,1,2 do
+        local cup=get(scene,"Runner"..side)
+        CascadeParticle.SpawnEmitterAtLocation(scene,sparks,cup.worldPosition-V.UP*.38,Q.IDENTITY,V.ONE)
+    end
     return self
 end
 
 function M:turn(t,activation)
     self.clock=t
-    for i,n in ipairs(self.gears) do
-        local theta=t*(i%2==0 and -12.57 or 7.34)*(i*.72+1.)
-        n.rotation=Q(16*i*cos(t*.254+i),-21*i*sin(t*.24+i),i*3+theta+activation*163)
+    for i,n in ipairs(self.impellers) do
+        n.rotation=Q(t*(18+3*i)+11*i,V.FORWARD)
     end
+    -- Index one jaw per stroke, then dwell while the cast turns inside the dies.
+    local cycle=t*.46
+    local index=90*(math.floor(cycle)+ramp(.1,.81,cycle%1))+activation*135
+    self.gears[1].rotation=Q(index,V.UP)
+    self.gears[2].rotation=Q(45-index,V.UP)
+    self.gears[3].rotation=Q(t*34+activation*280,V.UP)
     self.ember.brightness=17+sin(t*2.57)*2+activation*29
     self.ember.color=Color(1.-.871*activation,.207+.63*activation,.051+.86*activation)
 end

@@ -2380,7 +2380,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="202">
 				<attribute name="Model" value="Model;Models/Tuyeres.mdl" />
-				<attribute name="Material" value="Material;Materials/Gunmetal.xml;Materials/Obsidian.xml;Materials/Steel.xml;Materials/Copper.xml;Materials/Rubber.xml;Materials/Ember.xml;Materials/Plasma.xml;Materials/Beam.xml" />
+				<attribute name="Material" value="Material;Materials/Gunmetal.xml;Materials/TideBronze.xml;Materials/Steel.xml;Materials/TideAmber.xml;Materials/TideSteel.xml;Materials/Gold.xml;Materials/Rubber.xml;Materials/Obsidian.xml;Materials/Ember.xml;Materials/Beam.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="116" />
 				<attribute name="Shadow Distance" value="90" />
@@ -2405,7 +2405,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="203">
 				<attribute name="Model" value="Model;Models/Armature.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Copper.xml;Materials/Obsidian.xml;Materials/Gunmetal.xml;Materials/Flux.xml;Materials/Ember.xml;Materials/Gold.xml;Materials/Beam.xml" />
+				<attribute name="Material" value="Material;Materials/Obsidian.xml;Materials/Gunmetal.xml;Materials/TideBronze.xml;Materials/Flux.xml;Materials/TideSteel.xml;Materials/TideAmber.xml;Materials/Ember.xml;Materials/Chrome.xml;Materials/Steel.xml;Materials/Rubber.xml;Materials/TideEnamel.xml;Materials/Pour.xml;Materials/Beam.xml;Materials/Gold.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="116" />
 				<attribute name="Shadow Distance" value="90" />
@@ -2424,13 +2424,13 @@
 			<attribute name="Is Enabled" value="true" />
 			<attribute name="Name" value="Rotor1" />
 			<attribute name="Tags" />
-			<attribute name="Position" value="0 9.31000042 20.7000008" />
-			<attribute name="Rotation" value="0.976949 0.124409 -0.166949 0.0471327" />
+			<attribute name="Position" value="0 5.46000004 20.7000008" />
+			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables" />
 			<component type="StaticModel" id="204">
 				<attribute name="Model" value="Model;Models/Rotor1.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Flux.xml;Materials/Copper.xml;Materials/Gold.xml" />
+				<attribute name="Material" value="Material;Materials/TideSteel.xml;Materials/TideBronze.xml;Materials/Ember.xml;Materials/Flux.xml;Materials/Obsidian.xml;Materials/TideAmber.xml;Materials/Chrome.xml;Materials/Gunmetal.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="116" />
 				<attribute name="Shadow Distance" value="90" />
@@ -2440,13 +2440,13 @@
 			<attribute name="Is Enabled" value="true" />
 			<attribute name="Name" value="Rotor2" />
 			<attribute name="Tags" />
-			<attribute name="Position" value="0 9.31000042 20.7000008" />
-			<attribute name="Rotation" value="0.907639 0.227925 -0.326851 0.131946" />
+			<attribute name="Position" value="0 14.7399998 20.7000008" />
+			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables" />
 			<component type="StaticModel" id="205">
 				<attribute name="Model" value="Model;Models/Rotor2.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Flux.xml;Materials/Copper.xml;Materials/Gold.xml" />
+				<attribute name="Material" value="Material;Materials/TideSteel.xml;Materials/TideBronze.xml;Materials/Ember.xml;Materials/Flux.xml;Materials/Obsidian.xml;Materials/TideAmber.xml;Materials/Chrome.xml;Materials/Gunmetal.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="116" />
 				<attribute name="Shadow Distance" value="90" />
@@ -2456,13 +2456,13 @@
 			<attribute name="Is Enabled" value="true" />
 			<attribute name="Name" value="Rotor3" />
 			<attribute name="Tags" />
-			<attribute name="Position" value="0 9.31000042 20.7000008" />
-			<attribute name="Rotation" value="0.795091 0.300684 -0.465865 0.24574" />
+			<attribute name="Position" value="0 10.1000004 20.7000008" />
+			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables" />
 			<component type="StaticModel" id="206">
 				<attribute name="Model" value="Model;Models/Rotor3.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Flux.xml;Materials/Copper.xml;Materials/Gold.xml" />
+				<attribute name="Material" value="Material;Materials/Flux.xml;Materials/TideBronze.xml;Materials/TideSteel.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="116" />
 				<attribute name="Shadow Distance" value="90" />
@@ -2472,13 +2472,13 @@
 			<attribute name="Is Enabled" value="true" />
 			<attribute name="Name" value="Heart" />
 			<attribute name="Tags" />
-			<attribute name="Position" value="0 9.31000042 20.7000008" />
+			<attribute name="Position" value="0 10.1000004 20.7000008" />
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables" />
 			<component type="StaticModel" id="207">
 				<attribute name="Model" value="Model;Models/Heart.mdl" />
-				<attribute name="Material" value="Material;Materials/Flux.xml;Materials/DiaGlass.xml" />
+				<attribute name="Material" value="Material;Materials/Flux.xml;Materials/Ember.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="116" />
 				<attribute name="Shadow Distance" value="90" />
@@ -2488,7 +2488,7 @@
 			<attribute name="Is Enabled" value="true" />
 			<attribute name="Name" value="Igniter" />
 			<attribute name="Tags" />
-			<attribute name="Position" value="0 8.85000038 17.3500004" />
+			<attribute name="Position" value="0 10.1000004 18.4000015" />
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables" />
@@ -2499,6 +2499,91 @@
 				<attribute name="Light Shape Texture" value="TextureCube;" />
 				<attribute name="Draw Distance" value="94" />
 				<attribute name="Volumetric Fog Intensity" value="1.05" />
+			</component>
+		</node>
+		<node id="595">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Locklight" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="0 1.96000004 13.75" />
+			<attribute name="Rotation" value="1 0 0 0" />
+			<attribute name="Scale" value="1 1 1" />
+			<attribute name="Variables" />
+			<component type="Light" id="1552">
+				<attribute name="Color" value="0.15 0.78 1 1" />
+				<attribute name="Brightness Multiplier" value="1.64" />
+				<attribute name="Range" value="3.2" />
+				<attribute name="Light Shape Texture" value="TextureCube;" />
+				<attribute name="Draw Distance" value="94" />
+				<attribute name="Volumetric Fog Intensity" value="0.18" />
+			</component>
+		</node>
+		<node id="596">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Runner-1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-4.96000004 6.05999994 21.4200001" />
+			<attribute name="Rotation" value="1 0 0 0" />
+			<attribute name="Scale" value="1 1 1" />
+			<attribute name="Variables" />
+			<component type="Light" id="1553">
+				<attribute name="Color" value="1 0.244 0.041 1" />
+				<attribute name="Brightness Multiplier" value="29" />
+				<attribute name="Range" value="12" />
+				<attribute name="Light Shape Texture" value="TextureCube;" />
+				<attribute name="Draw Distance" value="94" />
+				<attribute name="Volumetric Fog Intensity" value="0.62" />
+			</component>
+		</node>
+		<node id="597">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Hood-1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-4.51999998 13.71 21.4099998" />
+			<attribute name="Rotation" value="1 0 0 0" />
+			<attribute name="Scale" value="1 1 1" />
+			<attribute name="Variables" />
+			<component type="Light" id="1554">
+				<attribute name="Color" value="1 0.264 0.065 1" />
+				<attribute name="Brightness Multiplier" value="26" />
+				<attribute name="Range" value="11" />
+				<attribute name="Light Shape Texture" value="TextureCube;" />
+				<attribute name="Draw Distance" value="94" />
+				<attribute name="Volumetric Fog Intensity" value="0.4" />
+			</component>
+		</node>
+		<node id="598">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Runner1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="4.96000004 6.05999994 21.4200001" />
+			<attribute name="Rotation" value="1 0 0 0" />
+			<attribute name="Scale" value="1 1 1" />
+			<attribute name="Variables" />
+			<component type="Light" id="1555">
+				<attribute name="Color" value="1 0.244 0.041 1" />
+				<attribute name="Brightness Multiplier" value="29" />
+				<attribute name="Range" value="12" />
+				<attribute name="Light Shape Texture" value="TextureCube;" />
+				<attribute name="Draw Distance" value="94" />
+				<attribute name="Volumetric Fog Intensity" value="0.62" />
+			</component>
+		</node>
+		<node id="599">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Hood1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="4.51999998 13.71 21.4099998" />
+			<attribute name="Rotation" value="1 0 0 0" />
+			<attribute name="Scale" value="1 1 1" />
+			<attribute name="Variables" />
+			<component type="Light" id="1556">
+				<attribute name="Color" value="1 0.264 0.065 1" />
+				<attribute name="Brightness Multiplier" value="26" />
+				<attribute name="Range" value="11" />
+				<attribute name="Light Shape Texture" value="TextureCube;" />
+				<attribute name="Draw Distance" value="94" />
+				<attribute name="Volumetric Fog Intensity" value="0.4" />
 			</component>
 		</node>
 	</node>
@@ -2683,6 +2768,54 @@
 				<attribute name="Shape Type" value="TriangleMesh" />
 				<attribute name="Model" value="Model;Models/TidalRings.mdl" />
 			</component>
+			<node id="592">
+				<attribute name="Is Enabled" value="true" />
+				<attribute name="Name" value="Impeller1" />
+				<attribute name="Tags" />
+				<attribute name="Position" value="0 -9.56000042 1.65999997" />
+				<attribute name="Rotation" value="1 0 0 0" />
+				<attribute name="Scale" value="1 1 1" />
+				<attribute name="Variables" />
+				<component type="StaticModel" id="1549">
+					<attribute name="Model" value="Model;Models/MillRunner.mdl" />
+					<attribute name="Material" value="Material;Materials/TideBronze.xml;Materials/Steel.xml;Materials/Saltplate.xml;Materials/Beam.xml" />
+					<attribute name="Cast Shadows" value="true" />
+					<attribute name="Draw Distance" value="116" />
+					<attribute name="Shadow Distance" value="75" />
+				</component>
+			</node>
+			<node id="593">
+				<attribute name="Is Enabled" value="true" />
+				<attribute name="Name" value="Impeller2" />
+				<attribute name="Tags" />
+				<attribute name="Position" value="0 -9.56000042 21.2999992" />
+				<attribute name="Rotation" value="1 0 0 0" />
+				<attribute name="Scale" value="1 1 1" />
+				<attribute name="Variables" />
+				<component type="StaticModel" id="1550">
+					<attribute name="Model" value="Model;Models/MillRunner.mdl" />
+					<attribute name="Material" value="Material;Materials/TideBronze.xml;Materials/Steel.xml;Materials/Saltplate.xml;Materials/Beam.xml" />
+					<attribute name="Cast Shadows" value="true" />
+					<attribute name="Draw Distance" value="116" />
+					<attribute name="Shadow Distance" value="75" />
+				</component>
+			</node>
+			<node id="594">
+				<attribute name="Is Enabled" value="true" />
+				<attribute name="Name" value="Impeller3" />
+				<attribute name="Tags" />
+				<attribute name="Position" value="0 -9.56000042 40.9399986" />
+				<attribute name="Rotation" value="1 0 0 0" />
+				<attribute name="Scale" value="1 1 1" />
+				<attribute name="Variables" />
+				<component type="StaticModel" id="1551">
+					<attribute name="Model" value="Model;Models/MillRunner.mdl" />
+					<attribute name="Material" value="Material;Materials/TideBronze.xml;Materials/Steel.xml;Materials/Saltplate.xml;Materials/Beam.xml" />
+					<attribute name="Cast Shadows" value="true" />
+					<attribute name="Draw Distance" value="116" />
+					<attribute name="Shadow Distance" value="75" />
+				</component>
+			</node>
 		</node>
 		<node id="100">
 			<attribute name="Is Enabled" value="true" />
