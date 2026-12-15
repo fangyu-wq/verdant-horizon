@@ -1,0 +1,16 @@
+// Deferred has no anisotropy channel. Evaluate the narrow cuticle reflection
+// and the broader, warmer internal return along the combed strand direction.
+vec3 silk_return(vec3 n,vec3 strand,vec3 eye,vec3 lamp,vec3 radiance,float seed) {
+    vec3 bisector=eye+lamp;
+    float slope=dot(strand,bisector)*inversesqrt(.001+dot(bisector,bisector));
+    slope+=.14*(seed-.5);
+    float outer=exp(-62.*(slope+.072)*(slope+.072));
+    float inner=exp(-17.*(slope-.16)*(slope-.16));
+    float facing=clamp(.43+.57*dot(n,lamp),0.,1.);
+    float horizon=smoothstep(-.5,.77,reflect(-eye,n).y);
+    float edge=1.-abs(dot(n,eye));
+    vec3 sky=vec3(.017,.017,.019)*(.22+horizon+.26*edge);
+    vec3 glint=vec3(.014,.014,.014)*outer+vec3(.012,.007,.004)*inner;
+    float daylight=clamp(.35+.18*radiance.g,.35,1.);
+    return (sky*daylight+glint*radiance*facing)*(.47+.96*seed);
+}

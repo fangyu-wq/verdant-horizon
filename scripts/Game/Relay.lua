@@ -21,18 +21,13 @@ local max,min=math.max,math.min
 ---@field watches WildSentry[]
 ---@field fracture ArkFracture
 ---@field pending ResonantHit|nil
----@field aimed ResonantHit|nil
 ---@field effect any
 ---@field report any
----@field launch Vector3
 ---@field age number
 ---@field cooldown number
 ---@field flight number
 ---@field travel number
 ---@field charge number
----@field prompt number
----@field recoil number
----@field success string
 ---@field event string
 ---@field shots integer
 ---@field hits integer
@@ -43,15 +38,14 @@ R.__index=R
 ---@param watches WildSentry[]
 function R.new(scene,herd,watches,fracture,report,effect)
     return setmetatable({scene=scene,body=scene:GetComponent("PhysicsWorld"),animals=herd,
-        watches=watches,fracture=fracture,report=report,effect=effect,launch=V.ZERO,
-        age=0.,cooldown=0.,flight=0.,travel=0.,charge=0.,prompt=0.,recoil=0.,success="",event="",shots=0,hits=0},R)
+        watches=watches,fracture=fracture,report=report,effect=effect,
+        age=0.,cooldown=0.,flight=0.,travel=0.,charge=0.,event="",shots=0,hits=0},R)
 end
 
 function R:clear()
-    self.aimed,self.pending=nil,nil
-    self.flight,self.charge,self.cooldown,self.prompt=0.,0.,0.,0.
-    self.travel,self.recoil=0.,0.
-    self.success,self.event="",""
+    self.pending=nil
+    self.flight,self.charge,self.cooldown,self.travel=0.,0.,0.,0.
+    self.event=""
 end
 
 ---@param ray Ray
@@ -103,12 +97,10 @@ end
 ---@param origin Vector3
 function R:send(hit,origin,strength)
     if self.cooldown>0 or self.pending then return false end
-    self.launch=origin
     self.pending=hit
     self.charge=strength
     self.flight=min(.37,max(.061,(hit.place-origin).length*.0082))
     self.travel=self.flight
-    self.recoil=.219
     self.cooldown=.526
     self.event="release"
     self.shots=self.shots+1
@@ -145,31 +137,7 @@ function R:resolve(hit)
     if k=="lock" or k=="tank" or k=="plate" then self.hits=self.hits+1 end
     local size=a and (k=="plate" or k=="tank") and a.spec.plates[i][4] or 1.
     self.effect(k,where,hit.normal,size)
-    self.event,self.success=k,k
-    self.prompt=.854
+    self.event=k
     self.pending=nil
-end
-
----@param p ArkPilot
----@param c ArkCommand
-function R:update(dt,p,c)
-    self.event=""
-    self.age=self.age+dt
-    self.cooldown=max(0.,self.cooldown-dt)
-    self.prompt=max(0.,self.prompt-dt)
-    self.recoil=max(0.,self.recoil-dt)
-    self.travel=max(0.,self.travel-dt)
-    if self.pending and self.travel<=0 then
-        self:resolve(self.pending)
-        if self.event=="tank" or self.event=="lock" then p.orbit.jiggle=.984 end
-    end
-    self.aimed=nil
-    if p.aiming and not p.locked and not p.submerged then
-        self.aimed=self:pick(p.orbit:ray())
-        if c.fire and self:send(self.aimed,p.pose.lens.worldPosition,p.charge) then
-            p.charge,p.attack,p.orbit.jiggle=0.,.296,.538
-            p.stance="Release"
-        end
-    end
 end
 return R

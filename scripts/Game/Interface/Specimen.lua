@@ -74,6 +74,19 @@ function B.new(g)
     self:load(tonumber(g.visor and g.visor.opt.specimen) or (g.journey.step>=12 and 3 or g.journey.step>=7 and 2 or 1))
     return self
 end
+
+-- A new voyage can start while the same turntable is cached.
+function B:indicators()
+    if self.index~=3 then return end
+    local pressure=self.g.pressure
+    for i=1,3 do
+        local old=self.a.bone["Plate"..i]:GetChild("PilotLight")
+        if old then old:Remove() end
+        local valve=pressure.valves[i]
+        if valve and valve.opened then pressure:signal(self.a,i) end
+    end
+end
+
 function B:load(slot)
     if slot==self.index then return end
     if self.index>0 then self.a.node:Remove() end
@@ -94,17 +107,15 @@ function B:load(slot)
     end
     self.a=Machine.new(n,source.kind,self.g.hero.terrain,-1)
     target.updateInvisible=true
+    self:indicators()
     self:part(1)
 end
 function B:part(key)
     local a=self.a
     self.mode=key
-    a:signal(key==1 and 0 or 1)
-    for i=1,#a.spec.plates do
-        local u=a.bone["Plate"..i]
-        u.scale=V.ONE*(key==2 and .00013 or 1.)
-        u:GetChild("Transfer").enabled=key~=2
-    end
+    self.age=0.
+    a:signal(key==1 and 0 or -1)
+    a.strike=1.
     if key~=1 then
         self.yaw=({112.,177.,161.})[self.index]
         self.tilt=({14.,51.,11.})[self.index]
@@ -118,9 +129,19 @@ function B:update(dt)
     local a=self.a
     local eye=self.camera.node
     a.node.rotation=Q(self.yaw,V.UP)
+    local phase=self.age%4.6
+    local lift=self.mode==2 and sin(phase*math.pi/4.6)^2 or 0.
+    if self.index==1 then
+        a.listen,a.nod=lift*(1.-lift)*3.,lift
+    elseif self.index==2 then
+        a.speed,a.nod=4.3*lift,.64*lift
+    else
+        a.brace=lift
+    end
+    if self.mode==2 and self.index~=1 and phase>=2.3 and phase-dt<2.3 then a.strike=0. end
     a:pose(dt)
-    local offset=({1.63,.046,2.87})[self.index]
-    local radius=({7.32,11.48,17.68})[self.index]
+    local offset=({1.86,.046,3.39})[self.index]
+    local radius=({7.82,11.48,15.98})[self.index]
     local z=self.zoom
     if self.mode==2 then z=z*(self.index==3 and .935 or .867) end
     local aim=V(0,offset,0)

@@ -1,6 +1,7 @@
 -- Transmitted-light botanical plates on the flooded greenhouse skyline.
 -- Locations are public; field observations and letters must be earned.
 local P=require "Game.Interface.Pen"
+local watermark=require "Game.Interface.Receiver"
 local C=require "Game.Interface.Controls"
 local cos,sin,pi=math.cos,math.sin,math.pi
 local tau=pi*2
@@ -10,46 +11,38 @@ local places={
     {"暮色岬  /  南坡","转身朝南，沿花径回到坡顶。","小径旁有一朵合拢的粉色花苞。"},
     {"暮色岬  /  西脊","沿着花径西南侧的山脊走。","夕阳下，灌木间透出温暖的金光。"},
     {"沉海方舟  /  潮下","穿过西侧观测站后的两根桥桩，","沿海带林向西，留意水下的青光。"},
-    {"沉海方舟  /  展厅外","取得密钥后，绕过巨屏向东游。","在展厅外墙的暗影里寻找紫光。"},
-    {"黑曜炼铸厂  /  西炉","等守卫休眠，向西侧炉口走。","最后一朵红花生长在余烬中。"}
+    {"沉海方舟  /  展厅外","带上灯芯，绕过巨屏向东游。","在展厅外墙的暗影里寻找紫光。"},
+    {"黑曜炼铸厂  /  西炉","等三道阀泄压，向西侧炉口走。","最后一朵红花生长在余烬中。"}
 }
 ---@type string[][]
 local hints={
-    {"潮下观测站","离开断桥，往西侧金色灯环下潜。","接入种源信号，转动两道圆环。"},
-    {"深水观测站","展厅的东边还有一座金色灯环。","接入种源信号，转动三道圆环。"},
-    {"种源保存协议","带着密钥到达黑曜炼铸厂，","待守卫休眠后读取主轴下的指令。"}
+    {"潮下观测站","游到西边金色铜壳旁的蜜栗豚身边。","松开方向键，等它们吐出气泡。"},
+    {"深水观测站","横游穿过东边铜壳前的银鱼群。","游到哪，鳐灯就照到哪。"},
+    {"泵站值班簿","依次启动镇渊的三道压力阀，","再把灯芯嵌入主轴下的灯座。"}
 }
 local controls={
     {"W A S D","移动，鼠标转向"},{"V","按住慢走"},{"C","蹲下或起身"},{"Shift","按住冲刺，跑动中点按滑铲"},
     {"空格","跳跃，水中按住上浮"},{"Shift","水中按住下潜"},
-    {"F","唤起花信，标记机巧"},{"E","交互、上下鞍、采粉"},{"Q","追踪花谱或返回主线"},
-    {"右键","按住瞄准并蓄力"},{"左键","蓄满后发射"},{"R","返回最近的同步点"}
+    {"E","上鞍、扬帆、取芯、开阀、嵌灯"},{"F","可选：用潮音唤醒陆地野花"},{"Q","追踪花谱或返回主线"},
+    {"右键","按住观察机巧，完成写生"},{"松手","西站借气泡，暗河出口借力上浮"},{"R","返回最近的同步点"}
 }
 local function instructions(v)
-    P.title(v,112,175,"操作指南",44,P.carbon)
+    P.stamp(v,1,102,165,65,-.14)
+    P.title(v,163,159,"操作指南",42,P.carbon)
+    P.title(v,384,165,"Field guide",36,P.lagoon,P.left,1,245,"caption")
     for i,item in ipairs(controls) do
-        local x=116+551*((i-1)//6)
-        local y=264+56*((i-1)%6)
-        P.box(v,x,y-16,87,32,P.graphite,147,1,3)
-        P.text(v,x+44,y,item[1],16,P.carbon,P.mid,255,.4,true)
+        local x=76+577*((i-1)//6)
+        local y=267+56*((i-1)%6)
+        local ink=i<=6 and P.lagoon or P.oxide
+        P.line(v,x+109,y+26,x+491,y+26,ink,55)
+        P.band(v,x,y-15,88,34,ink,250,5)
+        P.box(v,x+3,y-12,82,28,P.sand,115,1,3)
+        P.text(v,x+44,y,item[1],16,P.foam,P.mid,255,.4,true)
         P.text(v,x+115,y,item[2],18,P.carbon)
     end
-    P.line(v,116,602,1124,602,P.graphite,90)
-    P.text(v,116,652,"唤起花信后，让机巧停留在视野中央，就能记入图鉴。",17,P.carbon,P.left,255,.5)
-end
-local function wheel(v,c)
-    P.dot(v,0,0,128,P.paper,174)
-    P.arc(v,0,0,128,0,tau,c,173,1)
-    for i=0,3 do
-        local p=i*pi*.5
-        P.arc(v,0,0,115,p+.08,p+.5*pi-.08,c,71,.74)
-        P.kite(v,cos(p)*115,sin(p)*115,2,2,c,222)
-    end
-    for i=1,84 do
-        local angle=i*tau/84
-        local r=i%7==0 and 118 or 122
-        P.line(v,cos(angle)*r,sin(angle)*r,cos(angle)*126,sin(angle)*126,c,i%7==0 and 211 or 107,1)
-    end
+    P.stamp(v,2,109,658,54,-.12)
+    P.stamp(v,3,165,654,54,.1)
+    P.text(v,218,654,"海底的信会自动收好。先收到哪一边的信，主阀之后就先开哪一边。走出刻度圈才会排汽。",18,P.carbon,P.left,255,.5)
 end
 -- Pivot where each individual stem touches water, not at the centre of its sheet.
 local stem={.218,.051,.72,.562,.117}
@@ -91,25 +84,58 @@ local function specimen(v,i,previous,t,age,dir)
         nvgRestore(v)
     end
 end
-local function signal(v,i,read,t)
-    local c=read and P.oxide or P.slate
-    wheel(v,c)
-    -- A radial transcription of three distinct messages.
-    for j=0,141 do
-        local a=j*tau/142
-        local gain=sin(a*11.+i*2.21)*cos(a*3.-i)*sin(a*7.-i*.9)
-        local k=(.24+.76*math.abs(gain))*(.82+.17*sin(a*8.-t*1.7))
-        local level=read and k or .18+.4*k
-        local x,y=cos(a),sin(a)
-        P.line(v,x*66,y*66,x*(68.+43.*level),y*(68.+43.*level),c,read and 236 or 139,1.38)
-        P.line(v,x*61,y*61,x*(59.-12.*level),y*(59.-12.*level),c,read and 136 or 82,1.)
+local function letter(v,i,read,t,mark)
+    local c=read and pigments[i+2] or P.graphite
+    nvgRotate(v,.09+.012*sin(.73*t))
+    nvgBeginPath(v)
+    nvgRect(v,-204,-142,418,308)
+    nvgFillPaint(v,nvgBoxGradient(v,-165,-98,344,228,6,35,nvgRGBA(1,21,34,118),nvgRGBA(1,21,34,0)))
+    nvgFill(v)
+    P.band(v,-173,-109,346,223,P.earth,135,3)
+    P.band(v,-173,-111,346,223,P.paper,255,3)
+    P.print(v,"Dusk.jpg",-172,-110,344,221,.68)
+    for side=-1,1,2 do
+        for j=0,23 do
+            local x=-165+j*14
+            P.line(v,x,side*103,x+5,side*103-6,j%2==0 and P.lagoon or P.wax,208,5)
+        end
     end
-    P.arc(v,0,0,63.4,0,tau,c,114,.9)
-    P.arc(v,0,0,39,0,tau,c,91,.81)
-    P.crest(v,0,0,58,c)
-    for j=1,3 do
-        local a=t*.23+j*tau/3.
-        P.kite(v,cos(a)*39,sin(a)*39,3.7,3.7,c)
+    P.box(v,-164,-92,328,184,c,102,.7)
+    if not read then
+        for side=-1,1,2 do
+            P.line(v,side*163,-91,0,8,P.graphite,147,1.4)
+            P.line(v,side*163,91,side*36,-13,P.graphite,94,1)
+        end
+        P.stamp(v,i+1,120,-63,58,-.17)
+        P.seal(v,0,7,26)
+        P.text(v,0,59,"SEEDWAKE    /    0"..i,9,c,P.mid,255,1.56,true)
+        return
+    end
+    P.line(v,62,-81,62,79,c,136,.65)
+    P.text(v,112,-67,"SEEDWAKE",9,c,P.mid,255,1.32,true)
+    P.text(v,112,-53,({"WEST CHANNEL","EAST CHANNEL","LIGHTKEEPER"})[i],7,c,P.mid,241,.7,true)
+    P.stamp(v,i+1,-53,-3,214,-.203)
+    for k=0,3 do
+        nvgBeginPath(v)
+        local y=21+k*6
+        nvgMoveTo(v,4,y)
+        nvgBezierTo(v,32,y-18,49,y+15,99,y-4)
+        nvgStrokeColorRGBA(v,c[1],c[2],c[3],201)
+        nvgStrokeWidth(v,1.2)
+        nvgStroke(v)
+    end
+    nvgTranslate(v,99,25)
+    nvgRotate(v,-.27)
+    P.dot(v,0,0,54,P.paper,229)
+    P.arc(v,0,0,54,0,tau,c,235,1.6)
+    P.arc(v,0,0,50,0,tau,c,190,.7)
+    P.text(v,0,-36,"N° 0"..i,9,c,P.mid,255,1.36,true)
+    if mark and mark~="" then
+        watermark(v,mark,0,-4,68,c)
+        P.text(v,0,25,mark,12,c,P.mid,240,2.2,true)
+    else
+        P.crest(v,0,-3,42,c)
+        P.text(v,0,29,"已收录",10,c,P.mid,240,1.8,true)
     end
 end
 
@@ -134,13 +160,17 @@ local function contents(g,tab,index)
     local l=g.dial:page(index)
     local h=hints[index]
     if not h then error("Missing record") end
-    return read and l[1] or "信号未接入",read and l[2] or h[1],
+    return read and l[1] or "尚未收到",read and l[2] or h[1],
         read and {l[3],l[4],l[5]} or {h[2],h[3]},read
 end
 
 local function thumbnail(v,g,i,selected,hover,bloom)
     local size=43+10*hover+(selected and 12*bloom or 0)
     local ink=selected and pigments[i] or P.graphite
+    if selected or hover>0 then
+        P.band(v,5,1,86,110,P.paper,212,4)
+        P.box(v,5,1,86,110,ink,selected and 151 or 102*hover,1.2,4)
+    end
     P.posy(v,i,48,40-5*hover,size,selected and 1 or .62+.38*hover)
     if g.flowers.saved[i] then P.floret(v,83,18,8,P.oxide) end
     P.text(v,48,87,g.flowers:observation(i)[1],16,ink,P.mid,255,1.1,selected)
@@ -199,13 +229,15 @@ function M.open(s,panel)
     end
     local function reset()
         memory[1]=math.max(1,g.flowers.index)
-        memory[2]=1
         for i=1,5 do if g.flowers.saved[i] then memory[1]=i end end
-        for i=1,3 do if g.dial.received[i] then memory[2]=i end end
+        local count=letters()
+        if count==2 then memory[2]=3-g.dial.first
+        elseif count==1 then memory[2]=g.dial.first
+        else memory[2]=count==3 and 3 or 1 end
         local recent=g.journey.visible>0 and g.journey.plate
         if g.flowers.track and g.flowers.index~=0 then memory[1]=g.flowers.index
         elseif recent then memory[1]=recent end
-        flip(not recent and not g.flowers.track and g.journey.step>=7 and letters()>0 and 2 or 1)
+        flip(not recent and not g.flowers.track and g.journey.step>=7 and count>0 and 2 or 1)
     end
     C.art(panel,0,0,1240,724,function(v)
         if tab==3 then
@@ -221,20 +253,20 @@ function M.open(s,panel)
             nvgTranslate(v,855,625)
             specimen(v,i,previous,s.clock,age,direction)
         else
-            nvgTranslate(v,855,368)
-            nvgScale(v,1.41+.21*k,1.41+.21*k)
-            signal(v,i,saved,s.clock)
+            nvgTranslate(v,871,380)
+            nvgScale(v,1.47+.23*k,1.47+.23*k)
+            letter(v,i,saved,s.clock,saved and i==3-g.dial.first and g.dial.passage)
         end
         nvgRestore(v)
         local x=52
-        local ink=tab==1 and pigments[i] or P.slate
+        local ink=tab==1 and pigments[i] or pigments[i+2]
         local number="0"..i
         if tab==2 and saved then number,tag=tag:sub(1,2),tag:gsub("^%d+%s*/%s*","") end
-        P.title(v,x,159,number,25,ink,P.left,1,255*k)
-        P.line(v,x+49,160,x+101,160,ink,202*k,1.3)
-        P.text(v,x+122,159,tag,17,P.graphite,P.left,255*k,2.4)
+        P.band(v,x,139,58,35,ink,245*k,2)
+        P.title(v,x+29,156,number,22,P.foam,P.mid,1,255*k)
+        P.text(v,x+76,156,tag,17,ink,P.left,255*k,2.1,true)
         P.title(v,x-5,239+14*(1-k),title,tab==1 and 84 or 52,P.carbon,P.left,tab==1 and 9 or 2,255*k)
-        P.title(v,x,317,tab==1 and species[i] or "Transmission",46,ink,P.left,.4,255*k,"caption")
+        P.title(v,x,317,tab==1 and species[i] or "Letters from the tide",46,ink,P.left,.4,255*k,"caption")
         for j,word in ipairs(body) do
             local f=P.ease((age-.045*j)/.32)
             P.text(v,x,382+35*(j-1)+9*(1-f),word,20,P.carbon,P.left,255*f,1.1)
@@ -244,9 +276,9 @@ function M.open(s,panel)
             if tab==1 then
                 note=saved and "花粉已收入手记" or
                     g.player.riding and g.flowers:available(i,g.journey.step) and "下鞍后可追踪" or "当前区域无法追踪"
-            else note=saved and "已保存至本次旅程" or i==3 and "在主轴下方按 E 接入" or "在金色灯环前按 E 接入" end
+            else note=saved and "已收入远征手记" or i==3 and "在主轴下方按 E 装入灯芯" or "无需按键，信会自动收好" end
             local y=tab==1 and 494 or 510
-            if saved then P.floret(v,x+13,y,14*k,ink)
+            if saved then P.crest(v,x+13,y,27*k,ink)
             else P.line(v,x,y,x+22*k,y,P.graphite,164*k,1.3) end
             P.text(v,x+40,y,note,17,saved and ink or P.graphite,P.left,255*k,1.1)
         end
@@ -254,7 +286,7 @@ function M.open(s,panel)
     for i=1,3 do
         C.key(panel,"index-"..i,318+(i-1)*190,4,184,72,"section",function()
             if i==3 then return "操作指南" end
-            return i==1 and ("野外花谱    "..g.flowers.count.." / 5") or ("方舟收讯    "..letters().." / 3")
+            return i==1 and ("野外花谱    "..g.flowers.count.." / 5") or ("潮下来信    "..letters().." / 3")
         end,function() if tab~=i then flip(i) end end,function() return tab==i end)
     end
     for i=1,5 do
@@ -265,11 +297,19 @@ function M.open(s,panel)
                 thumbnail(v,g,i,current()==i,hot and t or 1-t,P.ease((s.clock-turned)/.36))
                 return
             end
-            local name=({"上一页","春分","夏至","协议","下一页"})[i]
+            local name=({"上一页","春分","大潮","交接","下一页"})[i]
             local active=current()==i-1
-            if g.dial.received[i-1] then P.floret(v,48,22,11,P.oxide) end
-            P.text(v,48,57,name,17,active and P.oxide or hot and P.carbon or P.graphite,P.mid,255,1.3,active)
-            P.line(v,11,82,85,82,P.oxide,(active or hot) and 226 or 64,active and 2 or 1)
+            if i==1 or i==5 then
+                local side=i==1 and -1 or 1
+                local x=48+side*(hot and 22 or 17)
+                for j=-1,1,2 do P.line(v,x-10*side,39+j*8,x,39,P.lagoon,231,1.8) end
+                P.line(v,48-15*side,39,x,39,P.lagoon,231,1.8)
+            else
+                P.stamp(v,i,48,35,active and 57 or 43,active and -.12 or .045,g.dial.received[i-1] and 1 or .31)
+                if not g.dial.received[i-1] then P.envelope(v,48,35,25,P.foam,true) end
+            end
+            P.text(v,48,90,name,17,active and P.oxide or hot and P.carbon or P.graphite,P.mid,255,1.3,active)
+            if active or hot then P.line(v,18,109,78,109,P.oxide,225,2) end
         end,{id="journal-"..i,cursor="pointer",
             onPointerEnter=function() hot,changed=true,s.clock end,
             onPointerLeave=function() hot,changed=false,s.clock end,

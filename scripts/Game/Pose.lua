@@ -11,10 +11,9 @@ local states={Ground=0,Crouch=1,Leap=2,Land=3,Slide=4,Saddle=5,Dive=6,Resonate=7
 ---@field model Node
 ---@field lens Node
 ---@field charging number
+---@field offer number|nil
 ---@field showing boolean
 ---@field pads StaticModel[]
----@field pearl Light
----@field indigo Light
 ---@field mesh AnimatedModel
 ---@field fsm AnimationStateMachine
 ---@field terrain WorldTerrain
@@ -66,7 +65,6 @@ function M.new(scene,terrain)
     fsm:Start()
     local self=setmetatable({
         pads={actor:GetChild("TreadL"):GetComponent("StaticModel"),actor:GetChild("TreadR"):GetComponent("StaticModel")},
-        pearl=actor:GetChild("Pearl"):GetComponent("Light"),indigo=actor:GetChild("Indigo"):GetComponent("Light"),
         actor=actor,model=node,lens=actor:GetChild("Heliograph"),showing=false,charging=1.,mesh=mesh,terrain=terrain,solids=scene:GetComponent("PhysicsWorld"),sims=sims,fsm=fsm,bones=bones,state="Ground",
         striding=false,push=0.,turn=0.,impact=0.,anchors={},
         elapsed=0.,speed=0.,lift=0.,leadArm=0,pitch=0.,yaw=0.,draw=0.,touching=true,replant=1.,range=0.,wind=0.,wake=0.,ripple=0.
@@ -364,6 +362,7 @@ function M:ik(w)
     self.bones.LidL.rotation=Q(blink*9+1.26*narrow,hingeL)
     self.bones.LidR.rotation=Q(blink*9+1.02*narrow,hingeR)
     self.mesh:SetInstanceShaderParameter("shutter",blink)
+    self.mesh:SetInstanceShaderParameter("sky_state",Vector2(w.storm,w.night))
     if self.touching and state~="Saddle" and state~="Leap" and state~="Dive" then
         local left,q1,d1=footprint(self,1,rotation,root)
         local right,q2,d2=footprint(self,2,rotation,root)
@@ -400,9 +399,21 @@ function M:ik(w)
             twobone(self,keys,i==1 and left or right,pole,i==1 and q1 or q2,rotation)
         end
     end
+    -- Raise the signalling hand without interrupting the stride.
+    if self.offer and self.offer>0 and state=="Ground" then
+        local u=1.-self.offer/1.1
+        local blend=min(1.,u*4.,(1.-u)*3.4)
+        local wrist=self.bones.HandR
+        local goal=self.bones.ArmR.worldPosition+rotation*V(.28+.14*u,-.18+.28*u,.31+.10*u)
+        local reach=wrist.worldPosition:Lerp(goal,blend)
+        local up=rotation*V(.21,.28+.28*u,.89)
+        local open=palm(up,rotation*V.DOWN)*palm(wrist.position,gloveAxis):Inverse()
+        twobone(self,arms[2],reach,rotation*V(.67,-.74,-.61),wrist.worldRotation:Slerp(open,blend),rotation)
+    end
     local active=self.draw>.124
     if active~=self.showing then
         self.lens:SetDeepEnabled(active)
+        if not active then self.mesh:ClearInstanceShaderParameter("thread_glow") end
         self.showing=active
     end
     if self.draw>.018 then
@@ -448,21 +459,10 @@ function M:ik(w)
             filament(self.lens:GetChild("North"),V(0,.596,-.204),light)
             filament(self.lens:GetChild("South"),V(0,-.596,-.204),light)
             filament(self.lens:GetChild("Ray"),light,V(.042,.056,.31))
+            local centre=a:Lerp(b,.5)
+            self.mesh:SetInstanceShaderParameter("thread_glow",Vector4(centre.x,centre.y,centre.z,scale*scale))
         end
     end
-    -- Keep the two diffuse sources at a fixed distance from the costume
-    -- through crouch, crawl and vehicle tilt. Don't overpower direct sunlight.
-    local head=self.bones.Head
-    local chest=self.bones.Chest
-    local light=-w.sun.node.worldDirection
-    local deep=min(1.,max(0.,-head.worldPosition.y))
-    local day=(1.-w.night)*(1.-w.storm)*(1.-deep)
-    local key=day*max(0.,head.worldDirection:DotProduct(light))
-    local back=day*max(0.,-chest.worldDirection:DotProduct(light))
-    self.pearl.node.worldPosition=head:LocalToWorld(V(.482,.429,.965))
-    self.pearl.brightness=(2.108+deep*1.48-.955*w.night+.832*self.draw)*(1.-.977*key)
-    self.indigo.node.worldPosition=chest:LocalToWorld(V(-.396,-.073,-1.093))
-    self.indigo.brightness=(2.55+deep*1.74-1.01*w.night)*(1.-.855*back)
 end
 
 ---@param material Material

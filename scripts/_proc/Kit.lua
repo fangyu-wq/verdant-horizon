@@ -6,21 +6,45 @@ local K = { root = assert(flags.root, "run via tools/horizon.py") .. "/assets/",
 local V=Vector3
 function K.new() return Prop.new() end
 
-function K.add(b, mat, geometry, pos, rot, color, shadow)
-    b:Push(pos, rot):Add(mat, geometry:ScaleUVToMeters(3.4), {color=color,castShadows=shadow,bone=b.boundJoint}):Pop()
+local function mount(b,mat,geometry,pos,rot,color,shadow)
+    b:Push(pos,rot):Add(mat,geometry,{color=color,castShadows=shadow,bone=b.boundJoint}):Pop()
+end
+
+function K.add(b,mat,geometry,pos,rot,color,shadow)
+    mount(b,mat,geometry:ScaleUVToMeters(3.4),pos,rot,color,shadow)
+end
+
+local function blank(w,h,d,edge)
+    local bevel=math.min(edge or .065,w*.38,h*.38,d*.38)
+    return ChamferBoxGeometry(w,h,d,bevel):ScaleUVToMeters(3.4),bevel
 end
 
 function K.box(b,mat,pos,w,h,d,edge,rot,color)
-    local g=ChamferBoxGeometry(w,h,d,math.min(edge or .065,w*.38,h*.38,d*.38))
-    K.add(b,mat,g,pos,rot,color)
+    mount(b,mat,blank(w,h,d,edge),pos,rot,color)
 end
 
----@param p Vector3
----@param q Vector3
-function K.beam(b,mat,p,q,w,d,edge)
-    local delta=q-p
-    K.box(b,mat,(p+q)*.5,w,delta.length+.02,d or w,edge,Quaternion(V.UP,delta:Normalized()))
+-- Judge the cut after clamping to stock thickness. Narrow edges keep the rounded
+-- highlight; only wide faces get flat normals and the Tideforge machining mark.
+local machined=Color(1,1,1,0)
+function K.milled(b,mat,pos,w,h,d,edge,rot)
+    local g,bevel=blank(w,h,d,edge)
+    if bevel<.05 then
+        mount(b,mat,g,pos,rot)
+    else
+        mount(b,mat,g:ComputeVertexNormals(),pos,rot,machined)
+    end
 end
+
+local function beam(section)
+    ---@param p Vector3
+    ---@param q Vector3
+    return function(b,mat,p,q,w,d,edge)
+        local delta=q-p
+        section(b,mat,(p+q)*.5,w,delta.length+.02,d or w,edge,Quaternion(V.UP,delta:Normalized()))
+    end
+end
+K.beam=beam(K.box)
+K.strut=beam(K.milled)
 
 ---@param p Vector3
 ---@param q Vector3
@@ -112,8 +136,18 @@ function K.attach(parent,prop,name,position,rot,scale)
     return node
 end
 
-function K.place(parent,b,id,pos,rot)
-    return K.attach(parent,K.compile(b,id),id,pos,rot)
+-- Substitute the assembly's finishes after batching so the geometry slots stay fixed.
+---@param finishes table<string,string>?
+function K.place(parent,b,id,pos,rot,finishes)
+    local prop=K.compile(b,id)
+    if finishes then
+        for _,model in ipairs(prop.models) do
+            for slot,key in ipairs(model.materials) do
+                model.materials[slot]=finishes[key] or key
+            end
+        end
+    end
+    return K.attach(parent,prop,id,pos,rot)
 end
 
 return K

@@ -30,8 +30,12 @@ void fragment(){
     float n=vort(w)*.42+.29*vort(w*2.46)+.17*vort(w*6.31)+.085*vort(w*13.7)+.035*vort(w*28.9);
     float density=1.49*n+.76*(1.-length(p))-threshold*.51;
     float f=smoothstep(.64,1.23,density);
-    float rim=(1.-smoothstep(.72,1.33,density))*1.96;
-    float scatter=clamp(.57+.41*p.x-.56*p.y+1.7*shear.y,.13,1.6);
-    ALBEDO=COLOR.rgb*(.17+scatter*(.56+rim));
+    // Grazing light on the leading billows falls away inside the plume.
+    float rim=1.-smoothstep(.83,1.38,density);
+    float occlusion=vort(w+vec2(-.27,.22))*.71+.29*vort(w*2.46+vec2(-.71,.5));
+    float scatter=clamp(.41+.24*p.x-.3*p.y+1.82*(n-occlusion),.0,1.);
+    vec3 shade=vec3(.21,.28,.43)*(.74+.59*n);
+    vec3 key=vec3(.96,.88,.78)*(.46+1.78*rim);
+    ALBEDO=COLOR.rgb*(shade+scatter*key);
     ALPHA=COLOR.a*f*(1.-smoothstep(.56,.956,length(p)))*zfade;
 }

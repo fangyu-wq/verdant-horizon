@@ -130,17 +130,11 @@ function B.collapse(damage,a,origin)
                 part:CreateComponent("CollisionShape",LOCAL):SetSphere(keeper and .57 or .295,offset)
             end
         elseif key=="RuffL" or key=="RuffR" then
-            -- An enclosing box includes the empty inner corners of the fan.
-            -- They would start inside the hub and catapult both crowns apart.
             local s=key=="RuffL" and -1 or 1
-            local points={}
-            for i=0,6 do
-                local _,tip,core=a.spec.petal(s,i)
-                points[#points+1]=tip-offset
-                if i<6 then points[#points+1]=core-offset end
-            end
-            points[#points+1]=V(.37*s,.36,-.26)-offset
-            shape:SetConvexHull(ConvexGeometry(points):ToModel(),0)
+            local top=a.spec.funnel(s,0)
+            shape:SetCylinder(.89,top.y,top-V.UP*(top.y*.5)-offset)
+            local second=a.spec.funnel(s,1)
+            part:CreateComponent("CollisionShape",LOCAL):SetCylinder(.56,second.y,second-V.UP*(second.y*.5)-offset)
         else
             shape:SetBox(box.size*assert(fit))
         end

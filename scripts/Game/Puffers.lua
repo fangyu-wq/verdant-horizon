@@ -1,8 +1,9 @@
--- Each chestnut keeps a patch of reef. Catch its eye, get too close, then
--- sidestep the short rush: once the spines open it can no longer steer.
+-- One sentry inflates at a time. The warning and pressure front share the same
+-- fixed centre and reach, regardless of camera, fish size or the diver's heading.
 local V,Q=Vector3,Quaternion
 local sin,cos,min,max=math.sin,math.cos,math.min,math.max
-local hint="蜜栗豚鼓起了肚子，按 F 让它们消气"
+local radius,charge,travel,fade=2.15,.98,.42,.22
+local hint="蜜栗豚正在蓄压，游出光圈或按 F 安抚"
 local function ease(x)
     x=min(1.,max(0.,x))
     return x*x*(3.-2.*x)
@@ -13,125 +14,291 @@ end
 ---@field mesh StaticModel
 ---@field home Vector3
 ---@field heading Quaternion
+---@field pos Vector3
+---@field neighbours HoneyPuffer[]
+---@field goal Vector3|nil
+---@field corner Vector3|nil
+---@field stop integer
+---@field pause number
+---@field side number
+---@field nursery integer
+---@field rank integer
+---@field guiding boolean
+---@field strokes number
 ---@field size number
 ---@field seed number
 ---@field phase number
----@field age number
----@field rest number
----@field dash Vector3|nil
----@field shift Vector3
----@field drift Vector3
----@field look Quaternion
 ---@field heat number
 ---@field air number
 ---@class PufferShoals
 ---@field fish HoneyPuffer[]
+---@field active HoneyPuffer|nil
+---@field facing Quaternion
+---@field age number
+---@field rest number
 ---@field quiet number
----@field guard number
----@field call number
+---@field spent boolean
 ---@field told boolean
 ---@field world PhysicsWorld
----@field camera Camera
+---@field boundary StaticModel
+---@field wave StaticModel
+---@field vent CascadeParticleSystem
+---@field relief CascadeParticleSystem
 local P={}
 P.__index=P
 
 ---@param scene Scene
----@param camera Camera
-function P.new(scene,camera)
-    local self=setmetatable({fish={},world=scene:GetComponent("PhysicsWorld"),camera=camera,
-        quiet=0.,guard=0.,call=0.,told=false},P)
-    for i,n in ipairs(scene:GetChild("Chestnuts"):GetChildren()) do
-        self.fish[i]={node=n,mesh=n:GetComponent("StaticModel"),home=n.position,heading=n.rotation,
-            size=n.scale.x,seed=(.618034*i)%1,phase=2.403*i,age=0.,rest=0.,look=n.rotation,shift=V.ZERO,drift=V.ZERO,heat=0.,air=0.}
+function P.new(scene)
+    local pulse=assert(cache:GetResource("XMLFile","Prefabs/PufferPulse.prefab"))
+    local function shell()
+        local n=scene:InstantiateXML(pulse:GetRoot(),V.ZERO,Q.IDENTITY,LOCAL)
+        n.enabled=false
+        return n:GetComponent("StaticModel")
     end
+    local self=setmetatable({fish={},world=scene:GetComponent("PhysicsWorld"),boundary=shell(),wave=shell(),
+        vent=assert(cache:GetResource("CascadeParticleSystem","Effects/PufferVent.effect")),
+        relief=assert(cache:GetResource("CascadeParticleSystem","Effects/PufferRelief.effect")),
+        facing=Q(0,0,0),age=0.,rest=0.,quiet=0.,spent=false,told=false},P)
+    for i,n in ipairs(scene:GetChild("Chestnuts"):GetChildren()) do
+        local nursery,rank=n.name:match("^Nut(%d+)_(%d+)$")
+        local f={node=n,mesh=n:GetComponent("StaticModel"),home=n.position,heading=n.rotation,
+            nursery=assert(tonumber(nursery)),rank=assert(tonumber(rank)),
+            size=n.scale.x,seed=(.618034*i)%1,phase=2.403*i,neighbours={}}
+        -- Neighbourhoods are fixed: neither fish can leave its own small patch.
+        for _,other in ipairs(self.fish) do
+            if (f.home-other.home).lengthSquared<4.2^2 then
+                f.neighbours[#f.neighbours+1]=other
+                other.neighbours[#other.neighbours+1]=f
+            end
+        end
+        self.fish[i]=f
+    end
+    self:reset()
     return self
 end
 
+function P:stop(rest)
+    self.active,self.age,self.rest,self.spent=nil,0.,rest,false
+    self.boundary.node.enabled,self.wave.node.enabled=false,false
+end
+
 function P:reset()
-    self.quiet,self.guard,self.call=0.,0.,0.
+    self:stop(0.)
+    self.quiet=0.
     for _,f in ipairs(self.fish) do
-        f.dash,f.age,f.rest,f.heat,f.air=nil,0.,0.,0.,0.
-        f.shift,f.drift=V.ZERO,V.ZERO
+        f.heat,f.air=0.,0.
+        f.guiding=false
+        f.pos,f.goal,f.corner=f.home,nil,nil
+        f.stop,f.pause,f.strokes=0,.24+2.64*f.seed,0.
+        f.side=f.seed<.5 and -1. or 1.
         f.node:SetTransform(f.home,f.heading)
+        f.mesh.instanceCustomData=Vector4(f.phase,0.,0.,f.seed)
     end
 end
 
 ---@param f HoneyPuffer
----@param t number
----@param dt number
----@param diver Vector3|nil
----@param eye Vector3
----@param boom Vector3
-local function swim(f,t,dt,diver,world,eye,boom)
-    local phase=f.phase
-    local angle=t*(.67+.21*f.seed)+phase
-    local center=f.home+V(.426*sin(angle),.212*cos(angle*1.68)+.074*sin(angle*3.1),.318*cos(angle))
-    -- Approach from the flanks instead of inflating across the player's view.
-    -- Use the displaced centre for both collision and rendering, and commit on launch.
-    if not f.dash then
-        local steer=V.ZERO
-        if (center-eye).lengthSquared<42 then
-            local along=(center-eye):DotProduct(boom)/max(.01,boom.lengthSquared)
-            local side=center-eye-boom*max(0.,min(.81,along))
-            local gap=side.length
-            local clearance=.65+.52*f.size
-            if gap<clearance and along<1. then
-                local dir=gap>.04 and side:Normalized() or V.RIGHT
-                steer=dir*((clearance-gap)*ease((1.-along)*4.))
+---@param effect CascadeParticleSystem
+local function burst(f,effect)
+    CascadeParticle.SpawnEmitterAtLocation(f.node.scene,effect,f.node.worldPosition,
+        f.node.worldRotation,V.ONE*f.size,true,CASCADE_POOL_AUTO_RELEASE)
+end
+
+---@param from Vector3
+---@param delta Vector3
+local function clear(world,from,delta)
+    return delta.lengthSquared<.0001 or not world:RaycastSingle(Ray(from,delta:Normalized()),delta.length,CollisionLayerStatic).body
+end
+
+-- The tide tunnels are outside the ray's horizontal navmesh. Sweep the whole
+-- hull through open water, leaving each neighbour a clear berth to return to.
+---@param f HoneyPuffer
+---@param from Vector3
+---@param to Vector3
+local function openWater(world,f,from,to)
+    local delta=to-from
+    local length=delta.lengthSquared
+    if length<.0001 then return true end
+    local function passes(point,space)
+        local along=min(1.,(point-from):DotProduct(delta)/length)
+        if along<=0. then return true end
+        return (from+delta*along-point).lengthSquared>=space*space
+    end
+    for _,other in ipairs(f.neighbours) do
+        local space=.433*(f.size+other.size)
+        if not passes(other.pos,space) or not passes(other.home,space) then return false end
+    end
+    return not world:SphereCast(Ray(from,delta:Normalized()),.36*f.size,delta.length,CollisionLayerStatic).body
+end
+
+---@param f HoneyPuffer
+local function plan(world,f)
+    local nextStop=(f.stop+1)%3
+    local target=f.home
+    if nextStop==1 then target=f.home+f.heading*V(.61*f.side,-.27,.93)
+    elseif nextStop==2 then target=f.home+f.heading*V(-1.04*f.side,.52,.18) end
+    if not openWater(world,f,f.pos,target) then
+        -- Try a higher channel, then a lateral one. In a crowded nursery use
+        -- a closer feeding patch, but always return to the original berth.
+        for _,bend in ipairs({V(0,.87,0),f.heading*V(-.86*f.side,.19,-.41),V(0,-.88,0)}) do
+            local via=(f.pos+target)*.5+bend
+            if (via-f.home).lengthSquared<1.48^2 and openWater(world,f,f.pos,via) and openWater(world,f,via,target) then
+                f.corner=via
+                break
             end
         end
-        f.drift=f.drift:Lerp(steer,1.-math.exp(-dt*10.))
-    end
-    center=center+f.drift
-    local target=diver and diver-center
-    local range=target and target.length or math.huge
-    local turn=f.heading*Q(7.*cos(angle),34.*sin(angle*.81),9.*sin(angle*1.31))
-    if target and range>.01 and range<6.4 then
-        local gaze=Q(0,0,0)
-        gaze:FromLookRotation(target:Normalized(),V.UP)
-        turn=turn:Slerp(gaze,ease((6.4-range)/2.8))*Q(0,0,9.*sin(angle*1.5))
-    end
-    local grow=.69+.26*f.seed
-    f.rest=max(0.,f.rest-dt)
-    local warning=false
-    if not diver or (not f.dash and range>3.36) then
-        f.age,f.dash=0.,nil
-    elseif f.dash or f.age>0. or (range<2.68 and f.rest<=0.) then
-        warning=f.age==0.
-        f.age=f.age+dt
-        if not f.dash and f.age>=grow then
-            local ray=range>.015 and target:Normalized() or f.node.direction
-            local reach=max(0.,min(2.19,range-.39*f.size))
-            local wall=world:RaycastSingle(Ray(center,ray),reach+.48,CollisionLayerStatic)
-            if wall.body then reach=min(reach,max(0.,wall.distance-.48)) end
-            f.dash=ray*reach
-            f.look=f.node.rotation
+        if not f.corner then
+            if nextStop~=0 then
+                for _,side in ipairs({f.side,-f.side}) do
+                    local spot=f.home+f.heading*(nextStop==1 and V(.75*side,-.27,.16) or V(-.53*side,.65,-.28))
+                    if openWater(world,f,f.pos,spot) then
+                        f.goal,f.side=spot,side
+                        return
+                    end
+                end
+                if nextStop==2 and openWater(world,f,f.pos,f.home) then
+                    f.goal=f.home
+                    return
+                end
+                f.side=-f.side
+            end
+            f.pause=.48+f.seed
+            return
         end
     end
-    local u=f.age-grow
-    local rush=f.dash and ease(u/.36)*(1.-ease((u-.36)/.71)) or 0.
-    if f.dash and u>=1.07 then
-        f.age,f.dash,f.rest=0.,nil,1.45+1.52*f.seed
+    f.goal=target
+end
+
+---@param f HoneyPuffer
+local function forage(world,f,dt,angle)
+    f.pause=max(0.,f.pause-dt)
+    if not f.goal and f.pause==0. then plan(world,f) end
+    local target=f.corner or f.goal
+    if target then
+        local delta=target-f.pos
+        local d=delta.length
+        if d<.025 then
+            f.pos=target
+            if f.corner then f.corner=nil
+            else
+                f.goal=nil
+                f.stop=target==f.home and 0 or f.stop+1
+                if f.stop==0 then f.side=-f.side end
+                f.pause=(f.stop==1 and 2.41 or 1.76)+.84*f.seed
+            end
+        else
+            local dir=delta/d
+            local alignment=f.node.direction:DotProduct(dir)
+            local speed=(.53+.25*f.seed)*ease((alignment+.22)/1.1)*min(1.,d*5.)
+            local nextPos=f.pos+dir*min(d,speed*dt)
+            for _,other in ipairs(f.neighbours) do
+                if (nextPos-other.pos).lengthSquared<(.433*(f.size+other.size))^2 and (other.pos-f.pos):DotProduct(dir)>0. then
+                    f.goal,f.corner,f.pause=nil,nil,.37+.81*f.seed
+                    return f.node.rotation
+                end
+            end
+            f.pos=nextPos
+            f.strokes=f.strokes+dt*speed*4.
+            local turn=Q()
+            turn:FromLookRotation(dir,V.UP)
+            return turn*Q(0.,0.,sin(angle*2.)*9.)
+        end
     end
-    local desire=ease(f.age/grow)
-    local hot=ease(f.age/grow*1.9)
-    f.air=max(desire,f.air-dt*1.51)
-    f.heat=max(hot,f.heat-dt*2.38)
-    local offset=V.ZERO
-    if f.dash then
-        offset=f.dash*rush
-        turn=f.look*Q(-14.*sin(rush*3.14),0,17.*rush)
-    elseif range<5. and range>.015 then
-        offset=target:Normalized()*(.233*(1.-desire)-.166*desire)*ease((5.-range)/2.)
+    if f.stop==1 then
+        local peck=ease(1.-math.abs(f.pause-1.64)*2.7)+ease(1.-math.abs(f.pause-.83)*3.6)
+        return f.heading*Q(17.+39.*peck,23.*f.side,8.*sin(angle))
+    elseif f.stop==2 then
+        return f.heading*Q(-17.+7.*sin(angle),-f.side*44.*sin(2.2*f.pause),f.side*19.)
     end
-    -- Keep momentum when a flower call interrupts a dash halfway through.
-    f.shift=f.shift+(offset-f.shift)*(1.-math.exp(-dt*(f.dash and 24. or 7.)))
-    local pos=center+f.shift
-    local face=f.node.rotation:Slerp(turn,1.-math.exp(-dt*7.3))
-    f.node:SetTransform(pos,face)
-    f.mesh.instanceCustomData=Vector4(t*(3.4+.759*f.seed)+phase+1.5*f.heat,f.air,f.heat,f.seed)
-    local touch=diver and f.dash and u<=.53 and (pos-diver).length<.365+.435*f.size
-    return touch,warning
+    return f.heading*Q(4.*cos(angle),12.*sin(angle*.81),5.*sin(angle*1.31))
+end
+
+---@param diver Vector3
+---@param g ArkSession|nil
+function P:warn(diver,g)
+    local nearest=radius*radius
+    for _,f in ipairs(self.fish) do
+        local at=f.node.position
+        local delta=diver-at
+        local d=delta.lengthSquared
+        if d<=nearest and clear(self.world,at,delta) then
+            self.active,nearest=f,d
+        end
+    end
+    local f=self.active
+    if not f then return end
+    -- Face the approach once. Swimming overhead or behind the fish must not spin it.
+    local origin=f.node.position
+    local delta=diver-origin
+    self.facing=f.node.rotation
+    if delta.lengthSquared>.01 then self.facing:FromLookRotation(delta:Normalized(),V.UP) end
+    self.boundary.node:SetTransform(origin,Q.IDENTITY,V.ONE*(2.*radius))
+    self.boundary.node.enabled=true
+    self.wave.node.position=origin
+    if g and g.sound then g.sound:emit("puff",origin,.34,.92+.17*f.seed) end
+    if g and not self.told and g.journey.visible<=0 then
+        g.journey:notify(hint,charge+travel)
+        self.told=true
+    end
+end
+
+---@param diver Vector3
+---@param g ArkSession|nil
+function P:pressure(t,dt,diver,g)
+    if not self.active and self.rest<=0 then self:warn(diver,g) end
+    local f=self.active
+    if not f then return end
+    local origin=self.wave.node.position
+    local delta=diver-origin
+    -- A little hysteresis at the lip keeps a circling swimmer from retriggering the cue.
+    if self.age<charge and delta.length>radius+.3 then
+        self:stop(.7)
+        if g and g.journey.toast==hint then g.journey.visible=0. end
+        return
+    end
+    local before=self.age
+    self.age=before+dt
+    local u=(self.age-charge)/travel
+    self.boundary.instanceCustomData=Vector4(min(1.,self.age/charge),0.,1.-ease(u),0.)
+    if u<0 then return end
+    if before<charge and g and g.sound then g.sound:emit("stroke",origin,.46,.78) end
+    local front=.43*f.size+(radius-.43*f.size)*ease(u)
+    self.wave.node.scale=V.ONE*(2.*front)
+    self.boundary.node.enabled=u<1.
+    self.wave.node.enabled=true
+    self.wave.instanceCustomData=Vector4(min(1.,u),1.,1.-ease((self.age-charge-travel)/fade),0.)
+    -- Sample the last sweep even if a long frame crosses the entire wave.
+    if not self.spent and before<charge+travel and delta.length<=front then
+        self.spent=true
+        if g and g.bruise<=0 and g.hp>0 and clear(self.world,origin,delta) then
+            g.hp=max(0.,g.hp-2.)
+            g.hurt=max(g.hurt,.18)
+            g.journey.survive=0.
+            if g.test then g.report("VH/GRAZE "..f.node.name.." hp="..g.hp.." t="..t) end
+        end
+    end
+    if self.age>=charge+travel+fade then self:stop(1.74) end
+end
+
+-- The nursery by the bell gathers at the pickup. Beyond the chart, successive
+-- families follow for one stretch, then turn back at the next pump.
+---@param f HoneyPuffer
+---@param diver Vector3
+---@param g ArkSession
+local function escort(f,diver,g)
+    local i,k=f.nursery,f.rank
+    if i==2 and g.journey.step==7 and not g.dial.received[1] then
+        local spot=g.dial.west+V(-.43+1.31*cos(k*2.4),-.62+.43*sin(k*3.83),1.49*sin(k*2.4))
+        return spot,(diver-g.dial.west).length<8.5 and g.dial.lift==0.
+    end
+    if not g.journey.key or i<10 or k>4 then return end
+    local distance=diver.z-f.home.z
+    if distance< -6 or distance>(i==15 and 34 or 19) or math.abs(diver.x-f.home.x)>8 then return end
+    local side=k%2==0 and -1 or 1
+    local rising=i==15 and diver.z>g.network.impellers[3].worldPosition.z+2.
+    local depth=rising and -.97-.18*k or -.43+.82*sin(k*2.1)
+    local at=diver+V(side*(1.32+.33*cos(k)),depth,rising and .55*k or -.38-.32*k)
+    if i>=14 then at=V(max(-27.92,min(-24.08,at.x)),at.y,at.z) end
+    return at,false
 end
 
 ---@param t number
@@ -139,40 +306,78 @@ end
 ---@param diver Vector3|nil
 ---@param g ArkSession|nil
 function P:update(t,dt,diver,g)
-    self.guard=max(0.,self.guard-dt)
+    self.rest=max(0.,self.rest-dt)
     self.quiet=max(0.,self.quiet-dt)
-    self.call=max(0.,self.call-dt)
-    local eye=self.camera.node.worldPosition
-    -- A tracking shot without a swimmer still needs breathing room at the lens.
-    local boom=diver and diver-eye or self.camera.node.worldDirection*1.54
     if g and diver and g.player.resonating>0 then
+        if self.active then
+            burst(self.active,self.relief)
+            if g.journey.visible<=0 or g.journey.toast==hint then
+                g.journey:notify("蜜栗豚收起了刺，趁现在游过去",2.1)
+            end
+        end
         self.quiet=4.
-        if g.journey.visible>0 and g.journey.toast==hint then
-            g.journey:notify("蜜栗豚收起了刺，趁现在游过去",2.1)
-        end
     end
-    if self.quiet>0 then diver=nil end
+    local helping=g and diver and ((g.journey.step>=7 and diver.z<48) or g.journey.key)
+    local soothed=self.quiet>0 or helping
+    if diver and not soothed then self:pressure(t,dt,diver,g)
+    elseif self.active then self:stop(0.) end
+
+    local fill=self.age/(charge*.77)
+    local blend=1.-math.exp(-dt*4.7)
+    local eye=diver or (g and g.player:point())
     for _,f in ipairs(self.fish) do
-        local touch,warning=swim(f,t,dt,diver,self.world,eye,boom)
-        if g and warning then
-            if g.sound and self.call<=0 then
-                g.sound:emit("puff",f.node.position,.34,.92+.17*f.seed)
-                self.call=1.28
+        local active=f==self.active
+        local previous=f.air
+        f.air=max(active and ease(fill) or 0.,f.air-dt*1.8)
+        f.heat=max(active and ease(fill*1.9) or 0.,f.heat-dt*2.6)
+        local angle=t*(.86+.22*f.seed)+f.phase
+        local turn=f.heading
+        local spot,inflating
+        if helping then spot,inflating=escort(f,diver,g) end
+        if spot or f.guiding then
+            local delta=(spot or f.home)-f.pos
+            local length=delta.length
+            f.guiding=spot~=nil or length>.15
+            f.goal,f.corner=nil,nil
+            if length>.02 then
+                local speed=spot and (f.nursery==2 and 2.4 or 8.9) or 3.44
+                local stride=delta*min(1.,dt*4.8,dt*speed/length)
+                if clear(self.world,f.pos,stride) then
+                    f.pos=f.pos+stride
+                    f.strokes=f.strokes+stride.length*3.
+                end
+                turn=Q()
+                turn:FromLookRotation(delta:Normalized(),V.UP)
             end
-            if not self.told and g.journey.visible<=0 then
-                g.journey:notify(hint,3.1)
-                self.told=true
+            if inflating then
+                f.air=min(1.,previous+dt*1.8)
+                f.heat=f.air*.64
+            elseif previous>=.5 and f.air<.5 then burst(f,self.relief) end
+            if spot and g and g.dial.supported and f.nursery==15 and diver.y< -1.7 and (t+f.seed)%.76<dt then
+                burst(f,self.relief)
+            end
+        elseif active then
+            turn=self.facing
+        elseif diver and (diver-f.pos).lengthSquared<2.83^2 then
+            -- Look, don't pursue. A neighbour's alarm travels out through the shoal.
+            local delta=diver-f.pos
+            local side=(f.heading*V.RIGHT):DotProduct(delta)/max(.65,delta.length)
+            local lag=self.active and self.age-(self.wave.node.position-f.pos).length*.11 or 0.
+            local startle=ease(lag*6.)*ease((.83-lag)*2.)
+            turn=f.heading*Q(-9.-21.*startle,38.*side,side*(16.+14.*startle))
+        elseif eye and (eye-f.home).lengthSquared<62^2 then
+            local before=f.pause
+            turn=forage(self.world,f,dt,angle)
+            -- The second bite dislodges a small cloud of plankton at the lip.
+            if f.stop==1 and before>.72 and f.pause<=.72 and (eye-f.pos).lengthSquared<12^2 then
+                CascadeParticle.SpawnEmitterAtLocation(f.node.scene,self.relief,f.node:LocalToWorld(V(0,-.04,.37)),
+                    f.node.worldRotation,V.ONE*(.24*f.size),true,CASCADE_POOL_AUTO_RELEASE)
             end
         end
-        if g and touch and self.guard<=0 and g.bruise<=0 and g.hp>0 then
-            -- Shared graze window, separate from the ray's attack immunity.
-            self.guard=1.25
-            g.hp=max(0.,g.hp-2.)
-            g.hurt=max(g.hurt,.18)
-            g.journey.survive=0.
-            if g.sound then g.sound:emit("stroke",f.node.position,.337,1.52) end
-            if g.test then g.report("VH/GRAZE "..f.node.name.." hp="..g.hp.." t="..t) end
-        end
+        local pos=active and self.wave.node.position or f.pos+V.UP*(.047*sin(angle)*(1.-f.heat))
+        f.node:SetTransform(pos,f.node.rotation:Slerp(turn,blend))
+        f.mesh.instanceCustomData=Vector4(t*(3.4+.759*f.seed)+f.phase+f.strokes+1.5*f.heat,f.air,f.heat,f.seed+(soothed and not inflating and 1 or 0))
+        if previous<.46 and f.air>=.46 then burst(f,self.vent) end
     end
 end
 return P

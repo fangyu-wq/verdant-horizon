@@ -1,145 +1,212 @@
-// A honey-coloured back, milk belly and wet, inset eyes. UV strips are the rig.
+// 蜜栗豚. Match the linkage / finish tiles in _proc/Puffer.lua.
 shader_type spatial;
-render_mode shading_model_pbr, cull_disabled;
-uniform sampler2D pores : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+render_mode shading_model_clearcoat, cull_disabled;
+uniform sampler2D enamel : filter_linear_mipmap, repeat_enable;
 varying vec3 rest;
-varying vec3 mood;
+varying vec4 mood;
+varying float visibility;
 
-void vertex() {
-    float part=floor(UV.x*.5);
-    float t=INSTANCE_CUSTOM.x;
-    float swell=INSTANCE_CUSTOM.y;
-    float angry=INSTANCE_CUSTOM.z;
-    float seed=INSTANCE_CUSTOM.w;
-    vec3 p=VERTEX;
-    rest=p;
-    mood=vec3(swell,angry,seed);
-    float side=sign(p.x);
-    float flutter=sin(t*3.47+side*.23);
-    float breath=.006*sin(1.07*t)*(1.-swell);
-    if (part<.5) {
-        float aft=min(0.,p.z/.285);
-        vec3 radial=vec3(p.x,p.y-.025*aft*aft,p.z);
-        radial.xy/=1.-.39*aft*aft;
-        radial/=vec3(.234,.213,.285);
-        VERTEX=mix(p+breath*radial,radial*.385,swell);
-        NORMAL=normalize(mix(NORMAL,radial,swell));
-    } else if (part<2.5) {
-        vec3 socket=vec3(.134*side,.036,.223);
-        vec3 d=p-socket;
-        if (part<1.5) {
-            float blink=smoothstep(.996,.9998,cos(t*.412+seed*8.));
-            VERTEX.y+=angry*(side*d.x*.43-.25*d.y);
-            VERTEX.y=mix(VERTEX.y,socket.y+.04*d.y,blink);
-        } else {
-            VERTEX.y+=angry*(side*d.x*.79-.032);
-            VERTEX.z+=angry*.056;
-        }
-        VERTEX+=vec3(.063*side,.02,.109)*swell+normalize(socket)*breath;
-    } else if (part<3.5) {
-        float u=abs(p.x)-.208;
-        VERTEX.x+=side*(.144*swell-.28*u*flutter*flutter+breath);
-        VERTEX.y+=u*(.73*flutter+.35*angry);
-        VERTEX.z+=.031*swell+u*.31*cos(t*3.47);
-        NORMAL.x-=side*.71*flutter*NORMAL.y;
-        NORMAL=normalize(NORMAL);
-    } else if (part<4.5) {
-        float wag=sin(t*2.25+p.z*8.1);
-        VERTEX.x+=wag*(.31+.19*angry)*max(0.,-p.z-.225);
-        VERTEX.z-=.118*swell;
-        VERTEX.y+=.013*flutter;
-    } else if (part<5.5) {
-        VERTEX.x+=.026*flutter;
-        VERTEX.y+=.179*swell+breath;
-    } else if (part<7.5) {
-        VERTEX.z+=.101*swell+breath+.008*angry;
-        VERTEX.y+=(p.y+.027)*(.17*sin(t*1.83)+.36*swell)+p.x*p.x*(6.-12.*angry);
-        VERTEX.x*=1.-.25*angry;
-    } else {
-        VERTEX*=.39+.61*smoothstep(.33,.94,swell);
-    }
+vec2 pivot(vec2 p,float a) {
+    return p*cos(a)+vec2(-p.y,p.x)*sin(a);
 }
 
-float spot(vec2 xy,float radius) {
-    return 1.-smoothstep(radius-.028,radius+.028,length(xy));
+void vertex() {
+    float rig=floor(UV.x*.5);
+    mood=INSTANCE_CUSTOM;
+    // The lens can pass through the shoal. Fade at the lens, never displace the fish.
+    float range=length(MODEL_MATRIX[3].xyz-CAMERA_POSITION_WORLD);
+    visibility=smoothstep(.72,1.65,range/length(MODEL_MATRIX[0].xyz));
+    float t=mood.x;
+    // Fold the fins first. The valves snap open midway through the breath.
+    float air=mood.y;
+    float hot=mood.z;
+    float swell=smoothstep(.22,.7,air);
+    float preload=hot*(1.-swell);
+    float happy=step(1.,mood.w)*(1.-swell);
+    vec3 p=VERTEX;
+    rest=p;
+    float side=sign(p.x);
+    vec3 axis=COLOR.rgb*2.-1.;
+    vec3 hull=vec3(.242,.22,.281);
+    vec3 lift=(vec3(.43)-hull)*swell+.004*sin(t*1.07)*(1.-swell);
+    vec3 carriage=lift+.019*smoothstep(.07,.49,air);
+    if (rig<.5) {
+        vec3 radial=p/hull;
+        VERTEX+=lift*radial;
+        NORMAL=normalize(mix(NORMAL,radial,swell));
+    } else if (rig<3.5) {
+        VERTEX+=axis*carriage;
+        if (rig>2.5) {
+            // Leave the shank in the socket while the tapered outer stage extends.
+            float delay=.075*(1.-axis.y);
+            float extend=smoothstep(.41+delay,.74+delay,air);
+            vec3 stem=p-hull*1.058*axis;
+            float h=dot(stem,axis);
+            float flare=smoothstep(-.069,-.06,h)*extend;
+            VERTEX+=axis*(.102*extend-.012+.132*flare*smoothstep(-.063,.021,h));
+            VERTEX+=(stem-axis*h)*.73*flare;
+        }
+    } else if (rig<4.5 || rig>10.5) {
+        // The little sunshade follows the same socket as the glass underneath.
+        vec3 center=vec3(side*.122,.034,.238);
+        if (rig>10.5) {
+            vec3 across=vec3(.848,0.,-side*.53);
+            float angle=side*(-.13+.91*hot+.08*sin(t*1.51));
+            vec2 xy=vec2(dot(p-center,across),p.y-center.y);
+            vec2 n=vec2(dot(NORMAL,across),NORMAL.y);
+            vec2 shift=pivot(xy,angle)-xy;
+            VERTEX+=across*shift.x+vec3(0.,shift.y,0.);
+            vec2 tilt=pivot(n,angle)-n;
+            NORMAL+=across*tilt.x+vec3(0.,tilt.y,0.);
+        }
+        VERTEX+=(VERTEX-center)*(.27*swell);
+        VERTEX+=vec3(side*.51,.16,.855)*lift;
+    } else if (rig<5.5) {
+        VERTEX+=axis*lift;
+    } else if (rig<7.5) {
+        float beat=sin(t*3.26+side*.32);
+        if (rig>6.5) {
+            float reach=abs(p.x)-.245;
+            float angle=side*mix(.7*beat-.19,1.22-.66*swell+.08*beat,hot);
+            VERTEX.xy=pivot(vec2(side*reach,p.y+.18*reach*axis.y*beat),angle)+vec2(side*.245,0.);
+            VERTEX.z+=reach*(.27*cos(t*3.26)-.43*hot);
+            NORMAL.xy=pivot(NORMAL.xy,angle);
+        }
+        VERTEX+=vec3(side,0.,.19)*carriage;
+    } else if (rig<8.5) {
+        VERTEX+=(p-vec3(0.,-.032,.275))*(.29*swell);
+        VERTEX+=vec3(0.,-.145,.989)*lift;
+        VERTEX.x*=1.+.23*happy;
+        VERTEX.y+=(p.y+.032)*(.13*sin(t*1.77)+.28*hot-.39*happy)+happy*(p.x*p.x*10.-.008);
+        VERTEX.z+=.014*hot;
+    } else if (rig<9.5) {
+        float bend=(.32*sin(t*1.42)+.11*sin(t*3.1))*(1.-.79*hot+.42*happy);
+        bend*=smoothstep(.242,.266,p.y);
+        VERTEX.xy=pivot(p.xy-vec2(0.,.244),bend)+vec2(0.,.244);
+        NORMAL.xy=pivot(NORMAL.xy,bend);
+        VERTEX.y-=.054*preload*smoothstep(.249,.317,p.y);
+        VERTEX+=vec3(0.,.982,.19)*carriage;
+    } else {
+        float wag=sin(t*2.1)*(.59+.26*hot)*smoothstep(.31,.36,-p.z);
+        VERTEX.xz=pivot(p.xz+vec2(0.,.33),wag)-vec2(0.,.33+lift.z);
+        NORMAL.xz=pivot(NORMAL.xz,wag);
+    }
+    // Settle before the pulse. Releasing pressure doesn't kick the shell back out.
+    float kick=.058*smoothstep(.48,.68,air)*(1.-smoothstep(.68,.91,air))*smoothstep(.78,1.,hot);
+    vec3 compact=mix(vec3(.85,.79,.95),vec3(1.+kick),swell)-vec3(.12,.14,0.)*preload;
+    VERTEX*=compact;
+    NORMAL=normalize(NORMAL/compact);
+}
+
+float spot(vec2 v,float r) {
+    return 1.-smoothstep(r-.026,r+.026,length(v));
 }
 
 void fragment() {
-    float part=floor(UV.x*.5);
-    float hot=mood.y;
+    float rig=floor(UV.x*.5);
+    float finish=floor(UV.y*.5);
     vec3 p=rest;
-    vec3 honey=mix(vec3(1.,.362,.034),vec3(1.,.685,.081),mood.z);
-    honey=mix(honey,vec3(1.,.105,.039),hot);
-    vec3 milk=vec3(1.,.906,.648);
-    vec3 ink=vec3(.035,.013,.019);
-    float edge=pow(1.-clamp(abs(dot(VIEW,NORMAL)),0.,1.),3.);
-    float rough=.469;
-    vec3 light=vec3(0.);
-    vec3 col=ink;
-    if (part<.5) {
-        vec2 st=vec2(UV.x*1.25,UV.y);
-        vec3 noise=texture(pores,st*vec2(3.,1.5)+mood.z).rgb;
-        vec3 skin=texture(grain,st*vec2(6.,3.)).rgb;
-        float stripe=p.y+.058+.022*sin(17.*p.z)+.012*(noise.r-.5);
-        col=mix(milk,honey,smoothstep(-.009,.011,stripe));
-        vec3 coat=mix(vec3(.082,.263,.242),vec3(.393,.123,.037),mood.z);
-        coat=mix(coat,vec3(.377,.038,.051),hot);
-        float cape=smoothstep(.052,.072,p.y-p.z*.34+.012*sin(36.*p.z)+.017*noise.g);
-        col=mix(col,coat,cape);
-        // Dot chains follow the shoulder, never crossing the eyes or the muzzle.
-        vec2 tiles=vec2(atan(p.x,p.z)*3.82,asin(clamp(p.y/.219,-1.,1.))*3.79);
-        tiles.x+=.5*mod(floor(tiles.y),2.);
-        float r=.19+.071*sin(dot(floor(tiles),vec2(1.78,2.3))+mood.z*5.);
-        float aa=clamp(fwidth(tiles.y)*.5,.026,.15);
-        float d=length(fract(tiles)-.5);
-        float dotMask=(1.-smoothstep(r-aa,r+aa,d))*smoothstep(.024,.081,stripe)*(1.-smoothstep(.096,.17,p.z));
-        col=mix(col,mix(ink,milk,cape),dotMask*.93);
-        float cheek=length((vec2(abs(p.x),p.y)-vec2(.158,-.055))*vec2(16.,26.));
-        col=mix(col,vec3(1.,.128,.099),(1.-smoothstep(.12,1.23,cheek))*smoothstep(.1,.16,p.z));
-        vec2 face=vec2(abs(p.x),p.y);
-        float freckles=spot((face-vec2(.134,-.041))*23.,.103)+spot((face-vec2(.154,-.054))*23.,.076);
-        freckles+=spot((face-vec2(.163,-.036))*23.,.092);
-        col=mix(col,milk,freckles*.93*smoothstep(.1,.16,p.z));
-        float socket=length((face-vec2(.134,.036))*vec2(15.,11.9));
-        col*=1.-.43*(1.-smoothstep(.65,1.31,socket))*smoothstep(.1,.19,p.z);
-        col*=.89+.23*noise.r+.182*(skin.g-.5);
-        col*=mix(vec3(.43,.58,.71),vec3(1.),smoothstep(-.219,.008,p.y));
-        rough=.394+.21*skin.g;
-        light=col*(.169+.267*edge+.078*hot);
-    } else if (part<1.5) {
-        vec2 eye=vec2(((abs(p.x)-.134)*.829-(p.z-.223)*.559)*sign(p.x)/.068,(p.y-.036)/.077);
-        float radius=length(eye);
-        float rays=sin(atan(eye.y,eye.x)*32.)*.5+.5;
-        vec3 iris=mix(vec3(.038,.27,.232),vec3(.83,.429,.064),hot);
-        col=mix(ink,iris*(.52-.55*eye.y+.47*rays),spot(eye,.92));
-        col=mix(col,vec3(.006,.003,.012),spot(eye+vec2(.071*sign(p.x),-.086),.743-.104*hot));
-        col+=vec3(.054,.093,.098)*smoothstep(.16,.89,eye.y)*spot(eye,.94);
-        float spark=spot(eye-vec2(.218,.396),.192)+.73*spot(eye+vec2(.292,.463),.087);
-        float glass=smoothstep(.31,.87,eye.y+.29*eye.x*eye.x)*spot(eye,.935);
-        light=vec3(1.82,2.,1.96)*spark+iris*smoothstep(.6,.84,radius)*spot(eye,.918)*.32+vec3(.036,.117,.164)*glass;
-        rough=.118;
-    } else if (part>2.5 && part<5.5) {
-        float u=part<3.5?(abs(p.x)-.208)/.167:part<4.5?(-p.z-.177)/.321:(p.y-.151)/.118;
-        float rib=.5+.5*cos(atan(p.y+.014,p.z-.07)*61.);
-        col=mix(honey,milk,.22*rib+.68*smoothstep(.79,.92,u));
-        col*=1.-.73*smoothstep(.53,.6,u)*(1.-smoothstep(.66,.73,u));
-        light=col*(.36+.49*edge);
-    } else if (part>5.5 && part<6.5) {
-        col=vec3(.96,.262,.129);
-        rough=.291;
-        light=col*.26;
-    } else if (part>6.5 && part<7.5) {
-        float tongue=1.-smoothstep(.017,.021,length(vec2(p.x*.82,p.y+.052)));
-        col=mix(ink,vec3(.843,.095,.091),tongue);
-        light=col*.26;
-    } else if (part>7.5) {
-        col=mix(honey,milk,smoothstep(.39,.434,length(p)));
-        light=col*.47;
+    float t=mood.x;
+    float hot=mood.z;
+    float seed=fract(mood.w);
+    float happy=step(1.,mood.w)*(1.-hot);
+    vec3 brass=vec3(1.,.514,.17);
+    vec3 milk=vec3(.99,.892,.67);
+    vec3 shell=mix(vec3(1.,.21,.019),vec3(1.,.535,.041),seed);
+    vec3 rubber=vec3(.012,.043,.059);
+    vec3 led=vec3(.036,1.,.89);
+    vec3 orm=texture(enamel,UV*vec2(1.43,1.07)+seed).rgb;
+    float rim=pow(1.-clamp(abs(dot(VIEW,NORMAL)),0.,1.),3.);
+    vec3 col=rubber;
+    vec3 glow=vec3(0.);
+    float metal=.09;
+    float rough=.24+.24*orm.g;
+    float coat=.7;
+    if (finish<.5) {
+        coat=.15;
+        if (rig<.5) {
+            // Corrugated pressure bladder, visible only between the tiles.
+            float rib=.5+.5*cos(p.z*258.);
+            col=rubber*(.65+.78*rib);
+            float face=smoothstep(.13,.143,p.z);
+            float belly=1.-smoothstep(-.07,-.066,p.y+.023*cos(p.x*17.));
+            col=mix(col,mix(shell,milk,belly),face);
+            // The three ivory petals echo the seed mark on the ark.
+            vec2 mark=vec2(abs(p.x),p.y);
+            float leaf=spot((mark-vec2(0.,.144))*vec2(91.,53.),1.);
+            leaf+=spot(pivot(mark-vec2(.028,.132),-.66)*vec2(50.,119.),1.);
+            col=mix(col,milk,face*leaf);
+            float socket=length((mark-vec2(.122,.034))*vec2(1.2,1.))*(1.+.48*smoothstep(.22,.7,mood.y));
+            col*=1.-.59*face*(1.-smoothstep(.084,.113,socket));
+            col*=mix(vec3(.46,.6,.75),vec3(1.),smoothstep(-.22,.064,p.y));
+            float seam=1.-smoothstep(.002,.005,abs(p.z-.153));
+            col=mix(col,rubber,seam);
+            glow=led*(.2+1.09*hot)*smoothstep(.77,.99,rib)*(1.-face);
+            coat=face*.83;
+        }
+    } else if (finish<2.5) {
+        col=finish<1.5?shell:milk;
+        vec2 uv=abs(fract(UV)-.5);
+        float edge=max(uv.x,uv.y);
+        col=mix(col,brass,smoothstep(.361,.38,edge));
+        col*=1.-.49*smoothstep(.378,.391,edge);
+        float chip=smoothstep(.08,.42,orm.b);
+        col=mix(col,vec3(.23,.16,.093),chip*.69);
+        metal+=chip*.56;
+    } else if (finish<4.5) {
+        col=finish<3.5?brass:vec3(.053,.097,.132);
+        metal=.7;
+        rough=.12+.25*orm.g;
+        glow=col*(.11+.28*rim);
+    } else if (finish<5.5) {
+        vec2 eye=vec2(((abs(p.x)-.122)*.848-(p.z-.238)*.53)*sign(p.x),p.y-.034)/.071;
+        vec2 iris=eye+vec2(.085*sign(p.x)+.066*sin(t*.77),-.053*cos(t*.94));
+        float wink=smoothstep(.994,.999,cos(t*.48+seed*8.+.4))*(1.-hot);
+        float lid=1.-smoothstep(.023,.093,eye.y-.61*sign(p.x)*eye.x);
+        float ring=spot(iris,.641)-spot(iris,.482);
+        float arc=1.-smoothstep(.08,.157,length(vec2(max(abs(eye.x)-.43,0.),eye.y-.17+1.16*eye.x*eye.x)));
+        float glare=lid*spot(eye,.65)*(1.-.86*spot(eye+vec2(0.,.14),.25));
+        float blink=1.-smoothstep(.057,.12,length(vec2(max(abs(eye.x)-.39,0.),eye.y)));
+        float glyph=mix(mix(mix(ring,glare,hot),blink,wink),arc,happy);
+        float glint=spot(iris-vec2(.159,.235),.142)+.52*spot(iris+vec2(.193,.244),.061);
+        col=vec3(.004,.017,.031);
+        glow=led*(1.61*glyph+.057*spot(iris,.66)*(1.-max(wink,happy)));
+        glow+=vec3(1.57,2.,2.)*glint*(1.-max(wink,happy))*(1.-.87*hot);
+        glow+=vec3(.059,.146,.209)*smoothstep(.29,.94,eye.y+.29*eye.x*eye.x);
+        rough=.107;
+        coat=.98;
+    } else if (finish<6.5) {
+        col=led*.37;
+        float bulb=pow(clamp(abs(dot(VIEW,NORMAL)),0.,1.),2.);
+        glow=led*(.39+bulb*(1.35+.48*sin(t*2.73)+hot*.97))+vec3(.44)*bulb*bulb;
+    } else if (finish<7.5) {
+        col=vec3(1.,.136,.084);
+        glow=col*(.75+happy*.74);
+    } else if (finish<8.5) {
+        float u=rig<8.?(abs(p.x)-.245)/.158:(-p.z-.317)/.186;
+        col=mix(shell,rubber,smoothstep(.35,.4,u));
+        col=mix(col,brass,smoothstep(.47,.52,u));
+        col=mix(col,milk,smoothstep(.53,.58,u));
+        col*=.91+.09*cos(atan(p.y,p.z-.052)*62.);
+        glow=led*(.37+rim)*smoothstep(.69,.92,u);
+    } else if (finish<9.5) {
+        col=vec3(.023,.002,.006);
+        glow=vec3(.81,.094,.061)*(1.-smoothstep(.017,.02,length(vec2(p.x,p.y+.063))));
+    } else {
+        vec3 axis=COLOR.rgb*2.-1.;
+        float tip=dot(p-vec3(.242,.22,.281)*1.058*axis,axis);
+        col=mix(rubber,brass,smoothstep(-.069,-.064,tip));
+        col=mix(col,milk,smoothstep(-.056,-.051,tip));
+        glow=led*smoothstep(-.045,.012,tip)*(.31+hot*1.68);
+        metal=.52;
     }
-    ALBEDO=col;
-    EMISSION=light;
+    ALBEDO=col*(.78+.25*orm.r-.16*(orm.g-.5));
+    EMISSION=glow+col*(.17+.26*rim);
+    ALPHA=visibility;
+    ALPHA_HASH_SCALE=1.;
     ROUGHNESS=rough;
-    METALLIC=0.;
-    SPECULAR=.39;
+    METALLIC=metal;
+    SPECULAR=.46;
+    CLEARCOAT=coat;
+    CLEARCOAT_ROUGHNESS=.12+.16*orm.g;
 }

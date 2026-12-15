@@ -89,10 +89,10 @@ local function causeway(scene)
     root.position=V(-26,12,-128)
     local b=K.new()
     for j=0,11 do
-        K.box(b,"DeckStone",V(0,-.76,5+j*10),11,1.52,9.99,.2)
+        K.box(b,"Slipway",V(0,-.76,5+j*10),11,1.52,9.99,.2)
         for s=-1,1,2 do
             K.box(b,"Steel",V(s*5.54,-1.73,5+j*10),.86,2.6,10,.09)
-            if j%5~=2 then K.box(b,"Copper",V(s*5.29,.33,5+j*10),.52,.78,9.8,.07) end
+            if j%5~=2 then K.milled(b,"TideKeel",V(s*5.29,.33,5+j*10),.52,.78,9.8,.07) end
         end
     end
     for j=0,4 do
@@ -106,7 +106,7 @@ local function causeway(scene)
             local foot=V(s*6.8,-5,z)
             local crown=V(s*10,42-j*5,z+10)
             K.beam(b,"Ivory",foot,crown,2.35,3.55,.24)
-            K.beam(b,"Copper",crown-V(0,6,0),crown+V(0,3,0),1.22,1.54,.1)
+            K.beam(b,"TideKeel",crown-V(0,6,0),crown+V(0,3,0),1.22,1.54,.1)
             for k=0,3 do
                 K.pipe(b,"Steel",V(s*5.85,-.5,z-23+k*5.4),crown-V(0,2*k,0),.137)
                 K.pipe(b,"Steel",V(s*5.85,-.5,z+30-k*4.7),crown-V(0,2*k,0),.137)

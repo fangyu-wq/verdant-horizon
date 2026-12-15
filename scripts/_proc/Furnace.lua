@@ -11,8 +11,16 @@ local function radial(degrees)
     local yaw=Q(degrees,V.UP)
     return yaw*V.FORWARD,yaw*V.RIGHT,yaw
 end
+
+---@type table<string,table<string,string>>
+local finishes={
+    Armature={TideSteel="PressSteel",TideBronze="PressBronze",TideAmber="PressAmber",
+        TideEnamel="PressEnamel",Gunmetal="PressIron",Chrome="PressChrome"},
+    Rotor1={TideSteel="DieSteel",TideBronze="DieBronze",TideAmber="DieAmber"},
+    Rotor2={TideSteel="FeedSteel",TideBronze="FeedBronze",TideAmber="FeedAmber"},
+}
 local function assembly(root,b,name,p)
-    return K.limits(K.place(root,b,name,p),116,90)
+    return K.limits(K.place(root,b,name,p,nil,finishes[name]),116,90)
 end
 
 local function dial(root)
@@ -252,17 +260,17 @@ local function outriggers(b,s)
     -- A braced knee takes the load behind each pair of dampers.
     K.lathe(b,"Obsidian",{{.1,-1.8},{3.01,-1.8},{3.01,-.71},{2.51,-.1},{2.04,.33},{.05,.33}},heel,12)
     ring(b,"TideBronze",heel-U*.67,2.98,.135,24)
-    beam(b,"Gunmetal",heel+F,elbow+F,3.54,3.65,.38)
-    beam(b,"TideSteel",elbow+F,head+F,2.77,3.49,.32)
+    K.strut(b,"Gunmetal",heel+F,elbow+F,3.54,3.65,.38)
+    K.strut(b,"TideSteel",elbow+F,head+F,2.77,3.49,.32)
     ram(b,heel-F*.92,elbow-F*1.29,.854)
     ram(b,elbow-F*1.29,head-F*1.27,.682)
     local clevis=V(6.64*s,8.24,-1.87)
-    beam(b,"TideSteel",clevis,elbow-F*.38,1.24,1.39,.144)
+    K.strut(b,"TideSteel",clevis,elbow-F*.38,1.24,1.39,.144)
     bearing(b,elbow-F*2.24,1.78)
     bearing(b,head-F*2.16,1.37)
     bearing(b,heel-F*1.75,1.47)
     local spur=V(s*4.31,3.31,-.7)
-    beam(b,"Gunmetal",heel,spur,1.62,1.98,.17)
+    K.strut(b,"Gunmetal",heel,spur,1.62,1.98,.17)
     ram(b,spur,clevis,.58)
     bearing(b,clevis-F*.82,.984)
     bearing(b,spur-F,1.026)
@@ -327,9 +335,9 @@ local function crucible(b)
         shell(b,"TideSteel",20.08,23.93,5.17,3.89,a-6,21,.344,6)
         local front=Q(a+1.5,U)*Q(-13,X)
         b:Push(Q(a+1.5,U)*F*4.723+U*1.95,front)
-        box(b,"Gunmetal",V.ZERO,1.09,.774,.126,.059)
+        K.milled(b,"Gunmetal",V.ZERO,1.09,.774,.126,.059)
         for j=-2,2 do
-            box(b,"TideBronze",V(0,j*.142,.092),.97,.062,.108,.018,Q(21,X))
+            K.milled(b,"TideBronze",V(0,j*.142,.092),.97,.062,.108,.018,Q(21,X))
             box(b,"Ember",V(0,j*.142-.043,.067),.86,.012,.01,.003)
         end
         for s=-1,1,2 do
@@ -374,8 +382,8 @@ local function drum(root,upper)
         if i%3==0 then
             local pivot=d*2.76+U*.96
             pipe(b,"Gunmetal",pivot-t*.58,pivot+t*.58,.429,16)
-            beam(b,"TideSteel",pivot,d*2.44+U*2.13,.776,.721,.14)
-            beam(b,"TideBronze",d*2.49+U*2.01,d*1.89+U*2.37,.627,.493,.087)
+            K.strut(b,"TideSteel",pivot,d*2.44+U*2.13,.776,.721,.14)
+            K.strut(b,"TideBronze",d*2.49+U*2.01,d*1.89+U*2.37,.627,.493,.087)
             box(b,"Ember",d*1.93+U*2.311,.657,.31,.316,.069,q)
         end
     end
@@ -450,7 +458,7 @@ local function console(b)
                 pipe(b,"Chrome",screw,screw+d*.012,.023,6)
             end
         else
-            box(b,"TideSteel",d*.79+U*.766,.232,.865,.211,.036,q*Q(-9,X))
+            K.milled(b,"TideSteel",d*.79+U*.766,.232,.865,.211,.036,q*Q(-9,X))
             for j=1,5 do box(b,j>3 and "Ember" or "Beam",d*(.962-j*.021)+U*(.369+j*.135),.132,.033,.044,.007,q) end
         end
     end
@@ -476,10 +484,10 @@ local function console(b)
     for s=-1,1,2 do
         local p=V(s*.91,1.119,-.352)
         local h=V(s*1.158,1.54,-.61)
-        beam(b,"Gunmetal",V(.37*s,.87,0),V(.738*s,1.576,.411),.297,.312,.061)
+        K.strut(b,"Gunmetal",V(.37*s,.87,0),V(.738*s,1.576,.411),.297,.312,.061)
         gauge(b,s)
-        beam(b,"TideSteel",V(.47*s,.692,.12),p,.279,.347,.067)
-        beam(b,"TideAmber",p,h,.126,.131,.027)
+        K.strut(b,"TideSteel",V(.47*s,.692,.12),p,.279,.347,.067)
+        K.strut(b,"TideAmber",p,h,.126,.131,.027)
         bearing(b,p-F*.113,.186)
         pipe(b,"TideBronze",h-X*.21,h+X*.21,.064,16)
         pipe(b,"Rubber",h-X*.162,h+X*.162,.078,20)

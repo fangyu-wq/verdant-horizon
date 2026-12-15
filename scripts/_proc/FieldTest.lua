@@ -4,12 +4,16 @@ local Command=require "Game.Command"
 ---@field name string
 ---@field last number
 ---@field time number
+---@field recalled boolean
+---@field reefOrigin Vector3|nil
+---@field guard HoneyPuffer|nil
+---@field station integer|nil
 ---@field report any
 local F={}
 F.__index=F
 
 function F.new(name,report)
-    return setmetatable({name=name,last=-1.,time=-.32,report=report},F)
+    return setmetatable({name=name,last=-1.,time=-.32,recalled=false,report=report},F)
 end
 
 function F:cross(mark)
@@ -22,21 +26,6 @@ local function turn(g,c,target,dt)
     local delta=(angle-g.orbit.yaw+180)%360-180
     c.dx=math.min(1.,dt*7.61)*delta/.134
     if math.abs(delta)<53 then c.z=1. end
-end
--- Move the crosshair through ordinary mouse deltas. A miss stays a miss.
----@param g ArkSession
----@param c ArkCommand
----@param point Vector3
-local function track(g,c,point,dt)
-    local d=point-g.orbit.camera.node.worldPosition
-    local yaw=math.deg(math.atan(d.x,d.z))
-    local elev=math.deg(math.asin(-d:Normalized().y))
-    local drift=(yaw-g.orbit.yaw+180)%360-180
-    local pitch=elev-g.orbit.pitch
-    c.aim=true
-    c.dx=drift*math.min(1.,dt*13.5)/.077
-    c.dy=pitch*math.min(1.,dt*13.5)/.077
-    return math.abs(drift)+math.abs(pitch)
 end
 
 ---@param g ArkSession
@@ -67,16 +56,14 @@ function F:read(g,dt)
         c.aim=t>6.94 and t<8.
         c.scan=self:cross(8.08)
     elseif name=="chester" or name=="pacer" then
-        local deer=g.herd[1].node.worldPosition
-        if not p.riding then
-            if q.z< -237 and (q-deer).length>14 then
-                turn(g,c,Vector3(-32,0,-236),dt)
-            else
-                if not p.crouched then c.crouch=true end
-                if (q-deer).length<15 and g.watchers[1].mark<10 and g.weather.pulseTime>2.7 then c.scan=true end
-                turn(g,c,deer,dt)
-                if (q-deer).length<2.59 then c.use=true end
-            end
+        local ferry=g.herd[1].node.worldPosition
+        if g.journey.step==1 then
+            turn(g,c,Vector3(-32,0,-233),dt)
+        elseif g.journey.step==2 then
+            turn(g,c,ferry,dt)
+        elseif not p.riding and g.journey.step==3 then
+            turn(g,c,ferry,dt)
+            c.use=g.adjacent<3.1
         elseif q.z< -47 then
             local z=math.min(-44,q.z+17.5)
             local x=-26-(z< -150 and 5.1*math.sin((z+124)*.046) or 0)
@@ -84,29 +71,48 @@ function F:read(g,dt)
             c.boost=true
         else c.use=p.riding and name=="pacer" end
         if self:cross(math.floor(t)) then
-            self.report(string.format("VH/MOOR ride=%s grass=%s near=%.2f mark=%.1f xyz=%s",tostring(p.riding),
-                tostring(g.veiled),g.adjacent,g.watchers[1].mark,deer:ToString()))
+            self.report(string.format("VH/MOOR ride=%s wind=%.2f near=%.2f xyz=%s",tostring(p.riding),
+                g.pressure.wind,g.adjacent,ferry:ToString()))
         end
     elseif name=="gate" then
-        local error=track(g,c,g.damage.lock:LocalToWorld(Vector3(0,2.65,-.87)),dt)
-        c.fire=not g.damage.opened and t>1.36 and error<.8 and p.charge>.827
-        c.scan=self:cross(.152)
-        if t>3.07 and g.damage.opened then c.aim=false end
-    elseif name=="clash" then
-        -- A combat close-up needs the foundry's objective and return point.
-        if self:cross(0.) then g.journey:stage(g,12) end
-        local a=g.herd[3]
-        if not a.defeated then
-            local i=1
-            for j=1,3 do if not a.spent[j] then i=j break end end
-            local key=(a.unclad[i] and "Tank" or "Plate")..i
-            local n=a.bone[key]
-            local error=track(g,c,n.worldPosition,dt)
-            c.scan=self:cross(.19) or self:cross(7.42)
-            c.fire=t>1.259 and error<1.34 and p.charge>.951 and g.relay.cooldown<=.001 and not c.scan
-            if self:cross(math.floor(t)) then
-                local hit=g.relay.aimed
-                self.report("VH/TRACK "..key.." result="..(hit and hit.name or "none").." offset="..error)
+        if self:cross(0.) then
+            -- The bridge checkpoint follows the first ride. Without ownership
+            -- the coastal patrol takes the mount back to the meadow on reset.
+            g.watchers[1].owned=true
+            g.journey:stage(g,5)
+            c.reset=true
+        elseif g.journey.step==5 then
+            if p.riding then
+                turn(g,c,g.journey.point,dt)
+                if g.journey.interactive then c.z=0. c.use=t>1.36 end
+            elseif g.adjacent<3.1 then c.use=true
+            else turn(g,c,g.herd[1].node.worldPosition,dt) end
+        elseif g.journey.step==6 and g.journey.timer>2.24 then
+            assert(g.damage.opened and p.riding and not g.pressure.wakes[1].enabled)
+            self.report("VH/BRIDGE finished=true")
+            g.exiting=true
+        end
+    elseif name=="clash" or name=="echoreset" then
+        if self:cross(0.) then g.journey:stage(g,12) c.reset=true
+        elseif g.pressure.pending>0 then
+            if name=="echoreset" then self.recalled,c.reset=true,true
+            elseif (g.pressure.valves[1].center-q).length<7 then c.z=-1. end
+        elseif self.recalled and t>5.5 then
+            assert(g.hp==100 and g.pressure.count==0 and g.watchers[3].winding==0 and q.z<179)
+            assert(g.pressure.valves[1].lift<.01 and not g.pressure.wakes[1].enabled)
+            self.report("VH/SURVIVAL returned floor="..tostring(g.player.walk.onGround))
+            g.exiting=true
+        elseif not self.recalled and g.pressure.count==0 and t<4 then
+            if (g.pressure.valves[1].center-q).length>2.4 then
+                turn(g,c,g.pressure.valves[1].center,dt)
+            else c.use=true end
+        elseif name=="echoreset" and t>6 then
+            error("No tide was in progress at recall")
+        elseif name=="clash" and t>6 then
+            assert(g.pressure.count==1 and g.herd[3].damage==0 and g.pressure.valves[1].indicator.enabled)
+            if self:cross(6.5) then
+                self.report("VH/PRESSURE intact=true")
+                g.exiting=true
             end
         end
     elseif name=="echo" then
@@ -114,33 +120,49 @@ function F:read(g,dt)
             g.journey.key=true
             g.journey:stage(g,13)
         end
-        local d=g.dial
-        if d.active then
-            if d.clock>.54 and self:cross(math.floor(t*6.)/6.) then
-                local drift=d:distance(d.cursor)
-                if drift==0 then
-                    if d:matched()==#d.target then c.use=true else c.z=-1. end
-                else c.x=drift>0 and 1. or -1. end
-            end
-        elseif g.journey.step==13 then
-            -- Reproduce a second interact edge arriving as the decoder returns.
-            c.use=t>.38
+        if g.journey.step==13 then
+            if g.journey.interactive then c.use=t>.38
+            else turn(g,c,g.journey.core,dt) end
         elseif g.journey.step==14 and g.journey.timer>1.79 then
             turn(g,c,g.journey.lift,dt)
-            c.use=g.journey.interactive
         end
         if g.journey.step==16 and g.journey.timer>3.4 then g.exiting=true end
-    elseif name=="echoreset" then
-        if self:cross(.105) then g.journey:stage(g,12) end
-        if t>5.51 and g.hp==100. and g.journey.step==12 and g.player:point().z<179 then
-            self.report("VH/SURVIVAL returned floor="..tostring(g.player.walk.onGround))
-            if t>6.5 then g.exiting=true end
+    elseif name=="pasture" then
+        -- Crossing the hill must not strand the grazer at the third patch.
+        local w=g.watchers[1]
+        local a=w.animal
+        if w.event=="trim" or w.event=="graze" then
+            local expected=(self.station or 0)%#w.route+1
+            assert(w.cursor==expected and a.weight>.9,"Skipped grazing station")
+            self.station=(self.station or 0)+1
+            if self.station==#w.route+1 then
+                p:reset(a.node.worldPosition+Vector3(0,.5,-3.5))
+            end
         end
+        if self.station==#w.route+1 and not self.recalled and a.listen>.7 then
+            assert(a.weight==0 and a.alert==0,"Grazer failed to pause and listen")
+            self.recalled=true
+            p:reset()
+        elseif self.station==#w.route+2 then
+            assert(self.recalled,"Grazer ignored the visitor")
+            g.journey:again(g)
+            assert(not w.path and w.cursor==1 and a.activity=="" and a.weight==0,"Stale routine after restart")
+            self.report("VH/PASTURE loop=true interrupted=true resumed=true reset=true")
+            g.exiting=true
+        end
+        assert(t<50,"Grazer did not return to the ridge")
     elseif name=="shoal" then
         -- Stay between several fish in the return passage, outside the ray's patrol.
         if self:cross(0.) then
             g.journey:stage(g,7,true)
             p:reset(Vector3(-23.39,-9.45,111.61))
+        elseif self:cross(.78) then
+            local open=0
+            for _,fish in ipairs(g.puffers.fish) do
+                if fish.mesh.instanceCustomData.y>.5 then open=open+1 end
+            end
+            assert(open==1 and g.hp==100,"Expected one warning before the pressure front")
+            self.guard=assert(g.puffers.active)
         elseif self:cross(1.56) then
             assert(g.hp==98 and g.bruise==0 and p.stagger==0,"Stacked or missing graze")
             c.scan=true
@@ -149,10 +171,36 @@ function F:read(g,dt)
         elseif self:cross(8.53) then
             assert(g.hp==96,"Shoal did not resume after the call")
             self.report("VH/SHOAL calmed=true resumed=true hp="..g.hp)
-            g.exiting=true
+        elseif t>8.53 then
+            -- Back away and watch the same sentry finish a trip without chasing us.
+            if q.z>106. then c.z=-1. end
+            local fish=assert(self.guard)
+            local offset=fish.node.position-fish.home
+            if fish.stop==1 and offset.y<-.19 then self.station=1
+            elseif self.station==1 and fish.stop==2 and offset.y>.4 then self.station=2
+            elseif self.station==2 and offset.length<.06 and fish.stop==0 then
+                -- Health regenerates during the trip. Any new hit resets the safety timer.
+                assert(g.journey.survive>=t-8.53 and not g.puffers.active,"Swimmer was not clear of the reef")
+                self.report("VH/FORAGE fed=true surveyed=true home="..fish.node.name.." hp="..g.hp)
+                g.exiting=true
+            end
+            assert(t<40,"Sentry did not finish foraging and return to its berth")
         end
+        for _,fish in ipairs(g.puffers.fish) do
+            assert((fish.node.position-fish.home).length<1.53,"Puffer left its reef")
+        end
+        local shoal=g.puffers
+        if shoal.active then
+            self.reefOrigin=self.reefOrigin or shoal.active.node.position
+            assert((shoal.active.node.position-self.reefOrigin).length<.001 and
+                (shoal.wave.node.position-self.reefOrigin).length<.001 and
+                (shoal.boundary.node.position-self.reefOrigin).length<.001,"Warning moved during charge")
+        else self.reefOrigin=nil end
     elseif name=="lantern" then
-        if self:cross(.151) then g.journey:stage(g,7) end
+        if self:cross(.151) then
+            g.journey:stage(g,7)
+            p:reset() -- Enter at the dive checkpoint, on the sea side of the closed gate.
+        end
         local a=g.herd[2].node.worldPosition
         turn(g,c,a,dt)
         c.up=q.y<a.y-1.41

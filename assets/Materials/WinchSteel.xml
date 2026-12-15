@@ -1,0 +1,8 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tideforge.shader" />
+    <surfacetexture name="pigment" texture="Textures/Tideforge/TideSteel_albedo.png" />
+    <surfacetexture name="surface_data" texture="Textures/Tideforge/TideSteel_orm.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideSteel_normal.png" />
+    <parameter name="tile_m" value="1.36" />
+    <parameter name="conveyor" value="-6.758 55.342 3.36" />
+</material>

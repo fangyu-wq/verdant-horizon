@@ -23,6 +23,7 @@
 !/schemas/resources.schema.json
 !/schemas/settings.schema.json
 !/assets/
+/assets/Temp/Seedwake/
 !/scripts/
 /scripts/schedule-checks/
 !/tools/
@@ -54,6 +55,15 @@
 !/docs/captures/M6/SeedwakeArrival.png
 !/docs/captures/M6/SeedwakeBook.png
 !/docs/captures/M6/SeedwakeIntro.png
+!/docs/captures/M6/DockTitle.png
+!/docs/captures/M6/VoyageGate.png
+!/docs/captures/M6/VoyageWest.png
+!/docs/captures/M6/VoyageEast.png
+!/docs/captures/M6/VoyagePumps.png
+!/docs/captures/M6/VoyageRise.png
+!/docs/captures/M6/VoyageValve.png
+!/docs/captures/M6/VoyageReply.png
+!/docs/captures/M6/VoyageLetter.png
 
 __pycache__/
 *.py[cod]

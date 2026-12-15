@@ -21,6 +21,7 @@ local film="Transmission/Seedbank.mp4"
 ---@field phase number
 ---@field confirm number
 ---@field key Node
+---@field lens Material
 ---@field berth Vector3
 ---@field time number
 ---@field sheet number
@@ -49,6 +50,7 @@ function T.new(scene,report,forceAtlas)
         video=screen:LoadVideo(film)==true
     end
     local self=setmetatable({screen=screen,display=display,feed=clocked,lamp=lamp,reel={},
+        lens=key:GetComponent("StaticModel"):GetMaterial(0),
         key=key,berth=key.position,tried=false,decoder=video,native=false,parked=video,phase=0.,time=0.,confirm=0.,
         sheet=-1.,slices=0,tick=-1.,report=report},T)
     report("VH/ARCHIVE signal="..film.." video="..tostring(video).." fallback=90x640x360")
@@ -97,7 +99,7 @@ function T:update(dt,lock,camera)
     self.time=lock or self.time+dt
     -- The player's clock starts on approach, never in the middle of the
     -- startup warm-up. An uninterrupted lap during the slow approach through
-    -- the red grass keeps video uploads away from the gate and the dive.
+    -- the dunes keeps video uploads away from the gate and the dive.
     -- Play from frame zero: no seek, no synchronisation on a frustum edge.
     if self.parked and camera and not lock then
         local d=(self.display.node.worldPosition-camera.node.worldPosition).length
@@ -148,7 +150,9 @@ function T:update(dt,lock,camera)
     local breath=.5+.5*math.cos(t*math.pi)
     self.lamp.brightness=91.+breath*32+sweep*12
     self.lamp.color=Color(.067+.17*breath,.692+.184*breath,.989-.135*breath)
-    self.key.rotation=Q(t*60,V.UP)*Q(sweep*13,0,0)
+    -- Keep the bearing scale legible as the light turns inside it.
+    self.lens:SetShaderParameter("cycle",Variant(t/6.))
+    self.key.rotation=Q(28*sweep,V.UP)*Q(6*sweep,0,4*math.cos(t*math.pi/3))
     self.key.position=self.berth+V(0,.143*math.sin(t*2*math.pi/3),0)
     local index=math.floor(t*(self.native and 30 or 15))
     if not self.parked and self.tick~=index then self.slices=self.slices+1 self.tick=index end

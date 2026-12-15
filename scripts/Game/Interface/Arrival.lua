@@ -1,4 +1,4 @@
--- Brief seed animation while the renderer first draws the views used in the
+-- Animated title while the renderer first draws the views used in the
 -- crossing. A shader combination dump alone cannot prepare Vulkan pipelines.
 local P=require "Game.Interface.Pen"
 local Book=require "Game.Journal"
@@ -80,17 +80,48 @@ function A:draw(v,w,h)
         local py=((i*.3824+cos(i*31)-t*(.011+.038*depth))%1)*h
         P.dot(v,px,py,.6+depth^4*2.1,P.sand,100+86*sin(i*2.9+3*t))
     end
-    local k=P.ease(t*1.7)
-    P.crest(v,x,y-105,62,P.amber,k)
-    for i=-1,1,2 do
-        P.line(v,x+38*i,y-104,x+(38+107*k)*i,y-104,P.amber,142)
-        P.kite(v,x+38*i,y-104,6,2,P.amber)
+    local k=P.ease(t*2.8)
+    local cy=y-120
+    P.seal(v,x,cy,36)
+    for i=0,31 do
+        local u=i*math.pi/16
+        local r=i%4==0 and 55 or 47
+        P.line(v,x+42*cos(u),cy+42*sin(u),x+r*cos(u),cy+r*sin(u),P.amber,206*k,1.6)
     end
-    P.title(v,x+7,y+13*(1-k),Book.title,85,P.foam,P.mid,14+10*(1-k),255*k)
-    P.title(v,x+6,y+74,Book.wordmark,20,P.amber,P.mid,12,255*k)
+    for i=-1,1,2 do
+        P.line(v,x+54*i,cy,x+(54+122*k)*i,cy,P.amber,173)
+        P.kite(v,x+69*i,cy,9,3,P.amber)
+        P.kite(v,x+(54+122*k)*i,cy,3,5,P.amber)
+    end
+    P.title(v,x+7,y+4+13*(1-k),Book.title,94,P.earth,P.mid,14+10*(1-k),255*k)
+    P.title(v,x+7,y+13*(1-k),Book.title,94,P.foam,P.mid,14+10*(1-k),255*k)
+    P.title(v,x+5,y+82,Book.wordmark,23,P.amber,P.mid,11,255*k)
+    local boatX=(w-span)*.54+span*(.55+.03*k)
+    local boatY=(h-span*9/16)*.48+span*.383+2*sin(t*3)
+    nvgSave(v)
+    nvgTranslate(v,boatX,boatY)
+    nvgScale(v,span/1510,span/1510)
+    for i=1,12 do
+        local u=sin(i*48+t*2.1)
+        P.line(v,-27+14*u,i*3,12+16*u,i*3,i%3==0 and P.sun or P.wax,183-i*11,2)
+    end
+    P.line(v,0,-94,0,-5,P.sand,230,1.4)
+    for sign=-1,1,2 do
+        nvgBeginPath(v)
+        nvgMoveTo(v,sign*3,sign==1 and -88 or -72)
+        nvgBezierTo(v,sign*24,-59,sign*39,-41,sign*43,-17)
+        nvgLineTo(v,sign*3,-12)
+        nvgFillColorRGBA(v,239,67,40,255)
+        nvgFill(v)
+        P.line(v,sign*3,-33,sign*33,-37,P.sand,245,6)
+    end
+    P.line(v,-39,-5,39,-5,P.ink,255,9)
+    P.line(v,-47,-10,46,-10,P.sun,255,2)
+    P.gleam(v,0,-94,2.1,P.amber,2.)
+    nvgRestore(v)
     local progress=min(1,self.count/18)
     P.fade(v,0,h-145,w,145,P.ink,0,191,true)
-    P.text(v,w*.5,h-79,"两封信，三万九千零一十八份种子。",16,P.foam,P.mid,238,1.64)
+    P.text(v,w*.5,h-79,"春汛之夜，海峡最后一盏灯熄灭了。",16,P.foam,P.mid,238,1.64)
     P.line(v,w*.5-168,h-47,w*.5+168,h-47,P.sand,84)
     local endX=w*.5-168+336*progress
     P.line(v,w*.5-168,h-47,endX,h-47,P.amber,245,1.4)

@@ -26,7 +26,8 @@ void vertex() {
     vec3 drift=wake.xyz*vec3(1.19,.27,1.19)*free;
     drift.y-=.073*dot(drift.xz,drift.xz);
     vec3 shift=transpose(MODEL_NORMAL_MATRIX)*drift;
-    VERTEX+=shift;
+    // Keep depth and colour passes on the same grid without stepping the normals.
+    VERTEX+=floor(shift*8192.+.5)/8192.;
     NORMAL.y-=dot(NORMAL.xz,shift.xz)*1.54;
     bio=vec4(t,bed*.44+INSTANCE_CUSTOM.z*.56,INSTANCE_CUSTOM.y,free*wake.w);
 }

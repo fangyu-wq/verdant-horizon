@@ -1,15 +1,16 @@
--- Import the Blender-bound Tripo H3.5 scan. Bone volumes come from the influenced vertices in Blender.
+-- The outfit is a bake-time choice. Set to "Neris" and run tools/neris.py outfit to restore H3.5.
+local outfit="Yulan"
 -- Native ToModel supplies the bind skeleton. Every render stream is replaced by the actual weighted mesh.
 local K=require "_proc.Kit"
 local V=Vector3
 
-local function import()
-    local source=K.root.."../.cache/verdant/atelier/Neris.skin"
+local function import(key)
+    local source=K.root.."../.cache/verdant/atelier/"..key..".skin"
     local f=File(source,FILE_READ)
-    assert(f:ReadFileID()=="VH52","Run Play.cmd --tailor first")
+    assert(f:ReadFileID()=="VH52","Missing or invalid "..key.." skin stream")
     local bones,boxes={},{}
     local count=f:ReadUInt()
-    assert(count>26 and count<=255)
+    assert(count==(key=="YulanVeil" and 0 or 119),"Unexpected rig: "..key)
     for i=1,count do
         local name,id=f:ReadString(),f:ReadInt()
         local delta=f:ReadVector3()
@@ -21,8 +22,7 @@ local function import()
         box:SetBone(i-1)
         boxes[#boxes+1]=box
     end
-    local rig=Skeleton:FromBones(bones)
-    local model=assert(MergeGeometries(boxes,false):ToModel(rig))
+    local model=count>0 and assert(MergeGeometries(boxes,false):ToModel(Skeleton:FromBones(bones))) or Model()
     local minimum,maximum=f:ReadVector3(),f:ReadVector3()
     local parts,keys={},{}
     for i=1,f:ReadUInt() do
@@ -30,11 +30,13 @@ local function import()
         parts[i]={start=f:ReadUInt(),count=f:ReadUInt(),center=f:ReadVector3()}
     end
     local nv,ni,large=f:ReadUInt(),f:ReadUInt(),f:ReadUInt()~=0
-    assert(nv==34019 and ni==49672*3 and count==119 and #parts==6,"Stale Tripo stream")
+    if key=="Neris" then assert(nv==34019 and ni==49672*3 and #parts==6,"Stale Tripo stream") end
+    assert(nv>0 and ni%3==0 and ni==parts[#parts].start+parts[#parts].count)
     local vb,ib=VertexBuffer(),IndexBuffer()
     vb.shadowed,ib.shadowed=true,true
-    local mask=MASK_POSITION|MASK_NORMAL|MASK_COLOR|MASK_TEXCOORD1|MASK_TANGENT|MASK_BLENDWEIGHTS|MASK_BLENDINDICES
-    assert(vb:SetSize(nv,mask,false) and vb.vertexSize==72,"invalid vertex layout")
+    local mask=MASK_POSITION|MASK_NORMAL|MASK_COLOR|MASK_TEXCOORD1|MASK_TANGENT
+    if count>0 then mask=mask|MASK_BLENDWEIGHTS|MASK_BLENDINDICES end
+    assert(vb:SetSize(nv,mask,false) and vb.vertexSize==(count>0 and 72 or 52),"invalid vertex layout")
     assert(ib:SetSize(ni,large,false))
     assert(vb:SetData(f:Read(nv*vb.vertexSize)))
     assert(ib:SetData(f:Read(ni*ib.indexSize)))
@@ -53,11 +55,20 @@ local function import()
         model:SetGeometryCenter(i-1,r.center)
     end
     model.boundingBox=BoundingBox(minimum-V(.16,.09,.239),maximum+V(.16,.09,.13))
-    assert(model:Save(K.root.."Models/Neris.mdl"))
-    local saved=assert(cache:GetResource("Model","Models/Neris.mdl"))
-    assert(saved.skeleton.numBones==count and saved.numGeometries==#parts)
+    assert(model:Save(K.root.."Models/"..key..".mdl"))
     K.count=K.count+1
-    return {skeleton=saved.skeleton,models={{model=saved,materials=keys,castShadows=true}}}
+    return keys
+end
+
+local function garment(key,materials,rebuild)
+    if rebuild then
+        local keys=import(key)
+        assert(table.concat(keys,";")==table.concat(materials,";"),"Stale slots: "..key)
+    end
+    local saved=assert(cache:GetResource("Model","Models/"..key..".mdl"))
+    local rig=key~="YulanVeil" and saved.skeleton or nil
+    assert((not rig or rig.numBones==119) and saved.numGeometries==#materials)
+    return {skeleton=rig,models={{model=saved,materials=materials,castShadows=rig~=nil}}}
 end
 
 local function falloff(tip)
@@ -117,25 +128,38 @@ local function shield(sim,bone,dy,dz,r)
 end
 
 ---@param scene Scene
-return function(scene)
+---@param rebuild boolean|nil Regenerate the local Yulan models from the fitted GLB streams.
+return function(scene,rebuild)
     local actor=scene:CreateChild("Trailblazer")
     actor.position=V(-25,25.035,-264)
-    local hero=K.attach(actor,import(),"Neris")
+    local yulan=outfit=="Yulan"
+    local slots=yulan and {"YulanSkin","YulanIris","YulanSail","YulanLining","YulanCrown","YulanNeck","YulanSilk","YulanTrim"}
+        or {"NerisSkin","NerisHair","NerisWeave","NerisGlaze","NerisHide","NerisFocus"}
+    local hero=K.attach(actor,garment(outfit,slots,rebuild or not yulan),"Neris")
     local mesh=hero:GetComponent("AnimatedModel")
     mesh.viewMask=1
     mesh.updateInvisible=true
     mesh.animationLodBias=0
-    local flyaways=require "_proc.Flyaways"
-    flyaways(assert(hero:GetChild("Head",true)))
-    -- The braids lie in front of the clavicles. Keep the scarf seam stable
-    -- and allow independent motion at the paired gold ferrules.
-    local braids=settle(hero,{"PlaitL0","PlaitR0"},.381,.535,.0105,15,.94)
-    shield(braids,"Head",.048,.004,.081)
-    shield(braids,"Chest",-.039,.021,.134)
-    shield(braids,"Ribs",-.004,.018,.133)
-    for _,x in ipairs({-.077,.077}) do
-        spine(braids,"Ribs",.065,.04,.087,.078,x)
-        spine(braids,"Chest",-.071,.075,.047,.072,x*.849)
+    local head=assert(hero:GetChild("Head",true))
+    if yulan then
+        local silk=garment("YulanVeil",{"Filament"},rebuild)
+        local fringe=K.attach(head,silk,"Filament",V(0,-1.466,-.049)):GetComponent("StaticModel")
+        fringe.viewMask,fringe.drawDistance=1,9
+        -- The high braid falls behind the nape, clear of the scarf and shoulder shell.
+        local braids=settle(hero,{"PlaitL0","PlaitR0"},.372,.398,.017,19,.79,.77)
+        shield(braids,"Head",.114,-.053,.102)
+        shield(braids,"Neck",.014,-.04,.117)
+        shield(braids,"Chest",.023,-.024,.132)
+    else
+        require("_proc.Flyaways")(head)
+        local braids=settle(hero,{"PlaitL0","PlaitR0"},.381,.535,.0105,15,.94)
+        shield(braids,"Head",.048,.004,.081)
+        shield(braids,"Chest",-.039,.021,.134)
+        shield(braids,"Ribs",-.004,.018,.133)
+        for _,x in ipairs({-.077,.077}) do
+            spine(braids,"Ribs",.065,.04,.087,.078,x)
+            spine(braids,"Chest",-.071,.075,.047,.072,x*.849)
+        end
     end
     local cape=settle(hero,{"M0_0","M1_0","M2_0","M3_0","M4_0"},.42,.305,.014,24,.93,.96,.18)
     -- A virtual tip keeps the last skinned link aligned with the moving hem.
@@ -193,24 +217,7 @@ return function(scene)
     ribbons:SetBoneConstraintIterationCountBeforeCollision(2)
     ribbons:SetBoneConstraintIterationCountAfterCollision(2)
     ribbons:SetBoneConstraintSubdivisionCount(2)
-    -- Broad, soft bounces local to the surveyor. The Daybreak rig retains
-    -- control of the key, IBL, exposure and shadows in all weather states.
-    local function soft(name,p,color,power,distance)
-        local n=actor:CreateChild(name)
-        n.position=p
-        local light=n:CreateComponent("Light")
-        light.lightType=LIGHT_POINT
-        light.range=distance
-        light.radius=.48
-        light.softRadius=.31
-        light.brightness=power
-        light.color=color
-        light.specularIntensity=.21
-        light.affectVolumetricFog=false
-        light.castShadows=false
-    end
-    soft("Pearl",V(.542,1.916,.97),Color(1.,.88,.79),1.57,1.91)
-    soft("Indigo",V(-.37,1.46,-1.07),Color(.814,.867,1.),1.76,1.943)
+    if rebuild then return end -- Outfit export replaces only the Neris subtree.
     for _,side in ipairs({"L","R"}) do
         local foot=actor:CreateChild("Tread"..side)
         foot.position=V(side=="L" and -.14 or .14,.062,0)

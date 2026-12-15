@@ -1,4 +1,5 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Epiphyte.shader" />
     <surfacetexture name="leaf_map" texture="Textures/Foliage/Laurel.png" />
+    <surfacetexture name="folds" texture="Textures/Foliage/LaurelFolds.png" />
 </material>

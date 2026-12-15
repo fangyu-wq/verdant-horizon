@@ -16,8 +16,8 @@
         <attribute name="Scale" value="1 1 1" />
         <attribute name="Variables" />
         <component type="AnimatedModel" id="716">
-            <attribute name="Model" value="Model;uuid://D07JMeOPw-k661pEaym1wr1R" />
-            <attribute name="Material" value="Material;uuid://E_CfWX-n88GOnpXbNWhE4HOZ;uuid://BmolYUcjEWW_snFlPGJzNNJc;uuid://CKi74ULjdLu2j_g9mu-Xx3_k;uuid://E-faCdid89Y5cfM5dW8UqYZ2;uuid://H61GUQ9-hCl430nq2iYotcYl;uuid://Hjp0MUgvV9Smkst4jLrq84O1" />
+            <attribute name="Model" value="Model;uuid://DJfOIQXF-36xZKqiy7CJMuV0" />
+            <attribute name="Material" value="Material;uuid://DogoUaBLsZr6BShOm_RDNKmq;uuid://BSTDuS8-ROqZRfdy2aD6e5go;uuid://Bwj0cQGCI4VNSPaw22LUM092;uuid://BPs6wTxlIw8nKng03oVErElL;uuid://Hq0qydXyLWcuotYQw50V7h1Y;uuid://E378kbdx9BDzV6eapyqKpwCE;uuid://HzWSGdJw2VWacdt3tZp5YBNC;uuid://H0nHCddZnf8Hq3IbJE3Uyjff" />
             <attribute name="Cast Shadows" value="true" />
             <attribute name="Update When Invisible" value="true" />
             <attribute name="Animation LOD Bias" value="0" />
@@ -30,12 +30,12 @@
                     <attribute name="Root Bone" value="PlaitR0" />
                 </variant>
             </attribute>
-            <attribute name="Damping" value="0.381" />
-            <attribute name="Stiffness" value="0.535" />
-            <attribute name="World Damping Location" value="0.94" />
-            <attribute name="World Damping Rotation" value="0.64" />
-            <attribute name="Radius" value="0.0105" />
-            <attribute name="Limit Angle" value="15" />
+            <attribute name="Damping" value="0.372" />
+            <attribute name="Stiffness" value="0.398" />
+            <attribute name="World Damping Location" value="0.79" />
+            <attribute name="World Damping Rotation" value="0.77" />
+            <attribute name="Radius" value="0.017" />
+            <attribute name="Limit Angle" value="19" />
             <attribute name="Warm Up Frames" value="10" />
             <attribute name="Teleport Distance Threshold" value="2" />
             <attribute name="Teleport Rotation Threshold" value="79" />
@@ -55,48 +55,18 @@
             <attribute name="Spherical Limits">
                 <variant type="KawaiiPhysicsSphericalLimit">
                     <attribute name="Driving Bone" value="Head" />
-                    <attribute name="Offset Location" value="0 0.0480000004 0.00400000019" />
-                    <attribute name="Radius" value="0.081" />
+                    <attribute name="Offset Location" value="0 0.114 -0.0529999994" />
+                    <attribute name="Radius" value="0.102" />
+                </variant>
+                <variant type="KawaiiPhysicsSphericalLimit">
+                    <attribute name="Driving Bone" value="Neck" />
+                    <attribute name="Offset Location" value="0 0.0140000004 -0.0399999991" />
+                    <attribute name="Radius" value="0.117" />
                 </variant>
                 <variant type="KawaiiPhysicsSphericalLimit">
                     <attribute name="Driving Bone" value="Chest" />
-                    <attribute name="Offset Location" value="0 -0.0390000008 0.0209999997" />
-                    <attribute name="Radius" value="0.134" />
-                </variant>
-                <variant type="KawaiiPhysicsSphericalLimit">
-                    <attribute name="Driving Bone" value="Ribs" />
-                    <attribute name="Offset Location" value="0 -0.00400000019 0.0179999992" />
-                    <attribute name="Radius" value="0.133" />
-                </variant>
-            </attribute>
-            <attribute name="Capsule Limits">
-                <variant type="KawaiiPhysicsCapsuleLimit">
-                    <attribute name="Driving Bone" value="Ribs" />
-                    <attribute name="Offset Location" value="-0.0769999996 0.0649999976 0.0399999991" />
-                    <attribute name="Offset Rotation" value="0.707107 -0.707107 0 0" />
-                    <attribute name="Radius" value="0.078" />
-                    <attribute name="Length" value="0.087" />
-                </variant>
-                <variant type="KawaiiPhysicsCapsuleLimit">
-                    <attribute name="Driving Bone" value="Chest" />
-                    <attribute name="Offset Location" value="-0.0653730035 -0.0710000023 0.075000003" />
-                    <attribute name="Offset Rotation" value="0.707107 -0.707107 0 0" />
-                    <attribute name="Radius" value="0.072" />
-                    <attribute name="Length" value="0.047" />
-                </variant>
-                <variant type="KawaiiPhysicsCapsuleLimit">
-                    <attribute name="Driving Bone" value="Ribs" />
-                    <attribute name="Offset Location" value="0.0769999996 0.0649999976 0.0399999991" />
-                    <attribute name="Offset Rotation" value="0.707107 -0.707107 0 0" />
-                    <attribute name="Radius" value="0.078" />
-                    <attribute name="Length" value="0.087" />
-                </variant>
-                <variant type="KawaiiPhysicsCapsuleLimit">
-                    <attribute name="Driving Bone" value="Chest" />
-                    <attribute name="Offset Location" value="0.0653730035 -0.0710000023 0.075000003" />
-                    <attribute name="Offset Rotation" value="0.707107 -0.707107 0 0" />
-                    <attribute name="Radius" value="0.072" />
-                    <attribute name="Length" value="0.047" />
+                    <attribute name="Offset Location" value="0 0.023 -0.0240000002" />
+                    <attribute name="Radius" value="0.132" />
                 </variant>
             </attribute>
             <attribute name="Gravity" value="0 -3.26999998 0" />
@@ -1259,6 +1229,150 @@
                                         <attribute name="Scale" value="1 1 1" />
                                         <attribute name="Variables" />
                                     </node>
+                                    <node id="16777410">
+                                        <attribute name="Is Enabled" value="true" />
+                                        <attribute name="Name" value="PlaitL0" />
+                                        <attribute name="Tags" />
+                                        <attribute name="Position" value="-0.00999999978 0.171000004 -0.184" />
+                                        <attribute name="Rotation" value="1 0 0 0" />
+                                        <attribute name="Scale" value="1 1 1" />
+                                        <attribute name="Variables" />
+                                        <node id="16777411">
+                                            <attribute name="Is Enabled" value="true" />
+                                            <attribute name="Name" value="PlaitL1" />
+                                            <attribute name="Tags" />
+                                            <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                            <attribute name="Rotation" value="1 0 0 0" />
+                                            <attribute name="Scale" value="1 1 1" />
+                                            <attribute name="Variables" />
+                                            <node id="16777412">
+                                                <attribute name="Is Enabled" value="true" />
+                                                <attribute name="Name" value="PlaitL2" />
+                                                <attribute name="Tags" />
+                                                <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                <attribute name="Rotation" value="1 0 0 0" />
+                                                <attribute name="Scale" value="1 1 1" />
+                                                <attribute name="Variables" />
+                                                <node id="16777413">
+                                                    <attribute name="Is Enabled" value="true" />
+                                                    <attribute name="Name" value="PlaitL3" />
+                                                    <attribute name="Tags" />
+                                                    <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                    <attribute name="Rotation" value="1 0 0 0" />
+                                                    <attribute name="Scale" value="1 1 1" />
+                                                    <attribute name="Variables" />
+                                                    <node id="16777414">
+                                                        <attribute name="Is Enabled" value="true" />
+                                                        <attribute name="Name" value="PlaitL4" />
+                                                        <attribute name="Tags" />
+                                                        <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                        <attribute name="Rotation" value="1 0 0 0" />
+                                                        <attribute name="Scale" value="1 1 1" />
+                                                        <attribute name="Variables" />
+                                                        <node id="16777415">
+                                                            <attribute name="Is Enabled" value="true" />
+                                                            <attribute name="Name" value="PlaitL5" />
+                                                            <attribute name="Tags" />
+                                                            <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                            <attribute name="Rotation" value="1 0 0 0" />
+                                                            <attribute name="Scale" value="1 1 1" />
+                                                            <attribute name="Variables" />
+                                                            <node id="16777416">
+                                                                <attribute name="Is Enabled" value="true" />
+                                                                <attribute name="Name" value="PlaitL6" />
+                                                                <attribute name="Tags" />
+                                                                <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                                <attribute name="Rotation" value="1 0 0 0" />
+                                                                <attribute name="Scale" value="1 1 1" />
+                                                                <attribute name="Variables" />
+                                                                <node id="16777417">
+                                                                    <attribute name="Is Enabled" value="true" />
+                                                                    <attribute name="Name" value="PlaitL7" />
+                                                                    <attribute name="Tags" />
+                                                                    <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                                    <attribute name="Rotation" value="1 0 0 0" />
+                                                                    <attribute name="Scale" value="1 1 1" />
+                                                                    <attribute name="Variables" />
+                                                                </node>
+                                                            </node>
+                                                        </node>
+                                                    </node>
+                                                </node>
+                                            </node>
+                                        </node>
+                                    </node>
+                                    <node id="16777418">
+                                        <attribute name="Is Enabled" value="true" />
+                                        <attribute name="Name" value="PlaitR0" />
+                                        <attribute name="Tags" />
+                                        <attribute name="Position" value="0.00999999978 0.171000004 -0.184" />
+                                        <attribute name="Rotation" value="1 0 0 0" />
+                                        <attribute name="Scale" value="1 1 1" />
+                                        <attribute name="Variables" />
+                                        <node id="16777419">
+                                            <attribute name="Is Enabled" value="true" />
+                                            <attribute name="Name" value="PlaitR1" />
+                                            <attribute name="Tags" />
+                                            <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                            <attribute name="Rotation" value="1 0 0 0" />
+                                            <attribute name="Scale" value="1 1 1" />
+                                            <attribute name="Variables" />
+                                            <node id="16777420">
+                                                <attribute name="Is Enabled" value="true" />
+                                                <attribute name="Name" value="PlaitR2" />
+                                                <attribute name="Tags" />
+                                                <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                <attribute name="Rotation" value="1 0 0 0" />
+                                                <attribute name="Scale" value="1 1 1" />
+                                                <attribute name="Variables" />
+                                                <node id="16777421">
+                                                    <attribute name="Is Enabled" value="true" />
+                                                    <attribute name="Name" value="PlaitR3" />
+                                                    <attribute name="Tags" />
+                                                    <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                    <attribute name="Rotation" value="1 0 0 0" />
+                                                    <attribute name="Scale" value="1 1 1" />
+                                                    <attribute name="Variables" />
+                                                    <node id="16777422">
+                                                        <attribute name="Is Enabled" value="true" />
+                                                        <attribute name="Name" value="PlaitR4" />
+                                                        <attribute name="Tags" />
+                                                        <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                        <attribute name="Rotation" value="1 0 0 0" />
+                                                        <attribute name="Scale" value="1 1 1" />
+                                                        <attribute name="Variables" />
+                                                        <node id="16777423">
+                                                            <attribute name="Is Enabled" value="true" />
+                                                            <attribute name="Name" value="PlaitR5" />
+                                                            <attribute name="Tags" />
+                                                            <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                            <attribute name="Rotation" value="1 0 0 0" />
+                                                            <attribute name="Scale" value="1 1 1" />
+                                                            <attribute name="Variables" />
+                                                            <node id="16777424">
+                                                                <attribute name="Is Enabled" value="true" />
+                                                                <attribute name="Name" value="PlaitR6" />
+                                                                <attribute name="Tags" />
+                                                                <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                                <attribute name="Rotation" value="1 0 0 0" />
+                                                                <attribute name="Scale" value="1 1 1" />
+                                                                <attribute name="Variables" />
+                                                                <node id="16777425">
+                                                                    <attribute name="Is Enabled" value="true" />
+                                                                    <attribute name="Name" value="PlaitR7" />
+                                                                    <attribute name="Tags" />
+                                                                    <attribute name="Position" value="0 -0.0460000001 -0.00300000003" />
+                                                                    <attribute name="Rotation" value="1 0 0 0" />
+                                                                    <attribute name="Scale" value="1 1 1" />
+                                                                    <attribute name="Variables" />
+                                                                </node>
+                                                            </node>
+                                                        </node>
+                                                    </node>
+                                                </node>
+                                            </node>
+                                        </node>
+                                    </node>
                                     <node id="493">
                                         <attribute name="Is Enabled" value="true" />
                                         <attribute name="Name" value="Filament" />
@@ -1268,155 +1382,11 @@
                                         <attribute name="Scale" value="1 1 1" />
                                         <attribute name="Variables" />
                                         <component type="StaticModel" id="717">
-                                            <attribute name="Model" value="Model;uuid://GW0kIRgeEzODvqElvvOhhjk-" />
+                                            <attribute name="Model" value="Model;uuid://CFyYkfm3ttRozwzSHq8MG8mi" />
                                             <attribute name="Material" value="Material;uuid://AvUHkd8qAEC8IhAo_kgfNbQf" />
                                             <attribute name="Draw Distance" value="9" />
                                             <attribute name="View Mask" value="1" />
                                         </component>
-                                    </node>
-                                </node>
-                            </node>
-                            <node id="16777410">
-                                <attribute name="Is Enabled" value="true" />
-                                <attribute name="Name" value="PlaitL0" />
-                                <attribute name="Tags" />
-                                <attribute name="Position" value="-0.0710000023 0.126999974 0.0379999951" />
-                                <attribute name="Rotation" value="1 0 0 0" />
-                                <attribute name="Scale" value="1 1 1" />
-                                <attribute name="Variables" />
-                                <node id="16777411">
-                                    <attribute name="Is Enabled" value="true" />
-                                    <attribute name="Name" value="PlaitL1" />
-                                    <attribute name="Tags" />
-                                    <attribute name="Position" value="-0.00499999523 -0.0349999666 0.0289999992" />
-                                    <attribute name="Rotation" value="1 0 0 0" />
-                                    <attribute name="Scale" value="1 1 1" />
-                                    <attribute name="Variables" />
-                                    <node id="16777412">
-                                        <attribute name="Is Enabled" value="true" />
-                                        <attribute name="Name" value="PlaitL2" />
-                                        <attribute name="Tags" />
-                                        <attribute name="Position" value="-0.00699999928 -0.0330001116 0.0209999979" />
-                                        <attribute name="Rotation" value="1 0 0 0" />
-                                        <attribute name="Scale" value="1 1 1" />
-                                        <attribute name="Variables" />
-                                        <node id="16777413">
-                                            <attribute name="Is Enabled" value="true" />
-                                            <attribute name="Name" value="PlaitL3" />
-                                            <attribute name="Tags" />
-                                            <attribute name="Position" value="-0.00100000203 -0.0339999199 0.0200000107" />
-                                            <attribute name="Rotation" value="1 0 0 0" />
-                                            <attribute name="Scale" value="1 1 1" />
-                                            <attribute name="Variables" />
-                                            <node id="16777414">
-                                                <attribute name="Is Enabled" value="true" />
-                                                <attribute name="Name" value="PlaitL4" />
-                                                <attribute name="Tags" />
-                                                <attribute name="Position" value="0 -0.0340000391 0.0129999965" />
-                                                <attribute name="Rotation" value="1 0 0 0" />
-                                                <attribute name="Scale" value="1 1 1" />
-                                                <attribute name="Variables" />
-                                                <node id="16777415">
-                                                    <attribute name="Is Enabled" value="true" />
-                                                    <attribute name="Name" value="PlaitL5" />
-                                                    <attribute name="Tags" />
-                                                    <attribute name="Position" value="0 -0.0340000391 0.00800000131" />
-                                                    <attribute name="Rotation" value="1 0 0 0" />
-                                                    <attribute name="Scale" value="1 1 1" />
-                                                    <attribute name="Variables" />
-                                                    <node id="16777416">
-                                                        <attribute name="Is Enabled" value="true" />
-                                                        <attribute name="Name" value="PlaitL6" />
-                                                        <attribute name="Tags" />
-                                                        <attribute name="Position" value="0 -0.0319999456 0.00199998915" />
-                                                        <attribute name="Rotation" value="1 0 0 0" />
-                                                        <attribute name="Scale" value="1 1 1" />
-                                                        <attribute name="Variables" />
-                                                        <node id="16777417">
-                                                            <attribute name="Is Enabled" value="true" />
-                                                            <attribute name="Name" value="PlaitL7" />
-                                                            <attribute name="Tags" />
-                                                            <attribute name="Position" value="0 -0.0340000391 0" />
-                                                            <attribute name="Rotation" value="1 0 0 0" />
-                                                            <attribute name="Scale" value="1 1 1" />
-                                                            <attribute name="Variables" />
-                                                        </node>
-                                                    </node>
-                                                </node>
-                                            </node>
-                                        </node>
-                                    </node>
-                                </node>
-                            </node>
-                            <node id="16777418">
-                                <attribute name="Is Enabled" value="true" />
-                                <attribute name="Name" value="PlaitR0" />
-                                <attribute name="Tags" />
-                                <attribute name="Position" value="0.0710000023 0.126999974 0.0379999951" />
-                                <attribute name="Rotation" value="1 0 0 0" />
-                                <attribute name="Scale" value="1 1 1" />
-                                <attribute name="Variables" />
-                                <node id="16777419">
-                                    <attribute name="Is Enabled" value="true" />
-                                    <attribute name="Name" value="PlaitR1" />
-                                    <attribute name="Tags" />
-                                    <attribute name="Position" value="0.00499999523 -0.0349999666 0.0289999992" />
-                                    <attribute name="Rotation" value="1 0 0 0" />
-                                    <attribute name="Scale" value="1 1 1" />
-                                    <attribute name="Variables" />
-                                    <node id="16777420">
-                                        <attribute name="Is Enabled" value="true" />
-                                        <attribute name="Name" value="PlaitR2" />
-                                        <attribute name="Tags" />
-                                        <attribute name="Position" value="0.00699999928 -0.0330001116 0.0209999979" />
-                                        <attribute name="Rotation" value="1 0 0 0" />
-                                        <attribute name="Scale" value="1 1 1" />
-                                        <attribute name="Variables" />
-                                        <node id="16777421">
-                                            <attribute name="Is Enabled" value="true" />
-                                            <attribute name="Name" value="PlaitR3" />
-                                            <attribute name="Tags" />
-                                            <attribute name="Position" value="0.00100000203 -0.0339999199 0.0200000107" />
-                                            <attribute name="Rotation" value="1 0 0 0" />
-                                            <attribute name="Scale" value="1 1 1" />
-                                            <attribute name="Variables" />
-                                            <node id="16777422">
-                                                <attribute name="Is Enabled" value="true" />
-                                                <attribute name="Name" value="PlaitR4" />
-                                                <attribute name="Tags" />
-                                                <attribute name="Position" value="0 -0.0340000391 0.0129999965" />
-                                                <attribute name="Rotation" value="1 0 0 0" />
-                                                <attribute name="Scale" value="1 1 1" />
-                                                <attribute name="Variables" />
-                                                <node id="16777423">
-                                                    <attribute name="Is Enabled" value="true" />
-                                                    <attribute name="Name" value="PlaitR5" />
-                                                    <attribute name="Tags" />
-                                                    <attribute name="Position" value="0 -0.0340000391 0.00800000131" />
-                                                    <attribute name="Rotation" value="1 0 0 0" />
-                                                    <attribute name="Scale" value="1 1 1" />
-                                                    <attribute name="Variables" />
-                                                    <node id="16777424">
-                                                        <attribute name="Is Enabled" value="true" />
-                                                        <attribute name="Name" value="PlaitR6" />
-                                                        <attribute name="Tags" />
-                                                        <attribute name="Position" value="0 -0.0319999456 0.00199998915" />
-                                                        <attribute name="Rotation" value="1 0 0 0" />
-                                                        <attribute name="Scale" value="1 1 1" />
-                                                        <attribute name="Variables" />
-                                                        <node id="16777425">
-                                                            <attribute name="Is Enabled" value="true" />
-                                                            <attribute name="Name" value="PlaitR7" />
-                                                            <attribute name="Tags" />
-                                                            <attribute name="Position" value="0 -0.0340000391 0" />
-                                                            <attribute name="Rotation" value="1 0 0 0" />
-                                                            <attribute name="Scale" value="1 1 1" />
-                                                            <attribute name="Variables" />
-                                                        </node>
-                                                    </node>
-                                                </node>
-                                            </node>
-                                        </node>
                                     </node>
                                 </node>
                             </node>
@@ -1497,44 +1467,6 @@
                 </node>
             </node>
         </node>
-    </node>
-    <node id="494">
-        <attribute name="Is Enabled" value="true" />
-        <attribute name="Name" value="Pearl" />
-        <attribute name="Tags" />
-        <attribute name="Position" value="0.541999996 1.91600001 0.970000029" />
-        <attribute name="Rotation" value="1 0 0 0" />
-        <attribute name="Scale" value="1 1 1" />
-        <attribute name="Variables" />
-        <component type="Light" id="721">
-            <attribute name="Color" value="1 0.88 0.79 1" />
-            <attribute name="Specular Intensity" value="0.21" />
-            <attribute name="Brightness Multiplier" value="1.57" />
-            <attribute name="Radius" value="0.48" />
-            <attribute name="SoftRadius" value="0.31" />
-            <attribute name="Range" value="1.91" />
-            <attribute name="Light Shape Texture" value="TextureCube;" />
-            <attribute name="Affect Volumetric Fog" value="false" />
-        </component>
-    </node>
-    <node id="495">
-        <attribute name="Is Enabled" value="true" />
-        <attribute name="Name" value="Indigo" />
-        <attribute name="Tags" />
-        <attribute name="Position" value="-0.370000005 1.46000004 -1.07000005" />
-        <attribute name="Rotation" value="1 0 0 0" />
-        <attribute name="Scale" value="1 1 1" />
-        <attribute name="Variables" />
-        <component type="Light" id="722">
-            <attribute name="Color" value="0.814 0.867 1 1" />
-            <attribute name="Specular Intensity" value="0.21" />
-            <attribute name="Brightness Multiplier" value="1.76" />
-            <attribute name="Radius" value="0.48" />
-            <attribute name="SoftRadius" value="0.31" />
-            <attribute name="Range" value="1.943" />
-            <attribute name="Light Shape Texture" value="TextureCube;" />
-            <attribute name="Affect Volumetric Fog" value="false" />
-        </component>
     </node>
     <node id="496">
         <attribute name="Is Enabled" value="true" />

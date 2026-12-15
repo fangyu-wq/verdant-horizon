@@ -42,6 +42,7 @@
       "../.cli",
       "../.installer",
       "../.tmp",
+      "../assets/Temp/Seedwake",
       "../scripts/schedule-checks",
       "../scripts/_proc/*.py",
       "**/*_Original.*"

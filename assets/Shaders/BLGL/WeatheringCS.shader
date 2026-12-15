@@ -36,18 +36,21 @@ void surf(vec2 uv) {
         rough=.86-.23*glaze+.09*fleck;
         metal=.034;
     } else if (bake_params.x<1.5) {
-        // Repoussé bronze. Exposed edges, tidal verdigris, pitting and vertical runoff.
-        float oxid=smoothstep(.34,.68,.28*rock+.26*patina+.19*jade+.27*worn);
-        float pits=clamp(ash+patina*.24+seam*.29*streak,0.0,1.0);
-        tint=mix(L(.65,.298,.115),L(.95,.625,.303),worn);
-        tint=mix(tint,L(.175,.218,.186),oxid);
-        tint=mix(tint,L(.194,.528,.46),salts*oxid);
-        tint=mix(tint,L(.086,.127,.167),pits*.74);
-        tint*=.68+.62*fleck+.13*streak+.65*scratches;
-        height=.51+.15*oxid+.13*fleck-.023*scratches-.135*pits;
-        occlusion=.98-.41*pits;
-        rough=.29+.35*oxid+.15*fleck-.16*scratches;
-        metal=.88-.68*oxid;
+        // Brown cuprite surrounds the thicker, porous green deposits. Scores
+        // through the thin film expose conductive, polished metal again.
+        float film=.29*patina+.28*rock+.18*jade+.15*worn+.10*fleck-.21*scratches;
+        float oxide=smoothstep(.313,.498,film);
+        float scale=smoothstep(.45,.614,film);
+        float pits=scale*smoothstep(.43,.69,ash+.22*streak);
+        float brush=fbm(uv,vec2(9.,328.),2,32.);
+        tint=mix(L(.58,.328,.18),L(.952,.742,.514),worn*.76+brush*.24);
+        tint=mix(tint,L(.399,.252,.178),oxide*.89);
+        tint=mix(tint,mix(L(.095,.236,.246),L(.38,.622,.567),salts),scale);
+        tint*=.81+.38*fleck+.37*scratches-.32*pits;
+        height=.46+.008*brush+.048*oxide+.108*scale+(.016+.039*scale)*fleck-.088*pits-.041*scratches;
+        occlusion=.986-.27*pits-.07*scale;
+        rough=.282+.065*brush+.19*oxide+.23*scale+.09*pits-.098*scratches;
+        metal=.94-.54*oxide-.37*scale;
     } else if (bake_params.x<2.5) {
         // Volcanic glass in the melting vault, pale fractures and trapped threads of copper.
         float vein=seam*smoothstep(.48,.56,worn*.38+.62*rock);
@@ -60,18 +63,21 @@ void surf(vec2 uv) {
         rough=.145+.15*plates.w+.1*worn+.061*band;
         metal=.32+.25*plates.z;
     } else {
-        // Powder-coated aragonite ceramic over a cast inner frame.
-        float chip=smoothstep(.565,.67,.45*patina+.13*streak+.23*worn+.11*fleck+.08*ash);
-        float core=smoothstep(.45,.77,chip*fleck+.3*patina);
-        tint=mix(L(.725,.734,.71),L(.95,.899,.797),rock);
-        tint=mix(tint,L(.487,.32,.228),streak*.27+patina*.19);
-        tint=mix(tint,L(.321,.219,.155),chip);
-        tint=mix(tint,L(.361,.381,.364),core);
-        tint*=.78+.44*fleck+.14*scratches;
-        height=.62+.084*n-.132*chip-.024*scratches-.06*ash;
-        occlusion=.957-.12*streak-.41*ash;
-        rough=.37+.21*streak+.23*chip+.09*worn;
-        metal=.07+.68*core;
+        // Salt collects in hairline cracks before the coat breaks through.
+        float stress=.38*patina+.26*rock+.19*worn+.1*streak+.07*fleck;
+        float split=seam*smoothstep(.43,.66,stress);
+        float chip=smoothstep(.678,.767,stress+.088*split+.029*ash);
+        float core=smoothstep(.735,.801,stress+.086*split);
+        float leak=streak*smoothstep(.24,.58,stress);
+        tint=mix(L(.711,.736,.707),L(.957,.899,.781),rock);
+        tint=mix(tint,L(.549,.44,.321),.29*leak+.18*patina);
+        tint=mix(tint,L(.613,.449,.304),chip);
+        tint=mix(tint,L(.394,.408,.403),core);
+        tint*=.898+.204*fleck+.128*scratches-.38*split;
+        height=.62+.063*n-.12*chip-.085*split-.033*scratches-.018*ash;
+        occlusion=.985-.14*split-.12*chip-.08*ash;
+        rough=.325+.13*worn+.13*leak+.28*chip-.16*core;
+        metal=.034+.72*core;
     }
     emit(tint,1.0,height,occlusion,rough,metal);
 }

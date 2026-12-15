@@ -194,7 +194,7 @@ def verify(run,frames,receipt,hw,log):
     if route in ('tour','express'):
         ensure('-vh-hud' in run['args'] and 'VH/VISOR ' in receipt and
                'VH/JOURNEY finished=true' in receipt and
-               'ridden=true gate=true key=true keeper=3 override=true beacons=100' in receipt and
+               'ridden=true gate=true prism=true valves=3 keeper=0 lit=true beacons=100' in receipt and
                set(int(f['step']) for f in frames)==set(range(1,17)) and
                not any(arg.split("=",1)[0]=="-vh-proof" for arg in run["args"]) and
                "VH/PROOF " not in receipt,'Incomplete or still-capture journey')

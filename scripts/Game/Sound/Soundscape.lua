@@ -51,7 +51,7 @@ end
 ---@field rain SoundPlayerLoop
 ---@field depth SoundPlayerLoop
 ---@field chamber SoundPlayerLoop
----@field bow SoundPlayerLoop
+---@field tide SoundPlayerLoop
 ---@field motor SoundPlayerLoop[]
 ---@field cascades SoundPlayerLoop[]
 ---@field clock number
@@ -90,7 +90,7 @@ function M.new(g)
         cascades[i]:SetPitch(.727+.143*i)
     end
     local self=setmetatable({g=g,filter=tone,trim=gain,harmony=layers,motor=motor,cascades=cascades,
-        surf=loop("breakers"),rain=loop("rain"),depth=loop("depth"),bow=loop("tension"),
+        surf=loop("breakers"),rain=loop("rain"),depth=loop("depth"),tide=loop("tension"),
         chamber=loop("turbine",V(-26,6,204)),clock=0.,wet=0.,text=0.,head=0.,floor=0.,
         thunder=0.,high=0.,step=0.,leftPull=0,rightPull=0,timer=0.,low=20000.,sounds=0,ambient=0,ready=false,
         mix={.39,.268,0.,0.}},M)
@@ -106,6 +106,10 @@ function M:emit(name,point,gain,pitch,delay)
     local handle=Voice.Play("ark_"..name,{position=point,gain=gain,pitch=pitch,delay=delay})
     if handle then self.sounds=self.sounds+1 end
 end
+
+function M:whistle()
+    for i=0,2 do self:emit("signal",nil,.29,.71,.49*i+.33) end
+end
 function M:play(kind,point,id)
     if kind=="release" then self:emit("string",point,.84)
     elseif kind=="scan" then self:emit("ripple",nil,.474)
@@ -113,16 +117,31 @@ function M:play(kind,point,id)
         self:emit("clang",point,1.113)
         self:emit("scatter",point,.861,.91,.076)
     elseif kind=="weak" or kind=="stone" or kind=="hull" then self:emit("clang",point,.496,1.13)
+    elseif kind=="unfurl" then
+        self:emit("ratchet",point,1.26,.69)
+        self:emit("plunge",point,.74,.78,.13)
+        self:emit("spring",nil,.57,1.08,.28)
     elseif kind=="lock" or kind=="tank" then
         self:emit("rupture",point,1.68,kind=="lock" and .94 or 1.)
         self:emit("scatter",point,.965,1.,.13)
+    elseif kind=="graze" then self:emit("reed",point,.33,1.17)
+    elseif kind=="trim" then self:emit("spring",point,.17,.84)
+    elseif kind=="tap" or kind=="retap" then self:emit("clang",point,.32,kind=="tap" and 1.24 or .92)
+    elseif kind=="listen" then self:emit("ratchet",point,.14,1.13)
+    elseif kind=="sweep" then self:emit("sounding",point,.17,1.43)
+    elseif kind=="filter" then self:emit("stroke",point,.35,.76)
+    elseif kind=="gauge" then self:emit("ratchet",point,.29,.61)
+    elseif kind=="vent" or kind=="purge" then self:emit("scatter",point,.3,kind=="vent" and .67 or .82)
     elseif kind=="alarm" then
         local a=self.g.herd[id]
         if a and a.alert>0 then self:emit("signal",point,.721,a.alert==2 and .89 or 1.) end
     elseif kind=="windup" then
         if id==2 then self:emit("sounding",point,.62)
+        elseif id==3 then
+            self:emit("ratchet",point,1.18,.58)
+            self:emit("sounding",point,.72,.61,.31)
         elseif id==4 then self:emit("ratchet",point,.93)
-        else self:emit("call",point,1.18,id==3 and .764 or 1.28) end
+        else self:emit("call",point,1.18,1.28) end
     elseif kind=="strike" then
         if id==1 then self:emit("hoof",point,.83,.853)
         elseif id==2 then self:emit("stroke",point,.83,.656)
@@ -132,7 +151,8 @@ function M:play(kind,point,id)
     elseif kind=="land" or kind=="jump" or kind=="dismount" then self:emit("wood",point,.423,.89)
     elseif kind=="slide" then self:emit("reed",point,.679,.651)
     elseif kind=="mount" or kind=="splice" or kind=="remember" then self:emit("spring",nil,.416)
-    elseif kind=="chapter" and self.g.journey.step==16 then self:emit("spring",nil,.483,1.5)
+    elseif kind=="chapter" and self.g.journey.step==16 then
+        self:whistle()
     end
 end
 function M:check()
@@ -151,7 +171,7 @@ function M:update(dt)
     local g=self.g
     local q=g.orbit.camera.node.worldPosition
     local p,w=g.player,g.weather
-    local frozen=g.suspended or g.orbit.free or g.dial.active
+    local frozen=g.suspended or g.orbit.free
     local cave=sat((q.z-89)/61.)
     local sea=sat(1.-abs(q.z+53)/204.)*(1.-cave)
     local sub=p.submerged and not g.orbit.free and sat((p.depth-.3)/1.24) or sat(-q.y*.829)
@@ -169,8 +189,10 @@ function M:update(dt)
         h:SetGain((.814-i*.124)*sat((97.-dist)/28.)*(1.-self.wet*.669))
     end
     self.depth:SetGain(.369*self.wet)
-    self.bow:SetGain(p.aiming and not frozen and (.041+.11*p.charge) or 0.)
-    self.bow:SetPitch(.77+p.charge*.48)
+    local mother=g.watchers[3]
+    local swell=mother.winding>0 and 1.-mother.winding/mother.stage or 0.
+    self.tide:SetGain(not frozen and .16*swell or 0.)
+    self.tide:SetPitch(.64+.69*swell)
     self.chamber:SetGain(.481*cave*(1.-g.journey.warp*.76))
     self.chamber:SetPitch(.623+g.journey.warp*.5)
     for i,a in ipairs(g.herd) do

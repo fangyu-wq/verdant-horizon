@@ -1,16 +1,15 @@
-// The seed release is evaluated in metres on thirteen bent trajectories.
-// The depth-tested glow and two rotating wings move together, even in the replay.
+// Thirteen signal flares leave short, wind-sheared wakes above the strait.
 shader_type spatial;
 render_mode shading_model_unlit, blend_add, depth_draw_never, cull_disabled, fog_disabled;
 uniform float elapsed=0.0;
 varying vec3 tone;
-varying vec3 wing;
+varying vec3 streak;
 
 vec3 plume(float u,float a,float k,float seed) {
-    float curl=a+.83*u+.35*sin(u*2.97+1.32*k);
-    float radius=3.1+u*(35.0+u*(78.0+24.0*sin(k*31.17)));
-    float y=12.0+sin(u*2.87)*(65.0+12.0*sin(17.0*k))-52.0*u*u;
-    float spread=1.7+u*(4.0+7.0*seed);
+    float curl=a+.61*u+.21*sin(u*2.97+1.32*k);
+    float radius=2.4+u*(39.0+u*(94.0+23.0*sin(k*31.17)));
+    float y=12.0+u*(227.0+48.0*sin(17.0*k)-218.0*u);
+    float spread=.24+u*(.56+3.1*seed);
     vec3 breeze=vec3(sin(seed*33.53+u*5.),sin(seed*72.6+u*5.68),cos(seed*12.1+4.53*u));
     return vec3(radius*cos(curl),y,radius*sin(curl))+breeze*spread;
 }
@@ -32,17 +31,18 @@ void vertex(){
     vec3 point;
     if (k<13.5){
         float theta=k*2.39996323;
-        float age=t-.08-.73*fract(k*.617)-.78*life;
-        float u=fract(max(age,0.)*(.126+.031*seed)+.93*life);
-        f=smoothstep(.0,.087,u)*(1.-smoothstep(.675,1.,u));
-        f*=smoothstep(.0,.31,age-2.25*u);
-        float lead=(1.-smoothstep(.0,.61,life));
-        f*=.64+.78*lead;
-        point=plume(u,theta,k,seed);
-        float glint=.5+.5*cos(u*5.46+seed*39.54);
-        extent=.47+.68*glint+.48*lead;
-        tone=mix(vec3(1.,.718,.216),vec3(.241,.971,1.),smoothstep(.57,.68,seed))*(1.55+2.76*lead)*f;
-        wing=vec3(p,1.);
+        float age=t-.08-3.47*fract(k*.617)-life*1.27;
+        float u=fract(max(age,0.)*(.179+.012*cos(k*4.72)));
+        float lead=1.-smoothstep(.01,.28,life);
+        f=smoothstep(.0,.056,u)*(1.-smoothstep(.62,.99,u))*(1.-smoothstep(.06,1.,life));
+        point=plume(u,theta,k,seed*life);
+        vec3 velocity=plume(u+.004,theta,k,seed*life)-point;
+        vec2 aim=normalize(vec2(dot(velocity,right),dot(velocity,up))+vec2(.0001));
+        x=(right*aim.x+up*aim.y)*(1.36+2.58*lead);
+        y=up*aim.x-right*aim.y;
+        extent=.62+.73*seed+.35*lead;
+        tone=mix(vec3(1.68,.71,.136),vec3(.216,.92,1.),step(.47,fract(.31*k)))*(1.01+3.36*lead)*f;
+        streak=vec3(p,1.);
     }else{
         float a=life*6.2831853+t*(.106+seed*.143);
         float r=7.2+19.*seed+1.63*cos(spin*.72);
@@ -51,19 +51,16 @@ void vertex(){
         extent=.052+seed*.093;
         f=smoothstep(.01,.18,delta)*(1.-smoothstep(.74,.96,delta))*smoothstep(1.5,4.62,t);
         tone=mix(vec3(1.,.594,.148),vec3(1.,.86,.49),life)*3.47*f;
-        wing=vec3(p,.74+.26*sin(2.1*spin));
+        streak=vec3(p,0.);
     }
     VERTEX=point+(p.x*x+p.y*y)*extent;
     tone*=sparkle*smoothstep(.7,3.14,length((MODEL_MATRIX*vec4(point,1.)).xyz-CAMERA_POSITION_WORLD));
 }
 void fragment() {
-    vec2 z=wing.xy;
+    vec2 z=streak.xy;
     float r2=dot(z,z);
-    vec2 d=vec2(abs(z.x),z.y)-vec2(.34,.16);
-    d.y-=d.x*.51;
-    float leaf=exp(-d.x*d.x*24.-d.y*d.y*133.)*wing.z;
-    float glow=exp(-r2*4.74);
-    vec3 colour=tone*(.124*glow+1.65*exp(-r2*68.)+.47*leaf);
-    ALBEDO=colour;
+    float tail=exp(-z.y*z.y*113.-abs(z.x+.28)*3.)*streak.z;
+    float glow=exp(-r2*5.7);
+    ALBEDO=tone*(.078*glow+1.36*exp(-r2*65.)+.56*tail);
     ALPHA=1.-smoothstep(.46,.99,r2);
 }

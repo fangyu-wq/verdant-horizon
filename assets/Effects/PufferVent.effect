@@ -1,0 +1,112 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParticleSystem version="2" maxPoolSize="14">
+  <Emitter emitterName="Jets">
+    <Required material="Materials/Slipstream.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="0" />
+      <BurstList>
+        <Burst count="28" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.21" max="0.31" />
+        <RandomSeedInfo randomSeeds="628339" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".037 .17 .02" max=".071 .39 .04" />
+        <RandomSeedInfo randomSeeds="628521" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.08 -.08 -.2" max=".08 .08 .2" />
+        <RandomSeedInfo randomSeeds="629977" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="LocationPrimitiveCylinder" heightAxis="Z" surfaceOnly="true" velocity="true" radialVelocity="true">
+        <StartRadius type="Constant" constant="0.455" />
+        <StartHeight type="Constant" constant=".08" />
+        <VelocityScale type="Uniform" min="7.8" max="10.4" />
+      </Module>
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="3.6" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.64 0.64 0.64" />
+          <Point inVal="0.27" outVal="1.13 1.13 1.13" />
+          <Point inVal="1" outVal="0.14 0.14 0.14" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="2.1 3.5 4.3" />
+          <Point inVal="0.54" outVal="1.1 2.2 2.6" />
+          <Point inVal="1" outVal=".42 1.17 1.36" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1" />
+          <Point inVal="0.079" outVal="1" />
+          <Point inVal="0.34" outVal="0.87" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Pearls">
+    <Required material="Materials/Vesicle.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="0" />
+      <BurstList>
+        <Burst count="54" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.53" max="0.87" />
+        <RandomSeedInfo randomSeeds="812620" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".035 .035 .035" max=".105 .105 .105" />
+        <RandomSeedInfo randomSeeds="812802" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.06 -.12 -.21" max=".06 .12 .21" />
+        <RandomSeedInfo randomSeeds="814258" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="LocationPrimitiveCylinder" heightAxis="Z" surfaceOnly="true" velocity="true" radialVelocity="true">
+        <StartRadius type="Constant" constant="0.425" />
+        <StartHeight type="Constant" constant=".08" />
+        <VelocityScale type="Uniform" min="5.4" max="9.5" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 3.6 0" alwaysInWorldSpace="true" />
+      <Module type="CurlNoiseForce" noiseFrequency="2.8" inWorldSpace="true" panNoiseField=".21 .48 -.12">
+        <NoiseStrength type="Constant" constant="1.26" />
+      </Module>
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="3.2" />
+      </Module>
+      <Module type="KillHeight" absolute="true" floor="false">
+        <Height type="Constant" constant="0" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.41 0.41 0.41" />
+          <Point inVal="0.19" outVal="1.0 1.0 1.0" />
+          <Point inVal="1" outVal="0.62 0.62 0.62" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1" />
+          <Point inVal="0.079" outVal="1" />
+          <Point inVal="0.47" outVal="0.87" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+</ParticleSystem>

@@ -1,0 +1,9 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tideforge.shader" />
+    <surfacetexture name="pigment" texture="Textures/Tideforge/TideEnamel_albedo.png" />
+    <surfacetexture name="surface_data" texture="Textures/Tideforge/TideEnamel_orm.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideEnamel_normal.png" />
+    <parameter name="tile_m" value="1.7" />
+    <parameter name="paint" value="1.0 0.282 0.032" />
+    <parameter name="dieFace" value="1" />
+</material>

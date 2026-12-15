@@ -1,6 +1,8 @@
 -- Cascade resources are immutable. Moving emitters live under their own nodes, so a
 -- shower drifts in world space and the simulation can finish when the explorer dives.
 local V,Q,C=Vector3,Quaternion,Color
+local Pressure=require "Game.Pressure"
+local Links=require "Game.Links"
 local max,min=math.max,math.min
 local function mat(name) return assert(cache:GetResource("Material","Materials/"..name..".xml")) end
 
@@ -74,7 +76,8 @@ function S.new(scene,w)
         trail=ray,tip=tip,send=V.ZERO,destination=V.ZERO,age=0.,duration=0.,time=0.,distance=0.,
         births=0,heat=0.,waves=0.
     },S)
-    for _,name in ipairs({"Blowout","Crack","Hiss","Spray","Rush","Wash","Gills","Noctiluca","Splice","Charge","Sand"}) do
+    for _,name in ipairs({"Blowout","Crack","Hiss","Spray","Rush","Wash","Gills","Noctiluca","Splice","Charge","Sand",
+        "Winnow","Relief","Sounding","Backwash","Scuff","Skid","Undertow"}) do
         self.effects[name]=assert(cache:GetResource("CascadeParticleSystem","Effects/"..name..".effect"),name)
     end
     return self
@@ -137,6 +140,13 @@ function S:play(kind,pos,target,value)
         self:burst("Crack",pos,.86)
         self:flash(pos,false,8,15,.41)
         self:disc(pos,V(.21,1.84,2.76),5.3,.49)
+    elseif kind=="unfurl" then
+        for side=-1,1,2 do
+            local shoe=pos+V(side*2.57,-2.32,.13)
+            self:burst("Splice",pos+V(side*2.36,.61,0),.92)
+            self:burst("Relief",shoe,.72)
+            self:flash(shoe+V.UP,true,6.4,12.61,.58)
+        end
     elseif kind=="lock" or kind=="tank" then
         local seal=kind=="lock"
         self:burst("Blowout",pos,seal and 1.139 or .17+.21*value)
@@ -158,10 +168,20 @@ function S:play(kind,pos,target,value)
         self:flash(pos,false,2.1,3.6,.154)
     elseif kind=="splash" then
         self:burst("Spray",pos,1)
+        self:burst("Sounding",pos-V.UP*1.7,1.22)
         self:disc(pos,V(.26,.67,.921),3.46,.684)
-    elseif kind=="splice" or kind=="mount" or kind=="remember" then
+    elseif kind=="remember" and pos.y<0 then
+        self:burst("Sounding",pos,1.)
+        self:flash(pos,false,7.3,13.2,1.72)
+    elseif kind=="filter" then self:burst("Sounding",pos,.53)
+    elseif kind=="graze" then self:burst("Winnow",pos,.38)
+    elseif kind=="tap" or kind=="retap" then self:burst("Skid",pos,.57)
+    elseif kind=="vent" or kind=="purge" then self:burst("Relief",pos,.81)
+    elseif kind=="mount" then
+        self:burst("Winnow",pos,.82)
+    elseif kind=="splice" or kind=="remember" then
         self:burst("Splice",pos,1)
-        self:flash(pos,false,9.13,11,.945)
+        self:flash(pos,true,8.41,11,.72)
     elseif kind=="impact" then
         self:burst("Hiss",pos,1.69)
         self:disc(pos,V(2.94,.063,.012),value,.462)
@@ -177,7 +197,7 @@ function S:warnAt(position,radius,progress)
     self.cursor.scale=V.ONE*radius
     self.cursor.enabled=progress>=0
     self.warn:SetShaderParameter("ratio",Variant(max(0.,progress)))
-    self.warn:SetShaderParameter("energy",Variant(.613+.346*math.sin(self.age*23.46)))
+    self.warn:SetShaderParameter("energy",Variant(.84+.12*math.sin(self.age*9.46)))
 end
 
 function S:lights(dt)
@@ -236,16 +256,62 @@ function S:weather(at,eye,rain,climbing,diving,pose)
     self.shoal:SetShaderParameter("swimmer",Variant(at+V(0,.94,0)))
 end
 
+-- Sample after the pose solver so contact and exhaust do not lag behind the rig.
+---@param a WildMachine
+---@param at Vector3
+function S:motion(a,at,dt)
+    local near=not a.defeated and (a.node.worldPosition-at).length<51
+    local striking=a.strike>=.14 and a.strike-dt<.14
+    if a.kind=="Caiman" then
+        for i=1,2 do
+            local endPlate=a.bone["Paddle"..i]:LocalToWorld(V(i==1 and -2.83 or 2.83,.422,.657))
+            self:loop("Fin"..i,endPlate,near and endPlate.y<-.5 and (a.speed>1. or a.strike<.82),"Undertow")
+        end
+        if near and striking then self:burst("Sounding",a.bone.Lantern.worldPosition,.67) end
+        return
+    end
+    if not near then return end
+    if a.kind=="Pursuer" and striking then
+        local jaw=(a.bone.PinnaL:LocalToWorld(V(.088,.376,1.114))+a.bone.PinnaR:LocalToWorld(V(-.088,.376,1.114)))*.5
+        self:burst("Hiss",jaw,.81)
+        self:flash(jaw,true,2.24,4.2,.113)
+    end
+    local heavy=a.kind=="Keeper"
+    if a.gait<(heavy and 1.23 or 4.86) then return end
+    for i,foot in pairs(a.feet) do
+        if foot.landed then
+            local shoe=a.bone["Hoof"..i].worldPosition-V.UP*(heavy and .19 or .14)
+            if heavy or Links.deck(shoe) then
+                self:burst("Skid",shoe,heavy and 1.28 or .64)
+            else
+                self:burst("Scuff",shoe,.61+.38*min(1.,a.gait/14.))
+            end
+        end
+    end
+end
+
 ---@param p ArkPilot
 ---@param watch WildSentry
 function S:update(dt,p,watch)
     self:lights(dt)
     local at=p:point()
-    self:weather(at,p.orbit.camera.node,self.storm.storm,p.speed>6. or p.slide>0,p.submerged and p.depth>1.01,p.pose)
+    self:weather(at,p.orbit.camera.node,self.storm.storm,not p.riding and (p.speed>6. or p.slide>0),p.submerged and p.depth>1.01,p.pose)
     local center=watch.aimAt
     local on=watch.winding>0
-    self:warnAt(V(center.x,max(2.273,center.y+.117),center.z),4.84,on and (1.-watch.winding/watch.stage) or -1.)
-    self:loop("Charge",watch.animal.bone.Skull.worldPosition+watch.animal.node.worldDirection*1.22,on)
+    local stroke=on and (1.-watch.winding/watch.stage) or -1.
+    self:warnAt(center+V.UP*.034,Pressure.radius/.95,stroke)
+    self:loop("Backwash",center+V.UP*1.49,stroke>.42)
+    local a=watch.animal
+    local nearby=not a.defeated and (a.node.worldPosition-at).length<51
+    for s=-1,1,2 do
+        local arm=a.bone[s<0 and "RuffL" or "RuffR"]
+        local idling=math.sin(math.rad(a.crank)+s*1.57)>.76
+        if a.activity=="vent" then
+            idling=a.weight>.7 and math.abs(a.progress-(s<0 and .33 or .64))<.082
+        end
+        self:loop("Stack"..s,arm:LocalToWorld(a.spec.funnel(s,0)),nearby and (on or idling),"Charge")
+        self:loop("Bleed"..s,arm:LocalToWorld(a.spec.funnel(s,1)),nearby and a.strike<.48,"Charge")
+    end
 end
 
 function S:check()

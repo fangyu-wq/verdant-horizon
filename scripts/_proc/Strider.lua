@@ -1,4 +1,4 @@
--- A shore pollinator. The two seed sails fold aft at speed, the tail trims the turn.
+-- A coastal pilot. The two reefed sails fold aft at speed, the tail trims the turn.
 local K=require "_proc.Kit"
 local M=require "_proc.Machining"
 local V,Q=Vector3,Quaternion
@@ -6,7 +6,7 @@ local spec=require("Game.Species").Strider
 local vane,sheet=M.vane,M.sheet
 local fair,cowl,hub,jack=M.fair,M.cowl,M.hub,M.jack
 local beam,box,pipe,cable=K.beam,K.box,K.pipe,K.cable
-local sin,cos=math.sin,math.cos
+local sin,cos,pi=math.sin,math.cos,math.pi
 
 local function gait(b,leg,i)
     local s=leg.s
@@ -157,11 +157,23 @@ local function trunk(b)
     box(b,"Cerulean",V(0,.485,-.584),.333,.042,.033,.009,Q(-26,0,0))
     K.joint(b,"Tail")
     hub(b,V.ZERO,1,.125,.214,true)
+    -- Twin rudders share the steering stock. Leave the slot between them open.
+    local stock=V(0,-.23,-.33)
+    pipe(b,"Chrome",V.ZERO,stock,.084,16)
+    pipe(b,"Alloy",stock-V.RIGHT*.31,stock+V.RIGHT*.31,.068,16)
     for s=-1,1,2 do
-        M.valve(b,V(s*.045,0,0),V(s*.286,-.786,-.734),V(s*.096,-.113,-.143),
-            V(0,.6,-1),.161,"Nacre","Cerulean")
+        local p=stock+V(s*.19,0,0)
+        hub(b,p,s,.094,.083,true)
+        local function fin(u,v)
+            return p+V(s*(.065*v+u*(.185-.049*v)),-.605*v,-.06-.398*v-.143*u)
+        end
+        local skin=V(0,.017,.041)
+        K.plate(b,"Jet",fin(-.63,0),fin(1,0),fin(1,1),fin(-.63,1),skin)
+        K.plate(b,"Nacre",fin(-.51,.09)-skin,fin(.92,.09)-skin,fin(.92,.72)-skin,fin(-.51,.72)-skin,skin,M.vermilion)
+        K.plate(b,"Nacre",fin(-.51,.74)-skin,fin(.92,.74)-skin,fin(.92,.86)-skin,fin(-.51,.86)-skin,skin)
+        pipe(b,"Zest",fin(-.63,0),fin(-.63,1),.024,12)
+        pipe(b,"Cerulean",fin(-.62,.89)-skin,fin(.99,.89)-skin,.012,10)
     end
-    M.valve(b,V.ZERO,V(0,-.94,-.88),V(0,.03,-.18),V(0,1,-1),.134,"Jet","Zest")
 end
 local function sails(b)
     K.joint(b,"Neck")
@@ -206,14 +218,30 @@ local function sails(b)
         K.joint(b,s<0 and "PinnaL" or "PinnaR")
         local pin=V(.163*s,.056,.02)
         pipe(b,"Alloy",V.ZERO,pin,.096,18,.073)
-        for i=0,5 do
-            local a=.222+.34*i
-            local tip=V(s*(.026+sin(a)*(1.238-.037*i)),cos(a)*(1.182-.066*i),-.493+i*.083)
-            local bend=V(s*(.125-.025*i),.112,.087)
-            M.valve(b,pin,tip,bend,V(.292*s,.09,1),.149-.008*i,
-                i%3==1 and "Jet" or "Nacre",i%2==0 and "Cerulean" or "Zest",
-                i%3==0 and Color(.054,.656,.596) or (i%3==1 and Color(1,.39,.049) or nil))
+        -- The raked spars carry a cambered, reefed sail with a split trailing edge.
+        local function cloth(u,v)
+            return pin+V(s*(.13+.66*v+u*(1.14-.956*v)),.042+1.438*v+.227*u,
+                -.35*v-.24*u+.219*sin(u*pi)*(1-v))
         end
+        local mast=cloth(0,1.13)
+        pipe(b,"Carbon",pin,mast,.051,14,.018)
+        pipe(b,"Zest",pin,cloth(1.07,0),.032,12,.019)
+        cable(b,"Hose",{pin,cloth(.36,-.046),cloth(1.07,0),mast},.009,30)
+        for i=0,6 do
+            local y=i/7
+            local edge=(i+.966)/7
+            local tint=i==4 and Color(1.,1.,.98) or Color(1,.066+.013*i,.022)
+            for j=0,4 do
+                local a,bay=j/5,(j+1)/5
+                K.plate(b,"Nacre",cloth(a,y),cloth(bay,y),cloth(bay,edge),cloth(a,edge),V(0,0,.014),tint)
+            end
+            pipe(b,"Zest",cloth(-.021,y),cloth(.054,y),.022,8)
+            cable(b,i==4 and "Zest" or "Alloy",{cloth(0,y),cloth(.5,y),cloth(1.04,y)},.014,10)
+            pipe(b,"Zest",cloth(1,y),cloth(1,edge),.018,10)
+            K.oval(b,"Chrome",cloth(.94,y),.027,.027,.024,nil,nil,10)
+        end
+        K.oval(b,"Cerulean",mast,.029,.051,.029)
+        M.jack(b,pin+V(0,0,-.08),cloth(.76,0),.042)
         M.lens(b,pin+V(0,0,.068),.071,Q(0,18*s,0),"Zest")
         K.joint(b,"Skull")
     end
