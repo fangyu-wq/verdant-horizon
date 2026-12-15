@@ -67,6 +67,7 @@ end
 function F.apply(mesh,moving)
     local keyName=mesh.node.name
     moving=moving or keyName=="Lift" or keyName:find("^Rotor") or keyName:find("^Scute")
+        or keyName:find("^Impeller") or keyName=="Resonator"
     for i=0,mesh:GetNumGeometries()-1 do
         local m=mesh:GetMaterial(i)
         if m then

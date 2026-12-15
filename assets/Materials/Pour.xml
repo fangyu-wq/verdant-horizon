@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Pour.shader" />
+    <surfacetexture name="oxide" texture="Textures/Sky/Starlace.png" />
+</material>

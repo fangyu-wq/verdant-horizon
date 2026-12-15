@@ -336,9 +336,15 @@ function T:read(g,dt)
             if q.z<62.3 then dive(g,c,V(-18.47,-9.15,62.99),dt)
             elseif q.z<80 then dive(g,c,V(-18.43,-9.04,82.33),dt)
             elseif q.z<96.32 then dive(g,c,V(-15.86,-9.63,98),dt)
-            else dive(g,c,V(-26,-9.27,114),dt) end
+            else dive(g,c,j.point,dt) end
         end
     elseif n==11 then
+        for _,wheel in ipairs(g.network.impellers) do
+            local d=p.root.worldPosition-wheel.worldPosition
+            if abs(d.z)<.64 then
+                assert(d.x*d.x+d.y*d.y<3.2^2,"Pilot missed the bore of "..wheel.name)
+            end
+        end
         if m and t<wait then mouse(g,c,1,-1,dt)
         elseif q.z<145 then dive(g,c,V(-26,-9.47,150),dt)
         else dive(g,c,V(-26,2,180),dt,true) end

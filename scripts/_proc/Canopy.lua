@@ -99,6 +99,58 @@ local function screens(base,rib,lengths)
     end
 end
 
+-- The mirrors are a split paraboloid. Its missing south-west sector exposes
+-- the return yokes that are normally hidden under the silvered faces.
+local function collector(b,center)
+    local function shell(t,x)
+        local r=11+27*t
+        return V(x*(2.15+4.78*t),98.6+2.96*t+11.27*t*t+.54*x*x,r)
+    end
+    K.ring(b,"Copper",center+V(0,78,0),11.8,.98,48)
+    K.lathe(b,"Steel",{{12,77},{11.8,79},{6.1,84},{4.7,96},{11,98},{11,99},{4.3,99}},center,32)
+    K.ring(b,"Steel",center+V(0,99,0),11,.95,64)
+    K.ring(b,"Beam",center+V(0,99.7,0),10.61,.22,64)
+    for i=0,15 do
+        b:Push(center,Quaternion(22.5*i,V.UP))
+        local broken=i==8 or i==9 or i==10
+        local stop=broken and .27 or 1.
+        local lift=V(0,1.11,0)
+        local hinge=V(0,98.8,19.8)
+        K.beam(b,"Steel",V(0,98.45,11),hinge,1.14,1.28,.17)
+        K.pipe(b,"Steel",hinge-V.RIGHT*3.42,hinge+V.RIGHT*3.42,1.38,16)
+        for s=-1,1,2 do
+            local tips={}
+            for j=0,10 do tips[#tips+1]=shell(stop*j/10,s*.93)-lift end
+            K.cable(b,"Copper",tips,.34,20,7)
+            K.pipe(b,"Ivory",hinge+V(2.8*s,0,0),hinge+V(3.7*s,0,0),1.14,12,.8)
+            local strut=V(s*1.7,78,11.7)
+            local endcap=shell(stop*.79,s*.75)-lift
+            K.pipe(b,"Steel",strut,endcap,.43,10)
+            K.pipe(b,"Ivory",strut,strut:Lerp(endcap,.64),.78,12,.63)
+        end
+        if not broken then
+            for j=0,3 do
+                local u,v=j*.25+.006,(j+1)*.25-.006
+                local a,c=shell(u,-.922),shell(v,-.922)
+                local d,e=shell(v,.922),shell(u,.922)
+                K.plate(b,j==0 and "Copper" or "Ivory",a,c,d,e,lift)
+                K.plate(b,"Steel",a-lift,c-lift,d-lift,e-lift,V(0,.38,0))
+                K.beam(b,"Copper",c,d,.22,.31,.04)
+                for n=-1,1 do
+                    local x=n*.46
+                    local offset=V.UP*(.54*(.922^2-x*x)+.03)
+                    K.beam(b,"Steel",shell(u,x)+offset,shell(v,x)+offset,.125,.17,.04)
+                end
+            end
+            K.beam(b,"Beam",shell(.995,-.78),shell(.995,.78),.25,.29,.045)
+            K.pipe(b,"Copper",shell(.34,0)-V.UP*1.4,shell(.97,0)-V.UP*1.5,.61,12,.23)
+        end
+        b:Pop()
+    end
+    K.lathe(b,"Copper",{{4.8,98},{4.61,103},{2.2,105},{1.57,116},{3.98,119},{4.1,122},{2,123},{.1,126}},center,28)
+    for i=0,3 do K.ring(b,"Gold",center+V(0,119.4+i*.77,0),4.03,.173,36) end
+end
+
 local function tower(base)
     local b=K.new()
     local center=V(-8,0,6)
@@ -130,14 +182,7 @@ local function tower(base)
             K.cable(b,"Steel",{p+V(0,77,0),p+de*1.6+V(0,68,0),de*41+V(0,65,0),de*65+V(0,72,0)},.17,18)
         end
     end
-    for i=0,34 do
-        if i<17 or i>21 then
-            local rot=Quaternion(i*360/35,V.UP)
-            local d=rot*V.FORWARD
-            K.box(b,"Ivory",center+d*19+V(0,100,0),2.95,3.15,4.9,.34,rot)
-            K.pipe(b,"Copper",center+d*19+V(0,101,0),center+d*21+V(0,101+gen(1.2,6),0),.62,8,.38)
-        end
-    end
+    collector(b,center)
     -- The heliostat's outer rim has a double track, open spokes and engraved timing stops.
     local tilt=Quaternion(18,-24,24)
     local center2=V(-8,44,-9)
@@ -146,9 +191,30 @@ local function tower(base)
         local rot=tilt*Quaternion(a*180/pi,V.FORWARD)
         local p=center2+rot*V.RIGHT*83
         K.box(b,"Steel",p,8,1.22,3.58,.27,rot)
-        if i%4~=0 then
-            K.box(b,(i%7==0 and "Copper" or "Ivory"),p+rot*V(0,2.9,0),3.3,4.96,1.8,.31,rot)
-            K.box(b,"Steel",p+rot*V(0,2.9,-1.13),.34,4.8,.47,.05,rot)
+        if i>4 and i<33 and i~=18 and i~=19 then
+            local tiltAngle=(i==20 or i==28) and -69 or 18*sin(a*4)-21
+            b:Push(p,rot*Quaternion(0,tiltAngle,0))
+            K.pipe(b,"Copper",V(0,-3.39,0),V(0,3.39,0),1.97,16)
+            for s=-1,1,2 do
+                local out=s==1 and 12.6+3.42*cos(7*a) or 8.92
+                K.pipe(b,"Steel",V.ZERO,V(s*out,0,0),.86,9,.51)
+                if not (s==1 and (i==17 or i==29)) then
+                    local near,far=s*1.86,s*out
+                    local width=s==1 and 2.21 or 2.69
+                    K.plate(b,"Ivory",V(near,-2.98,0),V(far,-width,.81),V(far,width,.81),V(near,2.98,0),V(0,0,1.15))
+                    for k=1,3 do
+                        local u=(k-.5)/3
+                        local x=near+(far-near)*u
+                        local tile=V(x,0,-1.18+.81*u)
+                        K.box(b,"Steel",tile,(out-2.43)/3,4.97-1.39*u,.39,.112,Quaternion(0,-s*4.8,0))
+                    end
+                    if i%4~=1 then
+                        K.beam(b,"Beam",V(near,0,-1.427),V(far,0,-.65),.11,.116,.023)
+                    end
+                    K.pipe(b,"Copper",V(far,-width,0),V(far,width,0),.281,8)
+                end
+            end
+            b:Pop()
         end
     end
     K.place(base,b,"Atlas")

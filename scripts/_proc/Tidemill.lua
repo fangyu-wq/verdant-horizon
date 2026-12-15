@@ -109,9 +109,82 @@ local function tube(root,stone)
     K.limits(K.place(root,b,"PillowLava"),123,86)
 end
 
+-- Rim drive: the blades run between two fixed bearing races. The middle
+-- stays open all the way through, including the triangle collision mesh.
+local function runner()
+    local b=K.new()
+    ring(b,"TideBronze",V.ZERO,5.69,.143,64,V.FORWARD)
+    ring(b,"Steel",V.ZERO,3.65,.128,64,V.FORWARD)
+    for j=0,10 do
+        b:Push(V.ZERO,Q(j*360/11,V.FORWARD))
+        local function foil(t,x,z)
+            local r=3.56+2.23*t
+            local a=.51*t*t-.22+(.116+.032*t)*x
+            return V(r*sin(a),r*cos(a),x*(.39-.164*t)+.114*z-.095*sin(pi*t))
+        end
+        local blade=SphereGeometry(1,12,18)
+        blade:Deform(function(x,y,z)
+            local q=foil(.5+.5*y,x,z)
+            return q.x,q.y,q.z
+        end)
+        blade:ComputeVertexNormals()
+        K.add(b,"Saltplate",blade,V.ZERO,nil,j%4==1 and Color(1,.14,.043) or nil)
+        local edge={}
+        for k=0,12 do
+            local t=.5-.5*cos(k*pi/12)
+            edge[#edge+1]=foil(t,-sin(k*pi/12),0)
+        end
+        K.cable(b,"TideBronze",edge,.042,16,6)
+        local hub=foil(0,0,0)
+        pipe(b,"Steel",hub-V.FORWARD*.25,hub+V.FORWARD*.23,.217,12)
+        pipe(b,"TideBronze",hub-V.FORWARD*.28,hub-V.FORWARD*.24,.156,10)
+        if j%4==1 then ring(b,"Beam",V(0,0,-.124),3.65,.032,7,V.FORWARD,83,17) end
+        b:Pop()
+    end
+    return K.compile(b,"MillRunner")
+end
+
+local function housing(b,p)
+    for s=-1,1,2 do
+        local face=p+V.FORWARD*(s*.64)
+        ring(b,"Copper",face,5.94,.19,64,V.FORWARD)
+        ring(b,"Steel",face,3.41,.189,64,V.FORWARD)
+        -- Keep the guard pitch below the swimmer's diameter on both faces.
+        for j=1,3 do
+            ring(b,"Steel",face,3.41+j*.6325,.035,64,V.FORWARD)
+        end
+        for j=0,5 do
+            local q=Q(j*60,V.FORWARD)
+            local r=q*V.UP
+            local pivot=face+r*5.52
+            ring(b,"Beam",face+V.FORWARD*(s*.174),3.395,.046,14,V.FORWARD,j*60+105,30)
+            beam(b,"Gunmetal",pivot,face+q*V(.79,3.294,0),.252,.28,.064)
+            beam(b,"Copper",pivot,face+q*V(-.684,3.314,0),.098,.14,.023)
+            local collar=face+q*V(.79,3.294,s*.164)
+            pipe(b,"Copper",collar,collar+V(0,0,s*.171),.221,12,.148)
+            pipe(b,"Gold",collar+V(0,0,s*.161),collar+V(0,0,s*.183),.071,6)
+            pipe(b,"Steel",pivot,pivot+V(0,0,s*.452),.479,14,.371)
+            pipe(b,"Emerald",pivot+V(0,0,s*.447),pivot+V(0,0,s*.58),.297,12,.245)
+            ring(b,"Beam",pivot+V(0,0,s*.443),.323,.027,20,V.FORWARD)
+            pipe(b,"Gold",pivot+V(0,0,s*.577),pivot+V(0,0,s*.6),.102,6)
+            box(b,"Steel",face+r*6.11,1.074,1.344,.91,.17,q)
+            for k=-1,1 do
+                local f=face+q*V(.242*k,6.088,s*.477)
+                box(b,"Copper",f,.125,.787,.172,.035,q)
+            end
+        end
+    end
+    ring(b,"Emerald",p,3.315,.114,64,V.FORWARD)
+    for j=0,23 do
+        local q=Q(15*j,V.FORWARD)
+        pipe(b,"Steel",p+q*V(0,3.39,-.64),p+q*V(0,3.39,.64),.054,7)
+    end
+end
+
 local function turbine(root)
     local b=K.new()
     local rand=K.stream(3324)
+    local stations={}
     for i=0,4 do
         local p=V(0,-9.56,1.66+i*9.82)
         ring(b,"Steel",p,6.63,.491,48,V.FORWARD)
@@ -131,6 +204,10 @@ local function turbine(root)
             if i==0 or i==4 then
                 pipe(b,"Steel",p+axis*6.81,p+axis*8.81,.25,10,.14)
             end
+        end
+        if i%2==0 then
+            housing(b,p)
+            stations[#stations+1]=p
         end
         for s=-1,1,2 do
             if i<4 then
@@ -158,7 +235,11 @@ local function turbine(root)
             l.volumetricFogIntensity=.26
         end
     end
-    K.limits(K.place(root,b,"TidalRings"),138,98)
+    local casing=K.limits(K.place(root,b,"TidalRings"),138,98)
+    local wheel=runner()
+    for i,p in ipairs(stations) do
+        K.limits(K.attach(casing,wheel,"Impeller"..i,p),116,75)
+    end
 end
 
 local function conveyor(root)

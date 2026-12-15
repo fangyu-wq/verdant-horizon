@@ -334,9 +334,9 @@ function J:guide(g,position)
         touch=p.submerged and (q+V.UP*.94-target).length<3.74
         if touch then key,text="E","接入观测站"
         elseif p.depth<5.5 then key,text="Shift","按住，下潜到水下 8 米"
-        elseif p.depth>11 then key,text="空格","向金色灯环上浮"
+        elseif p.depth>11 then key,text="空格","向金色灯芯上浮"
         elseif g.watchers[2].animal.alert==2 then key,text="Shift","潜到探照光下方"
-        else key,text="W",(d.received[1] or d.received[2]) and "游向另一座观测站" or "游向金色灯环" end
+        else key,text="W",(d.received[1] or d.received[2]) and "游向另一座观测站" or "游向金色灯芯" end
     elseif n==8 then
         target=(q.z<37.8 and abs(q.x+26)>3.46) and V(-26,-8.63,38.64) or V(-26,-8.63,51)
         key,text="W","游进蓝色展厅"
@@ -353,11 +353,12 @@ function J:guide(g,position)
         elseif q.z<72.23 then target=V(aisle,-9.04,74.33)
         elseif q.z<81.4 then target=V(aisle,-9.52,83.85)
         elseif q.z<95.4 then target=V(q.x< -25.9 and -33.91 or -15.42,-9.62,98.34)
+        elseif abs(q.x+26)>1.65 then target=V(-26,-9.56,103)
         else target=V(-26,-9.76,107) end
         key,text="W",q.z<72.23 and "绕过巨屏，游入侧廊" or "朝海蚀洞的蓝灯游去"
     elseif n==11 then
         target=q.z<144 and V(-26,-8.77,144) or V(-26,2.84,173)
-        if q.z<144 then key,text="W","沿着蓝灯穿过暗河"
+        if q.z<144 then key,text="W","从蓝色光圈中央游过"
         elseif p.submerged then key,text="W + 空格","向前游，同时上浮"
         else key,text="W","沿金色灯带上岸" end
     elseif n==12 then
