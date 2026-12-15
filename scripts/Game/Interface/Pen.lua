@@ -7,6 +7,7 @@ local P={
     note={166,195,190},muted={104,142,139},coral={255,133,104},slate={25,64,67},cove={9,36,40},
     ocean={4,17,23},ink={1,10,15},earth={96,74,49},sand={255,241,193},void={0,0,0},
     carbon={25,45,53},graphite={71,87,91},oxide={147,54,39},paper={249,245,236},
+    lagoon={11,82,91},wax={207,62,42},sun={255,192,75},mint={91,246,220},
     mid=NVG_ALIGN_CENTER,left=NVG_ALIGN_LEFT,right=NVG_ALIGN_RIGHT
 }
 local function fill(v,c,a)
@@ -78,6 +79,29 @@ function P.kite(v,x,y,w,h,c,a,thickness)
     nvgClosePath(v)
     if thickness then stroke(v,c,a,thickness) else fill(v,c,a) end
 end
+-- Engraved direction finder, shared by the instrument and the paper log.
+function P.bearing(v,x,y,r,c,a)
+    nvgSave(v)
+    nvgTranslate(v,x,y)
+    nvgScale(v,r/100,r/100)
+    P.arc(v,0,0,99,0,6.284,c,212,1.5)
+    P.arc(v,0,0,79,0,6.284,c,117,1)
+    for i=0,71 do
+        local b=i*math.pi/36
+        local k=i%9==0 and 75 or i%3==0 and 84 or 90
+        P.line(v,k*math.cos(b),k*math.sin(b),95*math.cos(b),95*math.sin(b),c,208,i%3==0 and 2.7 or .9)
+    end
+    for i=0,3 do
+        local b=i*math.pi*.5
+        P.kite(v,65*math.cos(b),65*math.sin(b),3,4,c)
+    end
+    nvgRotate(v,a)
+    P.kite(v,0,0,13,78,c,244,2)
+    P.kite(v,0,-35,8,34,c)
+    P.dot(v,0,0,6,c)
+    nvgRestore(v)
+end
+
 function P.capsule(v,x,y,d,c)
     nvgSave(v)
     nvgTranslate(v,x,y)
@@ -141,17 +165,40 @@ end
 -- One UI context per console. Keep plate handles until shutdown, including across retries.
 local plates={}
 local context
-function P.print(v,name,x,y,w,h,a)
+local function plate(v,name)
     local id=plates[name]
     if not id then
         id=nvgCreateImage(v,"Textures/Herbarium/"..name)
         assert(id>0,"Missing print: "..name)
         context,plates[name]=v,id
     end
+    return id
+end
+function P.print(v,name,x,y,w,h,a)
     nvgBeginPath(v)
     nvgRect(v,x,y,w,h)
-    nvgFillPaint(v,nvgImagePattern(v,x,y,w,h,0,id,a or 1))
+    nvgFillPaint(v,nvgImagePattern(v,x,y,w,h,0,plate(v,name),a or 1))
     nvgFill(v)
+end
+
+-- Sail, western shoal, eastern shoal and beacon. Crop the atlas in local
+-- coordinates so the perforations rotate with the paper, not the scissor.
+function P.stamp(v,i,x,y,w,angle,alpha)
+    local h=w*1.2
+    local sheet=plate(v,w<110 and "PassageSmall.png" or "Passage.png")
+    nvgSave(v)
+    nvgTranslate(v,x,y)
+    nvgRotate(v,angle)
+    local dx,dy=-w*.5,-h*.5
+    nvgBeginPath(v)
+    nvgRect(v,dx-14,dy-14,w+28,h+34)
+    nvgFillPaint(v,nvgBoxGradient(v,dx+1,dy+3,w,h,3,14,nvgRGBA(0,9,22,140*(alpha or 1)),nvgRGBA(0,9,22,0)))
+    nvgFill(v)
+    nvgBeginPath(v)
+    nvgRect(v,dx,dy,w,h)
+    nvgFillPaint(v,nvgImagePattern(v,dx-w*((i-1)%2),dy-h*((i-1)//2),w*2,h*2,0,sheet,alpha or 1))
+    nvgFill(v)
+    nvgRestore(v)
 end
 function P.posy(v,i,x,y,d,a)
     nvgSave(v)
@@ -205,10 +252,32 @@ function P.crest(v,x,y,size,c,unfold)
     P.kite(v,0,12,1.65,13,c)
     nvgRestore(v)
 end
+
+function P.seal(v,x,y,r)
+    P.dot(v,x+1,y+3,r+1,P.ink,88)
+    P.dot(v,x,y+1,r+1,P.oxide)
+    P.dot(v,x,y-1,r,P.wax)
+    P.arc(v,x,y-1,r*.85,0,6.284,P.amber,234,1.2)
+    P.arc(v,x,y-1,r*.93,3.57,5.6,P.foam,177,1.7)
+    P.crest(v,x,y-1,r*1.34,P.sand)
+end
+
+function P.envelope(v,x,y,w,c,full)
+    local left,right,top=x-w*.5,x+w*.5,y-w*.34
+    if full then P.band(v,left,top,w,w*.68,c,255,2) end
+    P.box(v,left,top,w,w*.68,c,249,1.6,2)
+    local fold=full and P.lagoon or c
+    P.line(v,left+1,top+1,x,y+w*.05,fold,240,1.65)
+    P.line(v,right-1,top+1,x,y+w*.05,fold,240,1.65)
+end
+
 function P.key(v,x,y,key,c)
-    local w=max(31,P.width(v,key,15,.7,true)+18)
-    P.band(v,x,y-14,w,28,c,247,4)
-    P.text(v,x+w*.5,y-1,key,15,P.ink,P.mid,255,.7,true)
+    local w=max(33,P.width(v,key,16,.7,true)+19)
+    P.band(v,x-2,y-15,w+4,34,P.ink,194,8)
+    P.band(v,x,y-12,w,29,P.earth,255,6)
+    P.band(v,x,y-14,w,28,c,255,6)
+    P.box(v,x+1,y-13,w-2,26,P.foam,185,1.5,5)
+    P.text(v,x+w*.5,y-1,key,16,P.ink,P.mid,255,.7,true)
     return w
 end
 return P

@@ -4,17 +4,17 @@ local C=require "Game.Interface.Controls"
 local Book=require "Game.Journal"
 local Notebook=require "Game.Interface.Notebook"
 local key,at,art=C.key,C.at,C.art
-local V=Vector3
 local min,max,floor=math.min,math.max,math.floor
 local presets={{"dusk","黄昏"},{"storm","暴雨"},{"dive","潜海"},{"night","星夜"}}
 local switches={
     {"ssgi","SSGI"},{"ssr","SSR"},{"fog","体积雾"},{"wet","雨湿表面"},
-    {"iris","光斑投影"},{"lens","景深"},{"pulse","花信回响"},{"perf","性能叠层"}
+    {"iris","光斑投影"},{"lens","景深"},{"pulse","潮音回响"},{"perf","性能叠层"}
 }
+local habitats={"暮色岬   /   引航","沉海方舟   /   巡灯","山腹泵站   /   排水"}
 local notes={
-    {"银芒开花时，它张帆收集花粉。","两侧鞍囊曾为十二座温室传递花信。","按 F 呼唤，等它折帆后靠近，按 E 上鞍。"},
-    {"曾在沉海方舟外滤取漂浮的花粉。","腹灯扫过海床时，前鳍会先于后鳍掠下。","潜到探照光下方，贴海带林通过。"},
-    {"最后一台仍在运转的育种机。","双肩与花冠上的封片锁住了种室。","先卸下金色甲片，再命中青色罐。"}
+    {"遇见逆风，它会把两面斜帆压低。","红帆上的白横带，是旧港引航员的旗号。","测风后迎上去，靠近按 E 上鞍。"},
+    {"它沿着旧航道巡视夜间沉船。","腹灯扫过海床时，前鳍会先于后鳍掠下。","游过东站的银鱼群，给鳐灯让路。"},
+    {"涨潮时，六条腿撑住整座泵站。","飞轮带动两排汽缸，三盏灯各连一道阀。","按 E 开阀，走出刻度圈才排汽。"}
 }
 local function clock(t)
     local mins=floor(t*60+.5)
@@ -55,7 +55,7 @@ function D.dials(s,parent)
     end
     key(x,"camera",24,559,162,42,"soft",function() return s.g.orbit.free and "返回角色   F9" or "自由相机   F9" end,
         function() s:flight() end)
-    key(x,"repair",194,559,162,42,"soft","重置破坏",function() s:repair() end)
+    key(x,"repair",194,559,162,42,"soft","复位闸门与机巧",function() s:repair() end)
     key(x,"record",24,615,332,46,"major","录制实机 PV     /     75 s",function() s:record() end,nil,P.amber)
     key(x,"back",24,704,332,30,"soft","返回    Tab",function() s:panels(false,false) end)
 end
@@ -70,21 +70,6 @@ local function marks(v,b,w,h)
     end
     local x=15+(b.yaw%360)/360*(w-30)
     P.kite(v,x,h-7,3.3,5.6,P.amber)
-    if b.frames>1 then
-        for i=1,#b.a.spec.plates do
-            local tag=b.mode==1 and "Plate" or "Tank"
-            local part=b.a.bone[tag..i]
-            local q=part.worldPosition
-            if part.worldDirection:DotProduct((b.camera.node.worldPosition-q):Normalized())>.01 then
-                local p=b.camera:WorldToScreenPoint(q)
-                local u,r=p.x*w,p.y*h
-                local c=b.mode==1 and P.amber or P.aqua
-                P.arc(v,u,r,10,-1.571,4.712,c,229,1.33)
-                P.gleam(v,u,r,1.74,c,1.56)
-                P.label(v,u,r-18,"0"..i,12,c,P.mid,244,.81,true)
-            end
-        end
-    end
     P.box(v,.5,.5,w-1,h-1,P.note,81,1,2)
     P.label(v,13,19,"3D   /   "..b.a.spec.serial,12,P.foam,P.left,252,1.1,true)
     P.label(v,w-13,19,string.format("%03d°",floor(b.yaw%360)),12,P.ice,P.right,253,1.1,true)
@@ -101,16 +86,14 @@ function D.journal(s,parent)
         P.text(v,w-24,61,a.spec.code,14,P.amber,P.right,240,2.3,true)
         P.text(v,w*.5,470,"左右拖动旋转     /     滚轮缩放",13,P.note,P.mid,255,.4)
         P.text(v,24,565,a.spec.title,21,P.foam,P.left,255,1.,true)
-        local plates=#a.spec.plates
-        local state=s.g.herd[b.index]
-        P.text(v,w-24,565,floor(plates-state.damage).." / "..plates.."   能量罐在线",14,P.aqua,P.right,255,.44,true)
+        P.text(v,w-24,565,habitats[b.index],14,P.aqua,P.right,255,.44,true)
         P.line(v,24,589,w-24,589,P.muted,113)
         local meta=notes[b.index]
         for i=1,3 do P.text(v,24,604+27*i,meta[i],15,i==3 and P.amber or P.ice,P.left,255,.34) end
         P.kite(v,27,723,3.41,4.31,P.aqua)
         local saved=s.g.focus.studied[b.index]
         P.text(v,w-24,723,saved and "已记录" or "野外待观察",13,saved and P.aqua or P.muted,P.right,235,.52)
-        P.text(v,41,723,"骨骼节点 "..floor(a.mesh.skeleton.numBones).."      ·      甲片 "..plates,13,P.note,P.left,239,.6)
+        P.text(v,41,723,"野外写生   "..s.g.focus.count.." / 3",13,P.note,P.left,239,.6)
     end)
     for i=1,3 do
         key(x,"unit-"..i,24+(i-1)*120,109,116,41,"tab",s.g.herd[i].spec.title,
@@ -136,7 +119,7 @@ function D.journal(s,parent)
         onPointerUp=function() s.book.grab=false end,
         onPointerLeave=function() if s.book then s.book.grab=false end s.zoomable=false end,
         onPointerEnter=function() s.zoomable=true end})
-    for i,word in ipairs({"装甲结构","内部能量罐"}) do
+    for i,word in ipairs({"自然姿态","行为观察"}) do
         key(x,"anatomy-"..i,24+(i-1)*180,493,176,37,"tab",word,
             function() s.book:part(i) end,function() return s.book and s.book.mode==i end,i==1 and P.amber or P.aqua)
     end
@@ -159,14 +142,23 @@ function D.pause(s)
         P.band(v,0,0,w,h,P.paper)
         P.print(v,"Dusk.jpg",0,0,max(w,height*1.55),height,.76)
         P.fade(v,0,horizon+38,w,height-horizon-38,P.paper,0,255,true)
+        nvgSave(v)
+        nvgIntersectScissor(v,0,0,w,8)
+        for i=0,math.ceil(w/41) do
+            local c=i%2==0 and P.wax or P.lagoon
+            P.line(v,i*41-12,18,i*41+16,-10,c,224,16)
+        end
+        nvgRestore(v)
     end)
     local panel=UI.Panel{width=1240,height=794}
     layer:AddChild(panel)
     local pending,untilTime="",0.
     art(panel,0,0,1240,794,function(v,w,h)
         local j=s.g.journey
-        P.crest(v,21,39,39,P.carbon)
-        P.title(v,56,38,"远征手记",24,P.carbon,P.left,4)
+        P.seal(v,28,39,26)
+        P.title(v,74,28,"远征手记",26,P.carbon,P.left,4)
+        P.text(v,75,57,Book.wordmark,11,P.oxide,P.left,255,4.8,true)
+        P.line(v,0,85,w,85,P.lagoon,91)
         local goal=j.detour and ("野外花谱    /    "..s.g.flowers.name) or Book.acts[j.act].."    /    "..j.title
         P.text(v,w,26,goal,15,P.carbon,P.right,255,1.3,true)
         P.text(v,w,53,j.label,15,P.graphite,P.right,255,.4)
@@ -186,7 +178,7 @@ function D.pause(s)
             return armed() and "再次点击"..label or label
         end,function()
             if armed() then action() else pending,untilTime=id,s.clock+3.5 end
-        end)
+        end,armed)
     end
     confirm("newrun",922,"重新启程",function()
         s:panels(false,false)

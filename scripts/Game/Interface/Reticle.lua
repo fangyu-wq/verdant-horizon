@@ -1,7 +1,6 @@
--- In-world objective, awareness and focus marks projected from the current camera.
+-- Field notes and bearings, projected from the current camera.
 local P=require "Game.Interface.Pen"
-local Book=require "Game.Journal"
-local pi,sin,cos=math.pi,math.sin,math.cos
+local pi,sin=math.pi,math.sin
 local floor,min,max,abs=math.floor,math.min,math.max,math.abs
 local V=Vector3
 local R={}
@@ -11,9 +10,9 @@ local function clamp(x,a,b) return min(b,max(a,x)) end
 -- horizontally so a moving beast doesn't jump at the edge of the title.
 ---@param g ArkSession
 local function cleared(g,x,y,w,pad)
-    local left=clamp((492-x)/80.,0.,1.)
+    local left=clamp((534-x)/80.,0.,1.)
     local center=clamp((247-abs(x-w*.5))/56.,0.,1.)
-    return max(y,pad+max(196*left,(g.journey.visible>0 and 148 or 72)*center))
+    return max(y,pad+max(213*left,(g.journey.visible>0 and 157 or 72)*center))
 end
 
 ---@param camera Camera
@@ -39,7 +38,7 @@ local function herb(v,g,w,h)
         local p=f.flower[i].worldPosition
         local x,y,inView=project(g.orbit.camera,p+V.UP*(f.close and 1.026 or .634),w,h)
         local label=f.name.."   "..string.format("%d m",max(1,floor(f.dist+.5)))
-        if f.close then label=f.ready and "E   采集花粉" or "F   唤醒花朵" end
+        if f.close then label=f.aquatic and "靠近自动写生" or f.ready and "E   采集花粉" or "F   唤醒花朵" end
         if not inView then return end
         x=clamp(x,78,w-78)
         y=cleared(g,x,y-22+2.8*sin(3.*t),w,49)
@@ -55,14 +54,30 @@ end
 ---@param g ArkSession
 local function beacon(v,g,w,h)
     local j=g.journey
-    if j.up or (g.player.aiming and not j.edge) or j.step==12 then return end
+    if j.up or (g.player.aiming and not j.edge) or g.pressure.pending~=0 or j.gust>0 then return end
+    -- Keep markers clear of the moving rig during each handoff.
+    if not j.edge and not j.detour and ((j.step==3 and not j.interactive and j.timer<1.54)
+        or (j.step==6 and g.player.riding) or (j.step==8 and j.timer<.95)
+        or (j.step==14 and g.player.hold>0)) then return end
     local f=g.flowers
     local q=j.detour and f.flower[f.index].worldPosition+V.UP*.75 or j.point
     local d=j.detour and f.dist or (q-g.player:point()).length
     local touch=j.detour and f.ready or not j.detour and j.interactive
-    if j.step==1 and not j.detour and not j.edge and (j.button=="C" or j.button=="") then return end
+    if j.step==1 and not j.detour and not j.edge and d<7 then return end
+    local station=j.step==7 and not (j.detour or j.edge)
+    local choice=station and g.dial.first==0
+    if choice then
+        local other=3-g.dial.selected
+        local bx,by,seen=project(g.orbit.camera,g.dial:target(other,g.player.root.position),w,h)
+        if seen then
+            bx,by=clamp(bx,65,w-65),cleared(g,bx,by-46,w,65)
+            P.stamp(v,other+1,bx,by,32,.088)
+            P.band(v,bx-46,by-52,92,25,P.ocean,220,5)
+            P.label(v,bx,by-40,g.dial.channels[other],15,P.ice,P.mid,249,.3,true)
+        end
+    end
     local x,y,visible=project(g.orbit.camera,q,w,h)
-    local c=j.edge and P.coral or (touch or j.detour) and P.aqua or P.amber
+    local c=j.edge and P.coral or (touch or j.detour) and P.mint or P.sun
     y=y-46
     local t=g.age
     if not visible then
@@ -81,133 +96,46 @@ local function beacon(v,g,w,h)
         nvgRestore(v)
     end
     if d<5 and j.step==4 and g.player.riding then return end
+    if visible and j.step==7 and not (j.edge or j.detour) and d<5 and j.idle<6 then return end
+    x=clamp(x,choice and 87 or 49,w-(choice and 87 or 49))
     if visible then
         y=cleared(g,x,y+2.5*sin(2.74*t),w,65)
         P.line(v,x,y+16,x,y+39,P.ink,175,3)
         P.line(v,x,y+16,x,y+39,c,242,1.4)
         P.kite(v,x,y+39,3.6,6,c)
     end
-    P.dot(v,x,y,19,P.ocean,222)
-    P.arc(v,x,y,17,0,pi*2,c,235,1.45)
-    local saddle=not j.edge and not j.detour and j.step>=2 and j.step<=4 and not g.player.riding
-    if saddle and visible and g.focus.pulse>0 and g.focus.study[1]>0 and not g.focus.studied[1] then
-        P.arc(v,x,y,22,0,pi*2,P.ocean,221,4)
-        P.arc(v,x,y,22,-pi*.5,pi*(2*g.focus.study[1]-.5),P.aqua,255,2.6)
+    P.dot(v,x,y,22,P.ink,222)
+    P.arc(v,x,y,20,0,pi*2,c,248,1.7)
+    local wave=(t*.71)%1
+    P.arc(v,x,y,22+wave*12,0,pi*2,c,177*(1-wave)^2,1.4)
+    if touch or j.button=="F" then
+        P.dot(v,x,y,16,c)
+        P.text(v,x,y,touch and "E" or "F",21,P.ink,P.mid,255,0,true)
     else
-        local wave=(t*.71)%1
-        P.arc(v,x,y,19+wave*11,0,pi*2,c,153*(1-wave)^2,1.4)
-    end
-    if touch then
-        P.label(v,x,y,"E",19,c,P.mid,255,0,true)
-    else
-        if j.detour then P.floret(v,x,y,13,c) else P.crest(v,x,y,23,c) end
+        if station then P.stamp(v,g.dial.selected+1,x,y,34,-.08)
+        elseif j.detour then P.floret(v,x,y,15,c) else P.crest(v,x,y,27,c) end
         local dist=string.format("%d m",max(1,floor(d+.5)))
-        local width=P.width(v,dist,16,.4,true)+19
-        P.band(v,x-width*.5,y-51,width,25,P.ocean,202,3)
-        P.label(v,x,y-39,dist,16,P.foam,P.mid,255,.4,true)
-    end
-    return saddle
-end
-
----@param g ArkSession
-local function signals(v,g,w,h,saddle)
-    local camera=g.orbit.camera
-    local p=g.player:point()
-    local t=g.age
-    for _,watch in ipairs(g.watchers) do
-        local a=watch.animal
-        local q=a.node.worldPosition
-        if not (saddle and watch.id==1) and not a.rider and not a.defeated and (p-q).length<51 then
-            local d=a.alert
-            local marked=watch.mark>0 and g.weather.scanFX
-            local c=d==2 and P.coral or d==1 and P.amber or P.aqua
-            local top=q+V(0,a.kind=="Keeper" and 5.69 or a.kind=="Strider" and 3.07 or a.spec.height,0)
-            local x,y,visible=project(camera,top,w,h)
-            local reading=visible and marked and watch.id<=3 and g.focus.pulse>0 and not g.focus.studied[watch.id]
-            if visible then
-                x=clamp(x,81,w-81)
-                y=cleared(g,x,y,w,reading and 69 or 38)
-            end
-            if reading then
-                local n=g.focus.study[watch.id]
-                local oy=y-54
-                P.arc(v,x,oy,9.,-1.57,4.71,P.ocean,234,3.84)
-                P.arc(v,x,oy,9.,-1.57,6.28*n-1.57,P.aqua,245,2.35)
-                P.kite(v,x,oy,3.46,4.63,P.aqua)
-                if n>0 then P.label(v,x+17,oy,"记录中",12,P.ice,P.left,234,.41,true) end
-            end
-            if marked and a.kind=="Keeper" then
-                for i=1,3 do
-                    if not a.spent[i] then
-                        local exposed=a.unclad[i]
-                        local node=a.bone[(exposed and "Tank" or "Plate")..i]
-                        local u,b,inView=project(camera,node.worldPosition,w,h)
-                        if inView then
-                            local r=clamp(378./max(2.,(node.worldPosition-camera.node.worldPosition).length),11,47)
-                            local lamp=exposed and P.aqua or P.amber
-                            for n=0,3 do
-                                local alpha=n*pi*.5+.146
-                                P.arc(v,u,b,r,alpha,alpha+.45,lamp,216,1.56)
-                            end
-                            P.label(v,u+r+8,b-r*.62,"0"..i,12,lamp,P.left,247,1,true)
-                        end
-                    end
-                end
-            end
-            if visible and (marked or d~=0) and not (watch.id==1 and g.journey.step<=3) then
-                if watch.winding>0 then
-                    c=P.coral
-                    P.arc(v,x,y,11,-pi*.5,pi*(1.5-min(1,watch.winding)*1.87),c,224,2.1)
-                    P.label(v,x,y-1,"!",16,c,P.mid,255,0,true)
-                    local u,b,on=project(camera,watch.aimAt+V.UP*.18,w,h)
-                    if on and watch.id==3 then
-                        P.kite(v,u,b,15.,11.,P.coral,203,1.6)
-                        P.gleam(v,u,b,3.+2.*sin(23*t),c,1.72)
-                    end
-                else P.kite(v,x,y,4.5,6.,c,255) end
-                local word=d==2 and "追击" or d==1 and "警觉" or "巡游"
-                if watch.owned then word="同行" end
-                P.label(v,x,y-25,a.spec.title.."   ·   "..word,14,c,P.mid,248,.3,true)
-            end
-        end
+        if choice then dist=g.dial.channels[g.dial.selected].."   "..dist end
+        local width=P.width(v,dist,16,.4,true)+23
+        P.band(v,x-width*.5,y-56,width,27,P.ocean,228,5)
+        P.line(v,x-width*.31,y-29,x+width*.31,y-29,c,225,1.5)
+        P.label(v,x,y-43,dist,16,P.foam,P.mid,255,.4,true)
     end
 end
 
 ---@param g ArkSession
-local function sight(v,g,x,y)
-    local p,r=g.player,g.relay
-    if p.aiming or r.recoil>.001 then
-        local k=r.aimed and r.aimed.code or ""
-        local lock=k=="plate" or k=="lock" or k=="tank"
-        local c=lock and (k=="tank" and P.aqua or P.amber) or P.foam
-        local radius=17.+12.*(1.-p.charge)+r.recoil*35
-        for n=0,3 do
-            local a=n*pi*.5
-            local u,b=cos(a),sin(a)
-            P.line(v,x+u*7,y+b*7,x+u*radius,y+b*radius,P.ink,170,3.24)
-            P.line(v,x+u*7,y+b*7,x+u*radius,y+b*radius,c,245,1.51)
-        end
-        P.arc(v,x,y,radius+6,-1.57,4.71,P.ink,150,3.41)
-        P.arc(v,x,y,radius+6,-1.57,-1.57+6.28*p.charge,c,232,1.8)
-        P.dot(v,x,y,3.1,P.ink,191)
-        P.gleam(v,x,y,1.94,c,lock and 1.81 or 1.)
-        if lock then
-            local text=k=="plate" and "复合装甲" or k=="lock" and "封印能量锁" or "能量罐"
-            local lw=P.width(v,text,14,1.1,true)+20
-            P.band(v,x-lw*.5,y+47,lw,26,P.ocean,178,4.)
-            P.label(v,x,y+60,text,14,c,P.mid,251,1.1,true)
+local function sketch(v,g,w,h)
+    local x,y=w*.5,h*.72
+    local text,progress="让机巧留在画面中央",0.
+    for i,k in ipairs(g.focus.study) do
+        if k>progress and not g.focus.studied[i] then
+            text,progress="写生    /    "..g.herd[i].spec.title,k
         end
     end
-    if r.prompt>0 and Book.hits[r.success] then
-        local c=r.success=="hull" and P.coral or P.foam
-        local text=Book.hits[r.success]
-        local opacity=min(1.,r.prompt*2.96)
-        local k=y-67+14.*r.prompt
-        local width=P.width(v,text,18,2.,true)+26
-        P.band(v,x-width*.5,k-16,width,32,P.ocean,183*opacity,6.)
-        P.line(v,x-width*.5+3,k+15,x-width*.5+19,k+15,c,225*opacity,1.32)
-        P.label(v,x,k,text,18,c,P.mid,255*opacity,2.,true)
-    end
+    P.band(v,x-126,y-21,252,42,P.ocean,173,21)
+    P.bearing(v,x-100,y,13,P.amber,progress*2*pi)
+    P.label(v,x+9,y,text,16,P.foam,P.mid,255,.71,true)
+    P.line(v,x-105,y+20,x-105+210*progress,y+20,P.amber,255,2)
 end
 
 ---@param g ArkSession
@@ -218,9 +146,8 @@ function R.draw(v,g,w,h)
         nvgGlobalAlpha(v,P.ease((g.arrival.reveal-.51)/.2))
     end
     herb(v,g,w,h)
-    local saddle=beacon(v,g,w,h)
-    signals(v,g,w,h,saddle)
-    sight(v,g,w*.5,h*.5)
+    beacon(v,g,w,h)
+    if g.player.aiming then sketch(v,g,w,h) end
     if g.arrival then nvgRestore(v) end
 end
 return R

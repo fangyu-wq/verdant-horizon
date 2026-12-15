@@ -98,17 +98,15 @@ end
 function M:repair()
     local g=self.g
     local j=g.journey
-    if g.dial.active then g.dial:leave(g,false) end
     g.damage:restore(g.herd)
     g.fx:clear()
     g.focus:clear()
-    g.relay:clear()
     for i,a in ipairs(g.watchers) do
         if not a.owned and not a.animal.rider then a:reset() end
     end
     j:restored(g)
     self.flags.pulse=false
-    self:hint("闸门、装甲与能量罐已复原")
+    self:hint("闸门与机巧已复位，泄压进度保留")
     g.report("VH/RESTORED gate="..tostring(g.damage.lock.enabled).." broken="..g.herd[3].damage)
 end
 function M:record()
@@ -121,7 +119,7 @@ function M:panels(open,menu)
     g.suspended=open or menu
     if open then
         g.player.resonating=0.
-        if not self.book then self.book=Specimen.new(g) end
+        if self.book then self.book:indicators() else self.book=Specimen.new(g) end
         if not self.survey then self.survey=Desk.open(self) end
         self.flags.pulse=g.focus.pulse>.1
         self:sync()
@@ -170,7 +168,7 @@ function M:update(dt,c)
     elseif c.menu then
         if self.open then self:panels(false,false)
         elseif self.g.orbit.free then self:flight()
-        elseif self.menu or not self.g.dial.active then self:panels(false,not self.menu) end
+        else self:panels(false,not self.menu) end
     elseif c.free then self:flight()
     elseif self.menu and self.block<=0 then
         if c.reset then
@@ -184,7 +182,7 @@ function M:update(dt,c)
         self.book:update(dt)
         if self.flags.pulse and self.g.weather.pulseTime>3.76 then self.g.weather:ping(self.g.player:point()+Vector3.UP) end
     end
-    local stopped=self.g.suspended or self.g.orbit.free or self.g.dial.active
+    local stopped=self.g.suspended or self.g.orbit.free
     if stopped~=self.last then
         self.g.player.physics.updateEnabled=not stopped
         self.last=stopped

@@ -25,27 +25,42 @@ function W:Render(v)
     local k=y+h*.5
     if kind=="menu" or kind=="resume" then
         local key=kind=="resume" and "Esc" or p.id=="restore" and "R"
-        local color=hot and P.oxide or kind=="resume" and P.carbon or P.graphite
+        local color=hot and P.oxide or P.graphite
         if key then
+            if kind=="resume" then
+                P.band(v,x,k-22,w,44,hot and P.oxide or P.lagoon,255,5)
+                x=x+12
+                color=P.foam
+            end
             local width=key=="Esc" and 44 or 30
-            P.box(v,x,k-13,width,26,color,147,1.2,3)
+            P.box(v,x,k-13,width,26,color,189,1.2,3)
             P.text(v,x+width*.5,k-1,key,15,color,P.mid,255,.6,true)
-            P.text(v,x+width+13,k-1,text,17,color,P.left,255,1.5)
+            P.text(v,x+width+10,k-1,text,17,color,P.left,255,.7)
         else
-            P.text(v,half,k-1,text,16,color,P.mid,255,1.25)
+            if selected then P.band(v,x+2,k-21,w-4,42,P.oxide,239,4) end
+            P.text(v,half,k-1,text,16,selected and P.foam or color,P.mid,255,1.25)
         end
     elseif kind=="section" then
-        local color=selected and P.carbon or hot and P.oxide or P.graphite
-        P.text(v,half,k,text,17,color,P.mid,255,1.5,selected)
-        if selected then P.line(v,half-31,k+24,half+31,k+24,P.oxide,250,2) end
+        local color=selected and P.foam or hot and P.oxide or P.carbon
+        if selected then
+            P.band(v,x,k-25,w,50,P.lagoon,255,3)
+            P.band(v,x,k+22,w,3,P.sun)
+            P.kite(v,half,k+25,8,6,P.sun)
+        elseif hot then P.band(v,x,k-25,w,50,P.lagoon,19,3) end
+        local glyph=selected and P.amber or color
+        if p.id=="index-1" then P.floret(v,x+21,k,11,glyph)
+        elseif p.id=="index-2" then P.envelope(v,x+21,k,20,glyph,false)
+        else P.crest(v,x+38,k,25,glyph) end
+        P.text(v,half+14,k,text,16,color,P.mid,255,.62,selected)
     elseif kind=="track" then
-        local color=hot and P.oxide or P.carbon
-        P.band(v,x,k-16,32,32,color,255,3)
-        P.text(v,x+16,k-1,"Q",17,P.paper,P.mid,255,0,true)
-        P.text(v,x+49,k-1,text,19,color,P.left,255,2,true)
-        local tip=x+w-(hot and 1 or 14)
-        P.line(v,x+170,k,tip,k,color,238,1.4)
-        P.line(v,tip-10,k-7,tip,k,color,238,1.4)
+        local color=hot and P.oxide or P.lagoon
+        P.band(v,x,k-25,w,50,color,255,4)
+        P.band(v,x+11,k-15,32,30,P.sand,255,4)
+        P.text(v,x+27,k-1,"Q",17,P.ink,P.mid,255,0,true)
+        P.text(v,x+57,k-1,text,18,P.foam,P.left,255,1.5,true)
+        local tip=x+w-(hot and 12 or 21)
+        P.line(v,x+174,k,tip,k,P.sand,238,1.5)
+        P.line(v,tip-10,k-7,tip,k,P.sand,238,1.5)
     elseif kind=="switch" then
         P.band(v,x,y,w,h,hot and P.slate or P.ice,hot and 238 or 13,3)
         P.text(v,x+13,k-.3,text,15,c,P.left,255)
