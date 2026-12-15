@@ -1,0 +1,8 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Tideplate.shader" />
+    <surfacetexture name="copper" texture="Textures/Tideforge/TideBronze_albedo.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideBronze_normal.png" />
+    <surfacetexture name="lime" texture="Textures/Tideforge/Slipway_albedo.png" />
+    <surfacetexture name="dial" texture="Textures/Tideforge/TideSteel_orm.png" />
+    <parameter name="upright" value="1" />
+</material>

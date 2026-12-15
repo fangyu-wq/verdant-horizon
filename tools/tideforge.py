@@ -30,10 +30,12 @@ def pack_viaduct(maps):
     if mask.getextrema() != (0, 255):
         raise ValueError('Incomplete stencil')
     orm.putalpha(mask)
-    return {'_albedo': albedo.convert('RGB'), '_orm': orm, '_normal': normal}
+    # RGB uploads lose their mip chain on Vulkan. Keep the opaque fourth channel.
+    albedo.putalpha(255)
+    return {'_albedo': albedo, '_orm': orm, '_normal': normal}
 
 
-def pack_organic(maps):
+def pack_masked(maps):
     albedo, orm, normal = maps
     if albedo.getchannel('A').getextrema() != (0, 255) or orm.getchannel('B').getextrema() != (0, 0):
         raise ValueError('Expected a non-metallic surface with a full-range mask')
@@ -48,6 +50,7 @@ def main():
     mode.add_argument('--strata', action='store_true', help='Bake the four terrain layers instead of the viaduct')
     mode.add_argument('--bark', action='store_true', help='Bake cork, lichen and the packed bark relief')
     mode.add_argument('--reef', action='store_true', help='Bake coral cups with a polyp mask and packed relief')
+    mode.add_argument('--deck', action='store_true', help='Bake the viaduct paving with ground shell and salt patches')
     args = parser.parse_args()
     ground = args.strata
     tag = 'Strata' if ground else 'Foliage' if args.bark else 'Reef' if args.reef else 'Tideforge'
@@ -63,10 +66,11 @@ def main():
             layers = ET.parse(folder / f'{array}.xml').findall('layer')
             if [layer.get('name') for layer in layers] != [s + suffix + '.png' for s in sheets]:
                 raise ValueError(f'Unexpected layer order in {array}.xml')
-    elif args.bark or args.reef:
-        pack = pack_organic
-        flags.append('-vh-bark' if args.bark else '-vh-reef')
-        sheets = ('Bast',) if args.bark else ('Calyx',)
+    elif args.bark or args.reef or args.deck:
+        pack = pack_masked
+        flag, sheet = ('bark', 'Bast') if args.bark else ('reef', 'Calyx') if args.reef else ('deck', 'Slipway')
+        flags.append('-vh-' + flag)
+        sheets = (sheet,)
     else:
         pack = pack_viaduct
         sheets = ('TideBronze', 'TideSteel', 'TideEnamel')
@@ -85,7 +89,7 @@ def main():
             path = horizon.CACHE / f'{sheet}_{suffix}.png'
             with Image.open(path) as src:
                 channels = src.getextrema()[:3]
-                if suffix == 'orm' and (ground or args.bark or args.reef):
+                if suffix == 'orm' and (ground or pack is pack_masked):
                     channels = channels[1:2] if ground else channels[:2]
                 if (path.stat().st_mtime < start - 1 or src.size != (1024, 1024) or src.mode != 'RGBA'
                         or any(a == b for a, b in channels)):

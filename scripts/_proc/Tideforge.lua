@@ -225,7 +225,37 @@ local calyx=Graph.Define("Calyx",function(g,info)
     g:Output{basecolor=c,height=h,roughness=rough,ao=ao,mask=bud,height_mm=8.3}
 end)
 
-local sheets=opt.reef and {{graph=calyx,seed=371,tile=.85,size=1024}} or
+-- Ground shell in a lime binder. Keep the salt field in colour alpha: the
+-- deck uses it at a second scale to erode the edges of the brass inlay.
+local slipway=Graph.Define("Slipway",function(g,info)
+    local wash=g:Noise("wash",{cells={8,4},octaves=6,gain=.61})
+    local grit=g:Noise("grit",{cells=245,octaves=2})
+    local pores=R.BowlPits(g,"pores",{info=info,cell_m=.021,empty=.68,radius=.24,wall=.17})
+    local shell=g:Scatter("shell",{cell_m=.026,size_m=.012,size_jitter=.87,aspect_jitter=.94,
+        shape="triangle",density=.64})
+    local function erode(name,input)
+        return g:Warp(name,{input=input,by=grit,mode="direction",angle_deg=37,intensity_m=.007})
+    end
+    local cut=g:Levels("cut",{input=erode("broken",shell.height),in_low=.041,in_high=.29})
+    local gritmix=g:Blend("gritmix",{a=wash,b=grit,opacity=.35})
+    local salt=g:Levels("salt",{input=gritmix,in_low=.26,in_high=.72})
+    local lime=g:GradientMap("lime",{input=gritmix,stops={
+        {0,"#847461"},{.32,"#B6AD9B"},{.52,"#CBC6B7"},{.68,"#DCDACF"},{1,"#EAE2CD"}}})
+    local chips=g:GradientMap("chips",{input=erode("fragment",shell.id),stops={
+        {0,"#49474A"},{.22,"#897566"},{.42,"#EFE3C7"},{.87,"#FFF8E6"},{1,"#76756C"}}})
+    local stone=g:Blend("stone",{a=lime,b=chips,mask=cut,opacity=.79})
+    local c=g:Blend("cavity",{a=stone,b="#554839",mask=pores,opacity=.83})
+    local h=g:Levels("binder",{input=gritmix,out_low=.28,out_high=.65})
+    h=g:Blend("pearl",{a=h,b=.51,mask=cut})
+    h=g:Blend("pock",{a=h,b=pores,mode="subtract",opacity=.34,clamp=true})
+    local ao=g:AmbientOcclusion("contact",{height=h,radius_m=.011,directions=8,steps=8,strength=2.1})
+    local rough=g:Levels("dry",{input=salt,out_low=.48,out_high=.78})
+    rough=g:Blend("honed",{a=rough,b=.34,mask=cut})
+    g:Output{basecolor=c,height=h,roughness=rough,ao=ao,mask=salt,height_mm=5.4}
+end)
+
+local sheets=opt.deck and {{graph=slipway,seed=618,tile=2.4,size=1024}} or
+    opt.reef and {{graph=calyx,seed=371,tile=.85,size=1024}} or
     opt.bark and {{graph=bast,seed=2947,tile=1.,size=1024}} or opt.strata and require "_proc.Strata" or {
     {graph=bronze,seed=635,tile=.85,size=1024},
     {graph=paint("TideSteel",false),seed=946,tile=1.36,size=1024},

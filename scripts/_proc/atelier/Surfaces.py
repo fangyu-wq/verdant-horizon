@@ -242,9 +242,8 @@ def build():
     folder.mkdir(exist_ok=True,parents=True)
     textures.mkdir(exist_ok=True,parents=True)
     g=Scan()
-    jpg=textures/'BaseColor.jpg'
-    jpg.write_bytes(g.jpeg)
-    assert jpg.read_bytes()==g.jpeg
+    # Preserve the decoded scan colours; the RGB JPEG only gets level zero on Vulkan.
+    Image.fromarray(g.rgb).convert('RGBA').save(textures/'BaseColor.png')
     n=g.rgb.shape[0]
     print('VH/PLATE Source JPEG',len(g.jpeg),flush=True)
     indices,w=atlas(g.uv,g.tri,n)

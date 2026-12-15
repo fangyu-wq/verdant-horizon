@@ -25,7 +25,7 @@ def build():
     mesh.from_pydata(zup(p).tolist(),[],faces.tolist())
     obj=bpy.data.objects.new('Neris',mesh)
     bpy.context.collection.objects.link(obj)
-    base=bpy.data.images.load(str(project/'assets/Textures/Neris/BaseColor.jpg'))
+    base=bpy.data.images.load(str(project/'assets/Textures/Neris/BaseColor.png'))
     for surface in data['materials']:
         mat=bpy.data.materials.new(str(surface))
         mat.use_nodes=True

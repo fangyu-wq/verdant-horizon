@@ -1,0 +1,5 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Slipway.shader" />
+    <surfacetexture name="lime" texture="Textures/Tideforge/Slipway_albedo.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/Slipway.png" />
+</material>

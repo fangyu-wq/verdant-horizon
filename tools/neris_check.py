@@ -205,8 +205,10 @@ def published_maps(g,counts):
     """Evaluate the shipped 8-bit texture channels on covered pixels, excluding padding."""
     from PIL import Image
     from Surfaces import atlas,region
-    cols=textures/'BaseColor.jpg'
-    assert cols.read_bytes()==g.jpeg
+    cols=textures/'BaseColor.png'
+    with Image.open(cols) as im:
+        assert im.mode=='RGBA' and im.getchannel('A').getextrema()==(255,255)
+        assert np.array_equal(np.asarray(im)[:,:,:3],g.rgb)
     hashes={f.name:digest(f) for f in (cols,textures/'ORM.png',textures/'Normal.png')}
     with Image.open(textures/'ORM.png') as im:
         orm=np.asarray(im)
