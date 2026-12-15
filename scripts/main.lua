@@ -26,6 +26,8 @@ local function report(line)
 end
 ---@type ArkSession|nil
 local game_
+---@type PufferShoals|nil
+local shoals_
 ---@type PrismSurvey|nil
 local survey_
 -- Fixed-step advancement belongs to recording and the optional pose review only.
@@ -127,6 +129,7 @@ function Start()
         game_=require("Game.Session").new(scene_,hero_,weather_,animals_,opt,report,network_)
         SubscribeToEvent("PostUpdate","AfterMove")
     end
+    if not game_ then shoals_=require("Game.Puffers").new(scene_,camera_) end
     if opt.meter and not director_ then meter_=require("_proc.FrameMeter").open(opt,report) end
     report("VH/READY view=S"..index.." "..graphics.width.."x"..graphics.height.." "..graphics.apiName..
         " temporal="..tostring(renderer.temporalShadows).." cache="..tostring(renderer:GetTemporalShadowStaticCache())..
@@ -164,9 +167,15 @@ function HandleUpdate(_,eventData)
     if opt.scan then weather_.pulseTime=tonumber(opt.scan) or .45 end
     if director_ then
         director_:tick(frames)
-        return
+        Meadow.brush(1./60,hero_,animals_)
+    else
+        weather_:update(dt)
     end
-    weather_:update(dt)
+    if shoals_ then
+        local swimmer=hero_.state=="Dive" and hero_.actor.worldPosition+Vector3.UP*.94 or nil
+        shoals_:update(weather_.fixedTime or weather_.elapsed,director_ and 1./60 or dt,swimmer)
+    end
+    if director_ then return end
     -- Loading views crossing the exhibition must not start its media clock.
     if not (game_ and game_.arrival and not game_.arrival.ready) then film_:update(dt,nil,camera_) end
     if survey_ and frames>=125 and Finish.idle() then survey_:draw(frames) end
@@ -178,7 +187,6 @@ function HandleUpdate(_,eventData)
         -- Lock secondary animation phase in fixed portrait views without changing player or PV time.
         if opt.phase then hero_.elapsed=(tonumber(opt.phase) or 0.)-dt end
         hero_:animate(dt,opt.pose or "Ground",tonumber(opt.stride) or 0,weather_.storm)
-        Meadow.press(0,hero_.actor.worldPosition,.792)
     end
     if frames==22 or frames==57 then Meadow.refresh(scene_) end
     if frames%3==0 then Meadow.wind(weather_.storm) end
@@ -186,6 +194,7 @@ function HandleUpdate(_,eventData)
         if not game_ then a:pose(dt) end
         if frames==74 then report(a:check()) end
     end
+    if not game_ then Meadow.brush(dt,hero_,animals_) end
     if frames==60 then
         report("VH/VIEW "..graphics.width.."x"..graphics.height)
         report(string.format("VH/SWELL wind=%.2f bound=%.4f domain=%.4f",weather_.waves:GetWindSpeed(),

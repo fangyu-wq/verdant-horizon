@@ -136,13 +136,28 @@ function F:read(g,dt)
             self.report("VH/SURVIVAL returned floor="..tostring(g.player.walk.onGround))
             if t>6.5 then g.exiting=true end
         end
+    elseif name=="shoal" then
+        -- Stay between several fish in the return passage, outside the ray's patrol.
+        if self:cross(0.) then
+            g.journey:stage(g,7,true)
+            p:reset(Vector3(-23.39,-9.45,111.61))
+        elseif self:cross(1.56) then
+            assert(g.hp==98 and g.bruise==0 and p.stagger==0,"Stacked or missing graze")
+            c.scan=true
+        elseif self:cross(6.24) then
+            assert(g.hp==98,"Flower call did not protect the swimmer")
+        elseif self:cross(8.53) then
+            assert(g.hp==96,"Shoal did not resume after the call")
+            self.report("VH/SHOAL calmed=true resumed=true hp="..g.hp)
+            g.exiting=true
+        end
     elseif name=="lantern" then
         if self:cross(.151) then g.journey:stage(g,7) end
         local a=g.herd[2].node.worldPosition
         turn(g,c,a,dt)
         c.up=q.y<a.y-1.41
         c.boost=q.y>a.y-.87
-        if t>5 and g.hp<100 then
+        if g.watchers[2].event=="strike" and g.bruise>0 and g.hp<100 then
             self.report("VH/PURSUIT hp="..g.hp)
             g.exiting=true
         end

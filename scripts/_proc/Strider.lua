@@ -84,6 +84,16 @@ local function trunk(b)
     fair(b,"Alloy",V(0,.002,-.773),.722,.666,.687,Q(-4,0,0),-.193,.058)
     fair(b,"Carbon",V(0,.071,.636),.813,.734,.774,Q(-6,0,0),-.13,.076)
     cowl(b,"Nacre",V(0,-.289,.193),V(0,-.167,1.083),.424,.236,-.31,-.187)
+    for j=0,2 do
+        local p=V(0,.157-j*.146,1.031+.026*j)
+        for s=-1,1,2 do
+            local q=Q(-11,s*27,s*24)
+            local center=p+V(s*(.207-.034*j),0,-.04)
+            fair(b,"Nacre",center,.483-.079*j,.147,.179,q,.18,-.08,.549,16,j==1 and M.vermilion or nil)
+            K.oval(b,"Zest",center+q*V(s*(.148-.026*j),0,.079),.027,.027,.019,q,nil,10)
+        end
+    end
+    vane(b,"Zest",V(0,.213,1.134),V(0,-.292,1.206),.09,.068,.69)
     for j=0,7 do
         local z=-.531+j*.142
         local r=.254+.024*cos(j*.853)
@@ -197,11 +207,12 @@ local function sails(b)
         local pin=V(.163*s,.056,.02)
         pipe(b,"Alloy",V.ZERO,pin,.096,18,.073)
         for i=0,5 do
-            local a=.266+.302*i
-            local tip=V(s*(.026+sin(a)*(1.137-.029*i)),cos(a)*(1.024-.047*i),-.493+i*.083)
+            local a=.222+.34*i
+            local tip=V(s*(.026+sin(a)*(1.238-.037*i)),cos(a)*(1.182-.066*i),-.493+i*.083)
             local bend=V(s*(.125-.025*i),.112,.087)
             M.valve(b,pin,tip,bend,V(.292*s,.09,1),.149-.008*i,
-                i%3==1 and "Jet" or "Nacre",i%2==0 and "Cerulean" or "Zest")
+                i%3==1 and "Jet" or "Nacre",i%2==0 and "Cerulean" or "Zest",
+                i%3==0 and Color(.054,.656,.596) or (i%3==1 and Color(1,.39,.049) or nil))
         end
         M.lens(b,pin+V(0,0,.068),.071,Q(0,18*s,0),"Zest")
         K.joint(b,"Skull")

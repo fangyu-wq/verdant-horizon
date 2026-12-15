@@ -27,6 +27,7 @@ local function mat(name) return assert(cache:GetResource("Material","Materials/"
 ---@field plane Model
 ---@field cursor Node
 ---@field warn Material
+---@field shoal Material
 ---@field trail Node
 ---@field tip Node
 ---@field send Vector3
@@ -69,11 +70,11 @@ function S.new(scene,w)
     glyph(tip,OctahedronGeometry(.098,1):Scale(.66,2.78,.66):ToModel(),mat("Gold"))
     ray.enabled,tip.enabled=false,false
     local self=setmetatable({
-        scene=scene,storm=w,effects={},active={},flashes={},rings={},plane=plane,cursor=cursor,warn=warn,
+        scene=scene,storm=w,effects={},active={},flashes={},rings={},plane=plane,cursor=cursor,warn=warn,shoal=mat("Shoal"),
         trail=ray,tip=tip,send=V.ZERO,destination=V.ZERO,age=0.,duration=0.,time=0.,distance=0.,
         births=0,heat=0.,waves=0.
     },S)
-    for _,name in ipairs({"Blowout","Crack","Hiss","Spray","Rush","Wash","Gills","Splice","Charge","Sand"}) do
+    for _,name in ipairs({"Blowout","Crack","Hiss","Spray","Rush","Wash","Gills","Noctiluca","Splice","Charge","Sand"}) do
         self.effects[name]=assert(cache:GetResource("CascadeParticleSystem","Effects/"..name..".effect"),name)
     end
     return self
@@ -87,7 +88,8 @@ function S:burst(key,p,scale)
 end
 
 ---@param p Vector3
-function S:loop(key,p,enabled)
+---@param effect? string
+function S:loop(key,p,enabled,effect)
     local fx=self.active[key]
     if not enabled then
         if fx then fx:Deactivate() self.active[key]=nil end
@@ -95,7 +97,7 @@ function S:loop(key,p,enabled)
     end
     if fx then fx.node.position=p
     else
-        self.active[key]=self:burst(key,p,1)
+        self.active[key]=self:burst(effect or key,p,1)
     end
 end
 
@@ -119,6 +121,7 @@ function S:disc(p,color,size,duration)
     local n=self.scene:CreateChild("Aftershock",LOCAL)
     n:SetWorldTransform(p,Q(90,V.RIGHT))
     local ink=self.warn:Clone()
+    ink:SetShaderParameter("impulse",Variant(1.0))
     ink:SetShaderParameter("spectrum",Variant(color))
     glyph(n,self.plane,ink)
     self.rings[#self.rings+1]={node=n,ink=ink,time=0.,radius=size,length=duration}
@@ -128,11 +131,15 @@ end
 ---@param target Vector3
 function S:play(kind,pos,target,value)
     if kind=="plate" then
-        self:burst("Crack",pos,1.04)
+        self:burst("Crack",pos,.39+.39*value)
         self:flash(pos,false,7,14,.492)
+    elseif kind=="tank" and pos.y<0 then
+        self:burst("Crack",pos,.86)
+        self:flash(pos,false,8,15,.41)
+        self:disc(pos,V(.21,1.84,2.76),5.3,.49)
     elseif kind=="lock" or kind=="tank" then
         local seal=kind=="lock"
-        self:burst("Blowout",pos,seal and 1.139 or .766)
+        self:burst("Blowout",pos,seal and 1.139 or .17+.21*value)
         local light=self:flash(pos,true,seal and 15.4 or 11,17.84,.721)
         -- The wet viaduct reflects the whole broken seal. Give its short flash
         -- a finite emitting surface. Other platforms keep their point light.
@@ -140,8 +147,8 @@ function S:play(kind,pos,target,value)
             light.punctualLight=false
             light.radius,light.softRadius=.47,.22
         end
-        self:disc(pos,V(2.6,.686,.12),seal and 11.2 or 8.6,.543)
-        self:disc(V(pos.x,seal and 12.123 or 2.271,pos.z),V(1.6,.617,.19),12.4,.74)
+        self:disc(pos,V(2.6,.686,.12),seal and 11.2 or 5.3*value,.543)
+        if seal then self:disc(V(pos.x,12.123,pos.z),V(1.6,.617,.19),12.4,.74) end
     elseif kind=="weak" or kind=="stone" or kind=="hull" then
         self:burst("Hiss",pos,1)
     elseif kind=="release" then
@@ -199,7 +206,7 @@ function S:lights(dt)
         else
             local u=r.time/r.length
             r.node.scale=V.ONE*(r.radius*(1.-(1.-u)^2))
-            r.ink:SetShaderParameter("ratio",Variant(.179))
+            r.ink:SetShaderParameter("ratio",Variant(u))
             r.ink:SetShaderParameter("energy",Variant((1.-u)^2))
         end
     end
@@ -207,14 +214,26 @@ end
 
 ---@param at Vector3
 ---@param eye Node
-function S:weather(at,eye,rain,climbing,diving)
+---@param pose? ExpeditionPose
+function S:weather(at,eye,rain,climbing,diving,pose)
     local storm=rain>.143 and eye.worldPosition.y>-.16 and at.z<103 and at.y> -1.7
     local f=eye.worldDirection
     local delta=V(f.x,0,f.z)*5.2
     self:loop("Rush",eye.worldPosition+V(-2,7.86,0)+delta,storm)
     self:loop("Wash",at+V(0,.054,0),storm and at.y>.127)
     self:loop("Sand",at+V.UP*.058,climbing and at.z< -129 and rain<.35)
-    self:loop("Gills",at+V(0,1.34,0),diving)
+    local bones=diving and pose and pose.state=="Dive" and pose.bones
+    self:loop("Gills",bones and bones.Head.worldPosition or at+V(0,1.34,0),diving)
+    -- Each wrist disturbs its own volume. The audio system owns the pull event.
+    if bones and pose.speed>1.2 then
+        local l,r=bones.HandL.worldPosition,bones.HandR.worldPosition
+        self:loop("HandL",l,l.y<-.53,"Noctiluca")
+        self:loop("HandR",r,r.y<-.53,"Noctiluca")
+    else
+        self:loop("HandL",at,false)
+        self:loop("HandR",at,false)
+    end
+    self.shoal:SetShaderParameter("swimmer",Variant(at+V(0,.94,0)))
 end
 
 ---@param p ArkPilot
@@ -222,7 +241,7 @@ end
 function S:update(dt,p,watch)
     self:lights(dt)
     local at=p:point()
-    self:weather(at,p.orbit.camera.node,self.storm.storm,p.speed>6. or p.slide>0,p.submerged and p.depth>1.01)
+    self:weather(at,p.orbit.camera.node,self.storm.storm,p.speed>6. or p.slide>0,p.submerged and p.depth>1.01,p.pose)
     local center=watch.aimAt
     local on=watch.winding>0
     self:warnAt(V(center.x,max(2.273,center.y+.117),center.z),4.84,on and (1.-watch.winding/watch.stage) or -1.)

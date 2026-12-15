@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
+#include "Brush.shaderinc"
 uniform sampler2D cuticle : filter_linear_mipmap, repeat_disable;
 uniform sampler2D floss : filter_linear_mipmap, repeat_disable;
 uniform vec3 silk=vec3(.803,.834,.766);
 uniform vec3 straw=vec3(.483,.345,.154);
-uniform vec4 pathfinder=vec4(0.);
 uniform float rain=0.;
 varying vec4 plant;
 
@@ -23,15 +23,13 @@ void vertex() {
     vec2 wind=vec2(.85,-.53);
     float gust=dot(root.xz,wind)*.76-TIME*2.84+.56*sin(.53*root.z+.34*root.x);
     float shake=sin(gust*2.17-INSTANCE_CUSTOM.x+t*1.7);
-    vec3 away=root-pathfinder.xyz;
-    float push=1.-smoothstep(.21,pathfinder.w+.31,length(away));
     vec2 bend=wind*(.228*bank+(.115+.112*rain)*(.73+sin(gust))+.023*shake);
     bend+=vec2(-wind.y,wind.x)*.048*cos(gust*.56+plant.z);
-    bend+=away.xz*inversesqrt(.024+dot(away.xz,away.xz))*.59*push;
     vec2 side=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
     float arch=smoothstep(.52,1.27,t);
     VERTEX.xz+=t*t*(1.+.44*arch)*vec2(dot(side,bend),dot(vec2(-side.y,side.x),bend));
-    VERTEX.y*=max(.095,1.-.72*push-(.36+.29*arch)*dot(bend,bend)*t);
+    VERTEX.y*=max(.095,1.-(.36+.29*arch)*dot(bend,bend)*t);
+    brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,plant.z,1.24);
 }
 
 void fragment() {

@@ -1,7 +1,7 @@
 -- Deep-drawn fairings, actuators and removable arc batteries. Rest-space axes: +Z is the face.
 local K=require "_proc.Kit"
 local V,Q=Vector3,Quaternion
-local M={}
+local M={vermilion=Color(1,.069,.023)}
 local sin,cos,pi=math.sin,math.cos,math.pi
 local function signed(x,n)
     if math.abs(x)<.00001 then return 0 end
@@ -9,7 +9,7 @@ local function signed(x,n)
 end
 
 -- The tip and keel use a different bend. The bevel is continuous, down to the rolled under-edge.
-function M.fair(b,mat,p,w,h,l,rot,taper,bend,form,quality)
+function M.fair(b,mat,p,w,h,l,rot,taper,bend,form,quality,tint)
     local n=quality or 20
     local part=SphereGeometry(1,n,n//2)
     part:Deform(function(x,y,z)
@@ -19,7 +19,7 @@ function M.fair(b,mat,p,w,h,l,rot,taper,bend,form,quality)
         return x*w*shrink*.5, h*(y*(.86+shrink*.14)*.5+(bend or 0)*z*z),z*l*.5
     end)
     part:ComputeVertexNormals()
-    K.add(b,mat,part,p,rot)
+    K.add(b,mat,part,p,rot,tint)
 end
 
 -- A folded die, with a high central spine. Unlike the soft fenders, the edge stays straight.
@@ -103,7 +103,7 @@ end
 ---@param tip Vector3
 ---@param bow Vector3
 ---@param facing Vector3
-function M.valve(b,p,tip,bow,facing,width,key,vein)
+function M.valve(b,p,tip,bow,facing,width,key,vein,inlay)
     local axis=tip-p
     local across=axis:CrossProduct(facing):Normalized()
     local normal=across:CrossProduct(axis):Normalized()
@@ -119,11 +119,31 @@ function M.valve(b,p,tip,bow,facing,width,key,vein)
     end)
     shell:ComputeVertexNormals()
     K.add(b,key,shell,V.ZERO)
+    -- Nest a second, shorter scale on the curved shell. Its rim rises off the
+    -- leading edge, without extending the outline used by the hinge or its debris.
+    if inlay then
+        local function scale(t,span,thick,mat,tint)
+            local part=SphereGeometry(1,16,12)
+            part:Deform(function(x,y,z)
+                local u=.525+t*y
+                local v=span*x*(1.-.198*y)
+                local skin=math.sqrt(math.max(0,4*u*(1-u)-v*v))
+                local q=point(u,v,skin+.08+thick*z)
+                return q.x,q.y,q.z
+            end)
+            part:ComputeVertexNormals()
+            K.add(b,mat,part,V.ZERO,nil,tint)
+        end
+        scale(.371,.818,.224,"Zest")
+        scale(.343,.746,.355,"Nacre",inlay)
+    end
     for i=-1,1 do
         local rail={}
         for j=0,16 do
             local a=pi*j/16
-            rail[#rail+1]=point(.5-.5*cos(a),i*sin(a),i==0 and sin(a)*.98 or 0)
+            local t=.5-.5*cos(a)
+            local lift=inlay and .445*math.sqrt(math.max(0,1-((t-.525)/.37)^2)) or 0
+            rail[#rail+1]=point(t,i*sin(a),i==0 and sin(a)*.98+lift or 0)
         end
         K.cable(b,i==0 and vein or "Zest",rail,width*(i==0 and .056 or .042),22,6)
     end
@@ -140,10 +160,16 @@ function M.valve(b,p,tip,bow,facing,width,key,vein)
             K.cable(b,"Zest",trace,width*.019,12,5)
         end
     end
-    local bud=point(.739,0,.856)
+    local bud=point(.739,0,inlay and 1.22 or .856)
     local rot=Q(V.UP,axis:Normalized())
-    K.oval(b,"Zest",bud,width*.173,width*.32,width*.173,rot)
-    K.oval(b,vein,bud+normal*(width*.076),width*.12,width*.25,width*.12,rot)
+    if inlay then
+        K.oval(b,"Jet",bud,width*.304,width*.472,width*.289,rot)
+        K.ring(b,"Zest",bud+normal*(width*.152),width*.247,width*.049,16,normal)
+        K.oval(b,vein,bud+normal*(width*.244),width*.141,width*.184,width*.105,rot)
+    else
+        K.oval(b,"Zest",bud,width*.173,width*.32,width*.173,rot)
+        K.oval(b,vein,bud+normal*(width*.076),width*.12,width*.25,width*.12,rot)
+    end
 end
 
 -- Plate and cell have independent, closely fitted bone bounds. The rigid fragment uses the same geometry.
@@ -153,6 +179,7 @@ function M.armour(b)
     K.box(b,"Nacre",V(0,.081,.102),.573,.342,.095,.035)
     K.box(b,"Zest",V(0,-.214,.114),.56,.119,.066,.021)
     for s=-1,1,2 do
+        K.box(b,"Nacre",V(.302*s,.055,.108),.07,.572,.052,.017,nil,M.vermilion)
         K.beam(b,"Alloy",V(.332*s,-.343,.019),V(.336*s,.366,.021),.076,.108,.026)
         K.beam(b,"Zest",V(.322*s,-.171,.077),V(.342*s,.286,.082),.073,.062,.019)
         for j=-1,1,2 do

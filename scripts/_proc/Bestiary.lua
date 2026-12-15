@@ -6,9 +6,8 @@ local B={}
 
 function B.make(scene)
     local root=scene:CreateChild("Menagerie")
-    local antelope=require("_proc.Strider")()
-    K.attach(root,antelope,"Strider",V(-35,19.02,-218),Q(0,119,0))
-    K.attach(root,antelope,"Pursuer",V(-23.38,12.11,-117),Q(0,163,0))
+    K.attach(root,require("_proc.Strider")(),"Strider",V(-35,19.02,-218),Q(0,119,0))
+    K.attach(root,require("_proc.Pursuer")(),"Pursuer",V(-23.38,12.11,-117),Q(0,163,0))
     local caiman=K.attach(root,require("_proc.Caiman")(),"Caiman",V(-26,-7.55,21),Q(0,133,0))
     local cone=caiman:GetChild("Lantern",true):CreateChild("SurveyBeam")
     cone.position=V(0,0,.372)
@@ -62,6 +61,7 @@ end
 ---@param scene Scene
 function B.check(scene)
     check(scene,"Strider",23)
+    check(scene,"Pursuer",23)
     check(scene,"Caiman",22)
     check(scene,"Keeper",29)
 end

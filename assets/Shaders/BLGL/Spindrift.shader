@@ -12,7 +12,8 @@ void fragment(){
     vec2 p=UV*2.0-1.0;
     float l=dot(p,p);
     float fall=max(0.0,1.0-l);
-    float gauss=exp(-l*14.)*.631+fall*fall*.369;
-    ALBEDO=COLOR.rgb*glint;
-    ALPHA=COLOR.a*gauss*zfade;
+    float gauss=exp(-l*21.)*.86+fall*fall*.14;
+    float spark=COLOR.a*gauss*zfade;
+    ALBEDO=COLOR.rgb*glint*spark;
+    ALPHA=clamp(spark*4.,0.,1.);
 }

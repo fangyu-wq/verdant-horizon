@@ -1,3 +1,4 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Ribbon.shader" />
+    <surfacetexture name="fibres" texture="Textures/Habitat/Cuticle.png" />
 </material>

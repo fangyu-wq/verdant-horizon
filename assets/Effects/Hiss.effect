@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ParticleSystem version="2" maxPoolSize="14">
   <Emitter emitterName="Sand">
-    <Required material="Materials/Spindrift.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Slipstream.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
       <Rate type="Constant" constant="0" />
       <BurstList>

@@ -3,5 +3,5 @@
     <surfacetexture name="glaze" texture="Textures/Tideforge/TideEnamel_albedo.png" />
     <surfacetexture name="finish" texture="Textures/Tideforge/TideEnamel_orm.png" />
     <surfacetexture name="relief" texture="Textures/Tideforge/TideEnamel_normal.png" />
-    <parameter name="slip" value=".167 .727 .671" />
+    <parameter name="slip" value="1.23 1.047 .781" />
 </material>

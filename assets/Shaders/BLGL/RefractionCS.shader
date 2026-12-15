@@ -1,4 +1,4 @@
-// One periodic field. Red carries focused irradiance. GB are signed ripple slopes.
+// One periodic field. R: caustic folds, GB: rain slopes, A: wave apertures.
 shader_type compute;
 workgroup_size(8,8,1);
 uniform writeonly image2D field_map : format_rgba8;
@@ -12,10 +12,18 @@ void compute() {
     vec2 uv=(vec2(id)+vec2(.5))/vec2(DISPATCH_SIZE.xy);
     float t=clock_s;
     vec2 v=uv*6.283185;
-    vec2 q=v*3.0+vec2(sin(v.y*3.0+t),cos(v.x*3.0-.86*t))*.34;
-    float a=sin(q.y*2.0+t*.69)+sin(q.x+cos(q.y+.74*t))+.6*sin(q.x+q.y-t*.5);
-    float b=cos(q.x*2.0-t*.73)+cos(q.y-sin(q.x+t))+.36*cos(q.x-q.y+t*.71);
-    float line=exp(-abs(a+b*.54)*7.6)+exp(-abs(b-a*.41)*6.2);
+    vec2 q=v+.077*vec2(sin(3.*v.y+t)+cos(4.*v.x+v.y-.81*t),cos(4.*v.x-.86*t)+sin(v.x+5.*v.y+t));
+    q+=.026*vec2(sin(9.*q.y-4.*q.x+t*.64),cos(11.*q.x+q.y-t*.78));
+    // Principal stretches of a refracted patch: light gathers along either fold.
+    float a=.67*cos(6.*q.x+q.y+.82*t);
+    float b=.62*sin(q.x-5.*q.y-.77*t);
+    float c=.46*cos(4.*(q.x+q.y)+.67*t);
+    float d=.34*sin(7.*q.y-5.*q.x-.56*t);
+    float area=(.79+a+c+.57*d)*(.76+b+c+d)-(c-.75*d)*(c-.75*d);
+    float line=.9/(1.+abs(area)*19.);
+    float swell=.44*sin(3.*q.x+q.y-.37*t)+.35*cos(2.*q.y-q.x+.28*t);
+    float shafts=smoothstep(-.11,.62,swell+.19*sin(7.*q.y+q.x+t*.33));
+    shafts*=.43+.57*smoothstep(-.18,.46,a+b+c+d);
     vec2 grid=uv*8.0;
     vec2 deriv=vec2(0.0);
     for(int y=-1;y<=1;y++){
@@ -30,5 +38,5 @@ void compute() {
             deriv+=d/(r+.01)*cos(delta*68.0)*exp(-66.0*delta*delta)*age*(1.0-age);
         }
     }
-    imageStore(field_map,id,vec4(clamp(line*.79,0.0,1.0),clamp(vec2(.5)+deriv,vec2(0.0),vec2(1.0)),1.0));
+    imageStore(field_map,id,vec4(line,clamp(vec2(.5)+deriv,vec2(0.0),vec2(1.0)),shafts));
 }

@@ -1,6 +1,7 @@
 // Red sheaths protect the honey cups; their inner keel stays in shadow.
 shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
+#include "Brush.shaderinc"
 uniform sampler2D cuticle : filter_linear_mipmap, repeat_disable;
 uniform float rain=0.;
 varying vec2 cluster;
@@ -13,6 +14,7 @@ void vertex(){
     VERTEX.z+=.014*rise*cos(phase*.91+VERTEX.x)+.111*rise*rise;
     VERTEX.y*=.34+.724*ripe;
     cluster=vec2(rise,ripe);
+    brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,INSTANCE_CUSTOM.z,.74);
 }
 void fragment(){
     float lip=abs(UV.x-.5);

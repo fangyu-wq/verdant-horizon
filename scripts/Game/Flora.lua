@@ -152,7 +152,7 @@ function H:attend(g,c,dt)
         g.hp=min(100.,g.hp+16.)
         local pos=self.flower[pick].worldPosition
         g:effect("remember",pos,V.UP,pick)
-        j:notify("野外花谱   "..self.count.." / 5      "..self.name,3.73)
+        j:notify(self.name,3.73,pick)
         j.subtitle=journal[pick][2]
         j.line=5.53
         g.report(string.format("VH/POLLEN id=%d count=%d t=%.2f distance=%.3f",pick,self.count,j.elapsed,best))

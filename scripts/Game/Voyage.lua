@@ -1,6 +1,7 @@
 -- An unbroken journey through one physical scene. Checkpoints remember the gate, the seed
 -- and the reactor separately, so a mistimed dive never has to repeat the overland section.
 local Book=require "Game.Journal"
+local Meadow=require "Game.Meadow"
 local deckY=require("Game.Links").deckY
 local damage={13,21,27,12}
 local V,Q=Vector3,Quaternion
@@ -19,9 +20,14 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 ---@field exit Vector3
 ---@field look Vector3
 ---@field label string
----@field hint string
+---@field button string
+---@field changed number
+---@field idle number
+---@field detour boolean
 ---@field subtitle string
 ---@field toast string
+---@field plate integer|nil
+---@field posted number
 ---@field title string
 ---@field act integer
 ---@field step integer
@@ -57,15 +63,15 @@ function J.new(scene,start)
     local core=scene:GetChild("Armature",true):LocalToWorld(V(0,1.58,14.1))
     local lift=scene:GetChild("Lift",true).worldPosition+V.UP*.117
     local self=setmetatable({seed=seed,core=core,lift=lift,initial=start,exit=V.ZERO,look=V.ZERO,
-        point=V.ZERO,foot=V.ZERO,title="",hint="",label="",subtitle="",toast="",survive=0.,
-        visible=0.,line=0.,step=1,act=1,elapsed=0.,timer=0.,warp=0.,startYaw=0.,startPitch=0.,
+        point=V.ZERO,foot=V.ZERO,title="",button="",label="",changed=0.,detour=false,subtitle="",toast="",survive=0.,
+        visible=0.,posted=0.,idle=0.,line=0.,step=1,act=1,elapsed=0.,timer=0.,warp=0.,startYaw=0.,startPitch=0.,
         stroll=0.,floor=0.,bay=0.,breakTime=0.,counted=false,seen=false,tethered=false,key=false,
         coreReady=false,assisted=false,up=false,edge=false,cleared=false,lifted=false,interactive=false},J)
     return self
 end
 
-function J:notify(line,seconds)
-    self.toast=line
+function J:notify(line,seconds,plate)
+    self.toast,self.plate,self.posted=line,plate,self.elapsed
     self.visible=seconds or 3.61
 end
 
@@ -74,7 +80,8 @@ function J:stage(g,n,quiet)
     local old=self.step
     self.step=n
     self.act=n<6 and 1 or n<12 and 2 or n<15 and 3 or 4
-    self.title,self.label,self.hint=Book.quests[n][1],Book.quests[n][2],Book.tools[n]
+    self.title,self.label,self.button=Book.quests[n][1],Book.quests[n][2],""
+    self.changed,self.detour,self.idle=self.elapsed,false,0.
     self.timer=0.
     if not quiet then
         self.subtitle=Book.quests[n][3]
@@ -134,6 +141,7 @@ function J:again(g)
     g.relay.hits,g.relay.shots=0,0
     g.hp,g.bruise,g.hurt,g.boarded,g.tagged=100.,0.,0.,false,false
     g.dial:clear()
+    g.puffers:reset()
     g.flowers:clear()
     g.focus:resetJournal()
     g.damage:restore(g.herd)
@@ -182,6 +190,7 @@ function J:recover(g)
     g.hurt,g.bruise,self.warp,self.survive,self.bay=0.,1.35,0.,0.,0.
     g.relay:clear()
     g.focus:clear()
+    g.puffers:reset()
     p:reset()
     for i,w in ipairs(g.watchers) do
         if i~=1 or not w.owned then
@@ -257,71 +266,135 @@ function J:ascend(g)
     self.point=q
 end
 
+local function focusAction(g,gate)
+    local p=g.player
+    if not gate then
+        if g.watchers[3].winding>0 then return "Shift","离开红圈，躲避冲击" end
+        if g.watchers[3].mark<=0 and not p.aiming then return "F","用花信照亮甲片" end
+    end
+    local target=gate and "金色能量锁" or "金甲或青色罐体"
+    if not p.aiming then return "右键","按住，瞄准"..target end
+    local code=g.relay.aimed and g.relay.aimed.code
+    if not (gate and code=="lock" or not gate and (code=="plate" or code=="tank")) then
+        return "鼠标","将准星对准"..target
+    end
+    if p.charge<.95 then return "右键","保持按住，等待蓄满" end
+    return "左键","发射光箭"
+end
+
 ---@param g ArkSession
 function J:guide(g,position)
     local n=self.step
     local q=position
     local animal=g.herd[1]
     local a=g.herd[3]
-    self.label,self.hint=Book.quests[n][2],Book.tools[n]
+    local key,text="",Book.quests[n][2]
     local p=g.player
     local target=V.ZERO
     local touch=false
-    if n==1 then target=V(-31.2,22.63,-239)
+    if n==1 then
+        target=V(-31.2,22.63,-239)
+        if Meadow.cover(q) then
+            if p.speed>=5.4 or p.slide>0 then text="停下脚步，留在银芒丛中"
+            elseif p.jumping then text="落在银芒丛中"
+            else key,text="C","蹲下，藏进银芒丛" end
+        else key,text="W A S D",p.crouched and "保持蹲姿，靠近白色草穗" or "走进前方的白穗草丛" end
     elseif n==2 or n==3 then
         target=animal.bone.Saddle.worldPosition+V.UP*.59
         local answering=g.watchers[1]:answering(p)
         touch=n==3 and g.adjacent<3.46 and answering
-        if n==3 and not g.focus.studied[1] then self.hint="让渡穗停在视野中央，记录至图鉴" end
-        if n==3 and not answering then self.label="按 F 再次呼唤渡穗，蹲下靠近" end
+        if touch then key,text="E","骑上渡穗"
+        elseif n==3 and answering then key,text="W","靠近渡穗的鞍座"
+        elseif g.adjacent>30 then key,text="W","向蓝绿色的双帆靠近"
+        elseif p.resonating>0 then text="等待渡穗回应花信"
+        else key,text="F",n==2 and "用花信呼唤渡穗" or "再次呼唤渡穗" end
     elseif n==4 then
         target=q.z< -132 and V(-26,13.76,-122) or V(-26,13.97,-48)
-        if not p.riding then target=animal.node.worldPosition+V.UP*2.57 self.label="靠近渡穗，按 E 继续骑乘" end
+        if not p.riding then
+            target=animal.node.worldPosition+V.UP*2.57
+            touch=g.adjacent<3.46
+            key,text=touch and "E" or "W",touch and "重新上鞍" or "回到渡穗身边"
+        elseif p.speed<1 then key,text="W","骑着渡穗向断桥出发"
+        elseif p.speed>12 then text=q.z< -132 and "沿草甸驰向断桥" or "穿过断桥，靠近闸门"
+        else key,text="Shift","按住，加速前进" end
     elseif n==5 then
         target=g.damage.lock:LocalToWorld(V(0,2.65,-1.24))
-        if not p.riding then self.label="按住右键，向能量锁发射光箭" end
-        if q.z> -30.4 then self.hint="后退几步，抬高准星" end
+        if p.riding then key,text="E","下鞍，检查闸门"
+        elseif q.z> -30.4 and not p.aiming then key,text="S","后退几步，看向闸门中央"
+        else key,text=focusAction(g,true) end
     elseif n==6 then
         target=V(-25.9,10.91,-5.7)
-        if p.riding then self.label="按 E 下鞍后跃海" end
+        if p.riding then key,text="E","下鞍，准备跃海"
+        elseif q.z< -14 then key,text="W","穿过闸门，跑向断桥尽头"
+        elseif p.jumping then text="向着海面落下"
+        else key,text="空格","向前跳入海中" end
     elseif n==7 then
         local d=g.dial
         target=d:nearest(q+V.UP*.94)
-        local count=(d.received[1] or d.received[2]) and 1 or 0
         touch=p.submerged and (q+V.UP*.94-target).length<3.74
-        self.label="穿过海带林，接通两座观测站   "..count.." / 2"
-        self.hint=touch and "按 E 接入种源记录" or
-            (p.depth<5.5 and "按住 Shift 下潜到 8 米" or p.depth>11 and "按空格上浮" or "从探照光下方绕过")
-        if g.watchers[2].animal.alert==2 and not touch then self.hint="向下潜，脱离滤光鳐的追踪" end
+        if touch then key,text="E","接入观测站"
+        elseif p.depth<5.5 then key,text="Shift","按住，下潜到水下 8 米"
+        elseif p.depth>11 then key,text="空格","向金色灯环上浮"
+        elseif g.watchers[2].animal.alert==2 then key,text="Shift","潜到探照光下方"
+        else key,text="W",(d.received[1] or d.received[2]) and "游向另一座观测站" or "游向金色灯环" end
     elseif n==8 then
         target=(q.z<37.8 and abs(q.x+26)>3.46) and V(-26,-8.63,38.64) or V(-26,-8.63,51)
+        key,text="W","游进蓝色展厅"
     elseif n==9 then
         target=self.seed.worldPosition
         touch=(q+V.UP*.94-target).length<3.67
-        if abs(q.y+.94-target.y)>3.5 and abs(q.z-target.z)<7 then
-            self.hint=q.y<target.y and "按住空格上浮" or "按住 Shift 下潜"
-        end
+        if touch then key,text="E","取走覆盖密钥"
+        elseif abs(q.y+.94-target.y)>3.5 and abs(q.z-target.z)<7 then
+            key,text=q.y<target.y and "空格" or "Shift",q.y<target.y and "向密钥上浮" or "向密钥下潜"
+        else key,text="W","靠近悬浮的金色棱晶" end
     elseif n==10 then
         local aisle=q.x< -25.9 and -32.87 or -18.47
         if q.z<64. and abs(q.x+26)<6.29 then target=V(aisle,-9.15,62.99)
         elseif q.z<72.23 then target=V(aisle,-9.04,74.33)
         elseif q.z<81.4 then target=V(aisle,-9.52,83.85)
         elseif q.z<95.4 then target=V(q.x< -25.9 and -33.91 or -15.42,-9.62,98.34)
-        else target=V(-26,-9.76,107) self.hint="向海床上方的蓝灯前进" end
+        else target=V(-26,-9.76,107) end
+        key,text="W",q.z<72.23 and "绕过巨屏，游入侧廊" or "朝海蚀洞的蓝灯游去"
     elseif n==11 then
         target=q.z<144 and V(-26,-8.77,144) or V(-26,2.84,173)
-        if q.z>144 then self.label="浮出水面，沿金色灯带上岸" end
+        if q.z<144 then key,text="W","沿着蓝灯穿过暗河"
+        elseif p.submerged then key,text="W + 空格","向前游，同时上浮"
+        else key,text="W","沿金色灯带上岸" end
     elseif n==12 then
         target=a.bone.Hull.worldPosition+V(0,3.48,0)
-        if g.watchers[3].winding>0 then self.hint="冲击将至   ·   离开红圈或滑铲闪避" end
-    elseif n==13 then target=self.core touch=(q+V.UP-target).length<3.26
-    elseif n==14 then target=self.lift touch=(q-target).length<2.29
+        key,text=focusAction(g,false)
+    elseif n==13 then
+        target=self.core touch=(q+V.UP-target).length<3.26
+        key,text=touch and "E" or "W",touch and "覆盖核心指令" or "靠近主轴下的控制台"
+    elseif n==14 then
+        target=self.lift touch=(q-target).length<2.29 and not p.jumping
+        key,text=touch and "E" or "W",touch and "启动升降台" or "走到圆台中央"
     end
+    local f=g.flowers
+    self.detour=f.track and f.index~=0 and not self.edge
     if self.edge then
-        self.label="失去同步，请按 R 返回最近的同步点"
-        self.hint="先从断桥的能量闸门通过"
+        key,text="R","已偏离路线，返回同步点"
         target=p.checkpoint
+        touch=false
+    elseif self.detour then
+        if f.ready then key,text="E","采集花粉"
+        elseif f.index==3 and p.depth<6 then key,text="Shift","向桥桩下的青光下潜"
+        elseif f.pollinated[f.index] then key,text="W","靠近盛开的花朵"
+        elseif f.dist<19.72 and p.resonating>0 then text="等待花朵绽放"
+        elseif f.dist<19.72 then key,text="F","用花信唤醒花朵"
+        else key,text="W",f.index==4 and "绕过巨屏，向东游" or "跟随青色花标" end
     end
+    if (key=="W" or key=="W A S D" or key=="W + 空格") and not p.aiming then
+        local destination=self.detour and f.flower[f.index].worldPosition or target
+        local delta=destination-q
+        local bearing=math.deg(math.atan(delta.x,delta.z))
+        local angle=(bearing-g.orbit.yaw+180)%360-180
+        if abs(angle)>59 and delta.x^2+delta.z^2>16 then
+            key,text="鼠标",angle>0 and "向右转，找到路标" or "向左转，找到路标"
+        end
+    end
+    if key~=self.button or text~=self.label then self.changed,self.idle=self.elapsed,0. end
+    self.button,self.label=key,text
     self.point=target
     self.interactive=touch
 end
@@ -332,6 +405,7 @@ function J:update(g,c,dt)
     local p=g.player
     local aging=self.elapsed+dt
     self.elapsed=aging
+    self.idle=p.speed<.5 and self.idle+dt or 0.
     self.timer=self.timer+dt
     self.line=max(0.,self.line-dt)
     self.visible=max(0.,self.visible-dt)
@@ -346,8 +420,8 @@ function J:update(g,c,dt)
         return
     end
     if g.hp<=0 then
+        if self.bay==0 then self:notify("同步中断  ·  正在恢复",1.83) end
         self.bay=self.bay+dt
-        self:notify("同步中断  ·  正在恢复",.94)
         if self.bay>1.83 then self:recover(g) end
         return
     end

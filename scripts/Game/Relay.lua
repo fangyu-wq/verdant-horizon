@@ -130,7 +130,8 @@ function R:resolve(hit)
         fracture:open()
         where=fracture.lastHit
     elseif a and (k=="plate" or k=="tank") then
-        if k=="plate" then fracture:detach(a,i) else fracture:rupture(a,i) end
+        if k=="plate" then fracture:detach(a,i,hit.place,self.charge)
+        else fracture:rupture(a,i,hit.place,self.charge) end
         for _,watch in ipairs(self.watches) do
             if watch.animal==a then
                 watch.freeze=k=="tank" and 2.47 or .81
@@ -142,7 +143,8 @@ function R:resolve(hit)
         fracture:scorch(where,hit.normal,.274)
     end
     if k=="lock" or k=="tank" or k=="plate" then self.hits=self.hits+1 end
-    self.effect(k,where,hit.normal,1)
+    local size=a and (k=="plate" or k=="tank") and a.spec.plates[i][4] or 1.
+    self.effect(k,where,hit.normal,size)
     self.event,self.success=k,k
     self.prompt=.854
     self.pending=nil

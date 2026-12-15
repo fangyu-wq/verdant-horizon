@@ -114,7 +114,6 @@ local function reed(d,t)
     local pos=V(x,a:floor(V(x,22,z)),z)
     local active=t>=4.065 and t<5.39
     explorer(d,pos,-10.27,active and "Resonate" or "Crouch",t<4.12 and 1.635 or 0.)
-    Meadow.press(0,pos+V.UP*.379,.879)
     if d.frame==276 then pulse(d,pos+V.UP*1.39) end
     if t>4.6 then d.weather.pulseTime=(t-4.6)*.252 end
     local pace=min(t,5.89)
@@ -409,7 +408,7 @@ function B.after(d)
     d.fracture:update(dt,h.state=="Dive" and h.actor.worldPosition or nil)
     local e=d.surge
     e:lights(dt)
-    e:weather(h.actor.worldPosition,d.camera.node,w.storm,h.speed>6.,h.state=="Dive")
+    e:weather(h.actor.worldPosition,d.camera.node,w.storm,h.speed>6.,h.state=="Dive",h)
     if d.frame%3==0 then Meadow.wind(w.storm) end
 end
 return B

@@ -4,6 +4,9 @@ local K=require "_proc.Kit"
 local V,Q=Vector3,Quaternion
 local box,beam,pipe,ring=K.box,K.beam,K.pipe,K.ring
 local sin,cos,pi=math.sin,math.cos,math.pi
+local lacquer=Color(1,.064,.022)
+local cream=Color(.98,.849,.589)
+local teal=Color(.085,.362,.371)
 
 local function botanicals(b)
     local scatter=K.stream(8899)
@@ -31,6 +34,20 @@ local function botanicals(b)
                 local tip=p+d*scatter(.13,.38)+V(0,1.38+(h-1.71)*j*.22,0)
                 pipe(b,"Emerald",p+V(0,.91,0),tip,.061,7,.033)
                 K.oval(b,(i%4==0 and "Ember" or "Beam"),tip,.138,.235,.139,Q(21,0,47*d.x),nil,10)
+                K.oval(b,"Saltplate",tip-d*.19-V(0,.173,0),.098,.366,.152,Q(31,math.deg(a),19),cream,10)
+            end
+            if (i+side)%4~=0 then
+                local cap=p+V(0,h,0)
+                K.oval(b,"Saltplate",cap+V(0,.337,0),r*.67,.444,r*.67,nil,lacquer)
+                ring(b,"Seedlight",cap-V(0,.136,0),r*.647,.053,20)
+                pipe(b,"TideBronze",cap+V(0,.621,0),cap+V(0,.964,0),.31,10,.172)
+                for k=0,5 do
+                    local rot=Q(0,60*k,0)
+                    local q=rot*Q(-23,0,0)
+                    local face=p+rot*V(0,.583,r*.96)
+                    box(b,"Saltplate",face,r*.635,.569,.183,.054,q,lacquer)
+                    box(b,"Seedlight",face+q*V(0,.048,.103),r*.319,.076,.059,.016,q)
+                end
             end
         end
     end
@@ -117,11 +134,113 @@ local function well(b)
     end
 end
 
+-- Local -Z faces the viewer. Each seed tray casts a different botanical silhouette.
+local function window(b,p,q,w,h,seed)
+    b:Push(p,q)
+    local pane=ChamferBoxGeometry(w,h,.092,.035)
+    local tint=seed%5==0 and Color(.041,.827,1) or Color(1,.868,.616)
+    pane:ApplyGradientColor({from=-h*.5,to=h*.36,colorFrom=Color(.064,.13,.21),colorTo=tint})
+    K.add(b,"Seedlight",pane,V.ZERO)
+    local rand=K.stream(6431+seed*30497)
+    for j=-1,1 do
+        local stalk=V(w*(j*.289+rand(-.072,.071)),-h*.495,-.056)
+        local span=V(rand(-.097,.097)*w,rand(.22,.609)*h,0)
+        pipe(b,"Gunmetal",stalk,stalk+span,.019,5,.009)
+        for k=1,4 do
+            local s=k%2==0 and 1 or -1
+            local lean=Q(0,0,-s*rand(29,66))
+            local length=math.min(h*.113,w*.133)*rand(.67,1.26)
+            local center=stalk+span*(k*.196)+lean*V(0,length*.823,0)
+            K.oval(b,"Emerald",center,length*.335,length,.022,lean,nil,8)
+        end
+    end
+    box(b,"TideBronze",V(0,-h*.44,-.107),w,.095,.12,.018)
+    b:Pop()
+end
+
+-- The aperture on the ocean side repeats the germinating seed on the projector.
+local function portal(b)
+    local p=V(0,10.23,-19.31)
+    box(b,"Saltplate",V(0,10.796,-18.94),18.58,2.493,.807,.29,nil,lacquer)
+    for _,y in ipairs({9.674,11.92}) do
+        box(b,"TideBronze",V(0,y,-19.311),18.166,.156,.263,.052)
+    end
+    for s=-1,1,2 do
+        local post=V(s*10.07,5.664,-19.016)
+        local tilt=Q(0,0,20*s)
+        box(b,"Saltplate",post,1.929,11.584,.847,.22,tilt,lacquer)
+        box(b,"TideBronze",post+tilt*V(-s*.829,0,-.419),.159,11.22,.194,.041,tilt)
+        for j=-1,1 do
+            local frame=post+tilt*V(0,j*3.351,-.426)
+            box(b,"Saltplate",frame,1.326,2.94,.24,.092,tilt,cream)
+            box(b,"Gunmetal",frame-V(0,0,.146),1.132,2.727,.164,.067,tilt)
+            window(b,frame-V(0,0,.22),tilt,.874,2.497,44+j+3*s)
+            for t=-1,1 do
+                box(b,"TideBronze",frame+tilt*V(0,t*.69,-.292),1.153,.077,.12,.018,tilt)
+            end
+        end
+        local arch={V(s*9.42,5.12,-19.021),V(s*7.97,7.68,-19.021),
+            V(s*5.38,9.134,-19.021),V(s*.79,9.721,-19.021)}
+        K.cable(b,"TideBronze",arch,.302,24,10)
+        K.cable(b,"Seedlight",{arch[1]-V(0,0,.28),arch[2]-V(0,0,.28),
+            arch[3]-V(0,0,.28),arch[4]-V(0,0,.28)},.054,24,6)
+        for j=0,3 do
+            local a=V(s*(2.728+1.703*j),10.704,-19.37)
+            box(b,"TideBronze",a,1.57,1.389,.217,.09)
+            box(b,"Gunmetal",a-V(0,0,.109),1.442,1.247,.178,.079)
+            window(b,a-V(0,0,.206),Q.IDENTITY,1.25,1.046,38+j+5*s)
+            box(b,"Steel",a+V(0,.239,-.264),1.38,.066,.107,.021)
+            box(b,"Steel",a+V(s*.269,0,-.26),.063,1.142,.1,.016)
+        end
+    end
+    pipe(b,"Gunmetal",p,p-V(0,0,.524),1.913,48,1.76)
+    ring(b,"TideBronze",p-V(0,0,.483),1.724,.127,56,V.FORWARD)
+    pipe(b,"Seedlight",p-V(0,0,.51),p-V(0,0,.551),1.542,56)
+    for j=0,35 do
+        local q=Q(0,0,j*10)
+        K.add(b,"Gunmetal",BoxGeometry(.081,j%3==0 and .323 or .131,.076),p+q*V(0,1.39,-.588),q)
+    end
+    ring(b,"Gunmetal",p-V(0,0,.568),1.169,.019,48,V.FORWARD)
+    K.oval(b,"Gunmetal",p+V(0,-.559,-.59),.321,.443,.096,Q(0,0,26))
+    K.cable(b,"Gunmetal",{p+V(.037,-.482,-.601),p+V(.129,.098,-.601),p+V(.385,.386,-.601)},.045,9,6)
+    for s=-1,1,2 do
+        K.oval(b,"Gunmetal",p+V(s*.362,.41+s*.16,-.59),.217,.581,.111,Q(0,0,-s*48))
+    end
+end
+
+local function gallery(b)
+    for j=-3,2 do
+        local z=6*j+3
+        for s=-1,1,2 do
+            -- Leave the side openings below the clerestory clear for swimmers.
+            local q=Q(0,0,20*s)
+            local a=V(s*8.86,8.077,z)
+            box(b,"Saltplate",a,.416,3.726,4.756,.132,q,lacquer)
+            for k=-1,1,2 do
+                local win=a+q*V(-s*.201,.162,1.105*k)
+                box(b,"TideBronze",win,.27,2.361,2.081,.112,q)
+                box(b,"Gunmetal",win+q*V(-s*.105,0,0),.236,2.168,1.868,.094,q)
+                window(b,win+q*V(-s*.211,0,0),q*Q(0,90*s,0),1.674,1.949,19+4*j+2*s+k)
+                box(b,"Steel",win+q*V(-s*.281,.425,0),.082,.12,1.804,.026,q)
+                box(b,"Steel",win+q*V(-s*.281,0,k*.341),.082,2.015,.112,.026,q)
+            end
+            box(b,"Saltplate",a+q*V(-s*.226,-1.354,0),.161,.2,4.608,.043,q,cream)
+            box(b,"Saltplate",V(s*3.413,.069,z),1.524,.118,5.712,.036,nil,teal)
+            box(b,"TideBronze",V(s*2.57,.081,z),.112,.099,5.744,.021)
+            for k=-2,2 do
+                K.add(b,"Gunmetal",BoxGeometry(1.133,.042,.197),V(s*3.414,.127,z+k*1.044),Q(0,-s*18,0))
+            end
+        end
+    end
+end
+
 return function(root)
     local c=K.new()
     eaves(c)
     well(c)
     botanicals(c)
+    portal(c)
+    gallery(c)
     K.limits(K.place(root,c,"Genebank"),126,84)
     local key=K.new()
     K.add(key,"Flux",OctahedronGeometry(.54,0):Scale(.54,1.18,.54),V.ZERO)

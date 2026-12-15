@@ -2,6 +2,7 @@
 -- bodies. Returning to a checkpoint restores their exact authored transforms and bone masks.
 local V,Q=Vector3,Quaternion
 local Ink=require "Game.Markings"
+local Breakup=require "Game.Breakup"
 local min,max,sin,cos=math.min,math.max,math.sin,math.cos
 
 ---@class TideFragment
@@ -14,6 +15,9 @@ local min,max,sin,cos=math.min,math.max,math.sin,math.cos
 ---@field struck boolean
 ---@field permanent boolean
 ---@field age number
+---@field filament Material|nil
+---@field lift number
+---@field fall number
 ---@field lastPosition Vector3
 ---@field sampleIndex integer
 
@@ -27,6 +31,7 @@ local min,max,sin,cos=math.min,math.max,math.sin,math.cos
 ---@field scrap Node
 ---@field scutes TideFragment[]
 ---@field shards TideFragment[]
+---@field failures {animal:WildMachine,origin:Vector3}[]
 ---@field stamps Node[]
 ---@field masks table<string,number>
 ---@field opened boolean
@@ -34,6 +39,7 @@ local min,max,sin,cos=math.min,math.max,math.sin,math.cos
 ---@field splash Vector3
 ---@field plunge number
 ---@field delay number
+---@field clatter number
 ---@field highWater integer
 ---@field wake integer
 ---@field lastHit Vector3
@@ -43,7 +49,7 @@ F.__index=F
 local function fragment(n,h,permanent)
     local b=n:GetComponent("RigidBody")
     return {node=n,rigid=b,spawn=n.worldPosition,rotation=n.worldRotation,scale=h,
-        wet=false,struck=false,permanent=permanent,age=0.,lastPosition=n.worldPosition,sampleIndex=0} --[[@as TideFragment]]
+        wet=false,struck=false,permanent=permanent,age=0.,lift=21.4,fall=0.,lastPosition=n.worldPosition,sampleIndex=0} --[[@as TideFragment]]
 end
 
 ---@param scene Scene
@@ -53,8 +59,8 @@ function F.new(scene,herd,report)
     local self=setmetatable({scene=scene,door=door,lock=door:GetChild("Lock"),
         trails=require("Game.Disturbance").new(scene),
         ocean=scene:GetWaterWorld(),scrap=scene:GetChild("PlateSample",true),
-        points={},scutes={},shards={},stamps={},masks={},opened=false,floats=0,highWater=0,wake=0,
-        splash=V.ZERO,plunge=0.,delay=0.,report=report,lastHit=V.ZERO},F)
+        points={},scutes={},shards={},failures={},stamps={},masks={},opened=false,floats=0,highWater=0,wake=0,
+        splash=V.ZERO,plunge=0.,delay=0.,clatter=0.,report=report,lastHit=V.ZERO},F)
     for i=1,24 do self.scutes[i]=fragment(door:GetChild("Scute"..i),.41,true) end
     for _,a in ipairs(herd) do
         for i=1,#a.spec.plates do
@@ -94,17 +100,27 @@ function F:restore(herd)
             part.wet,part.struck=false,false
         else part.node:Remove() end
     end
-    self.shards,self.stamps={},{}
+    self.shards,self.stamps,self.failures={},{},{}
     self.lock:SetDeepEnabled(true)
-    self.plunge,self.delay=0.,0.
+    self.plunge,self.delay,self.clatter=0.,0.,0.
     self.opened,self.floats,self.highWater,self.wake=false,0,0,0
     for _,a in ipairs(herd) do
+        if a.wreck then
+            for _,joint in ipairs(a.wreck) do
+                local bone=joint.bone
+                bone.node.position,bone.node.rotation=bone.initialPosition,bone.initialRotation
+            end
+            a.mesh.viewMask=0x200000
+            if a.beam then a.beam.node:SetDeepEnabled(true) end
+            a.light:SetShaderParameter("glow",Variant(1.))
+            a.wreck=nil
+        end
         for i=1,#a.spec.plates do
             self:hide(a,"Plate"..i,false)
             self:hide(a,"Tank"..i,false)
         end
         a.unclad,a.spent={},{}
-        a.damage,a.defeated,a.wear=0.,false,0.
+        a.damage,a.defeated,a.recoil=0.,false,1.
     end
 end
 
@@ -115,20 +131,29 @@ function F:launch(part,mass,impulse,spin)
     local b=part.rigid
     -- Contact the player's rigid capsule. The KCC's movement cast must stay
     -- independent: loose pieces are pushed by the runner, not new stair treads.
-    local mask=CollisionLayerStatic|CollisionLayerPlatform|CollisionLayerRagdoll
-    if part.permanent then mask=mask|CollisionLayerCharacter end
+    local mask=CollisionLayerStatic|CollisionLayerPlatform|CollisionLayerRagdoll|CollisionLayerCharacter
     b:SetCollisionLayerAndMask(CollisionLayerRagdoll,mask)
     b.friction=.61
     b.linearDamping=.067
     b.angularDamping=.137
     b.restitution=.294
-    b.ccdRadius=.086
-    b.ccdMotionThreshold=.183
+    b.ccdRadius=min(.086,part.scale*.39)
+    b.ccdMotionThreshold=min(.183,part.scale*.81)
     b.mass=mass
     b:ApplyImpulse(impulse*mass)
     b.angularVelocity=spin
     b.active=true
     self.shards[#self.shards+1]=part
+end
+
+---@param n Node
+---@param velocity Vector3
+---@param spin Vector3
+function F:loose(n,radius,mass,velocity,spin)
+    local part=fragment(n,radius,false)
+    self:launch(part,mass,velocity,spin)
+    part.rigid.angularDamping=.48
+    return part
 end
 
 ---@param ground Vector3
@@ -172,8 +197,18 @@ function F:open()
     self.report("VH/FRACTURE Lock @ "..p:ToString().." cells="..#self.shards)
 end
 
+-- Resolve the glancing component against the moving socket, not the world axes.
+---@param n Node
+---@param hit Vector3|nil
+local function impact(n,hit,size,charge)
+    local d=hit and hit-n.worldPosition or V.ZERO
+    local tangent=d-n.worldDirection*d:DotProduct(n.worldDirection)
+    return tangent/max(size*.35,tangent.length),.56+.44*(charge or 1.)
+end
+
 ---@param a WildMachine
-function F:detach(a,i)
+---@param hit Vector3|nil
+function F:detach(a,i,hit,charge)
     if a.unclad[i] or a.rider then return end
     local k="Plate"..i
     local n=a.bone[k]
@@ -193,39 +228,61 @@ function F:detach(a,i)
     mesh.viewMask=1
     Ink.print(part,a.kind=="Keeper" and "K"..i or a.kind,V(0,.081,.154),Q(180,V.UP),.243,66)
     part:CreateComponent("RigidBody",LOCAL)
-    part:CreateComponent("CollisionShape",LOCAL):SetConvexHull(mesh.model,0)
-    local scute=fragment(part,size*.187,false)
-    local kick=n.worldDirection*6.79+V(2.27*side,4.76,-1.77)
-    self:launch(scute,1.31*size,kick,V(-5.27,side*7.53,-side*3.57))
+    local shape=part:CreateComponent("CollisionShape",LOCAL)
+    shape:SetConvexHull(mesh.model,0)
+    shape:SetMargin(.009*size)
+    local tangent,power=impact(n,hit,size,charge)
+    local kick=n.worldDirection*3.72+V.UP*2.53+rot*V(side*1.44,0,0)
+    local spin=rot*V(-3.27,side*4.53,-side*2.57)+tangent:CrossProduct(n.worldDirection)*6
+    local scute=self:loose(part,size*.187,1.31*size^3,(kick+tangent)*power,spin*power)
     a.unclad[i]=true
+    a:flinch(i)
     self:hide(a,k,true)
     self.report("VH/FRACTURE "..a.kind.." "..k.." flying="..part.worldPosition:ToString())
     return scute
 end
 
 ---@param a WildMachine
-function F:rupture(a,i)
-    if not a.unclad[i] or a.spent[i] then return end
+---@param hit Vector3|nil
+function F:rupture(a,i,hit,charge)
+    if not a.unclad[i] or a.spent[i] or a.rider then return end
     local k="Tank"..i
     local n=a.bone[k]
     local center=n.worldPosition
     self.lastHit=center
+    local size=a.spec.plates[i][4]
+    local tangent,power=impact(n,hit,size,charge)
+    self:wave(center,8.2,5.2*power)
+    Breakup.cell(self,n,size,tangent*1.72,power)
     self:hide(a,k,true)
     a.spent[i]=true
     a.damage=a.damage+1
-    self:wave(center,13.4,12)
+    a:flinch(i)
     a.defeated=a.damage>=#a.spec.plates
+    -- The first Strider carries the player across the bridge. Its saddle must survive.
+    if a.defeated and a.node.name~="Strider" then
+        self.failures[#self.failures+1]={animal=a,origin=center}
+    end
     local h=self.scene:GetComponent("PhysicsWorld"):RaycastSingle(Ray(center,V.DOWN),9.2,CollisionLayerStatic)
-    if h.body then self:scorch(h.position,h.normal,a.defeated and 5.69 or 3.42) end
+    if h.body and center.y>0 then self:scorch(h.position,h.normal,size*(a.defeated and 3.67 or 2.1)) end
     self.report("VH/FRACTURE "..a.kind.." "..k.." rupture="..a.damage.." down="..tostring(a.defeated))
     return center
 end
 
 ---@param swimmer Vector3|nil
+---@return RigidBody|nil, number|nil
 function F:update(dt,swimmer)
     local trails=self.trails
     self.plunge=0.
     self.delay=max(0.,self.delay-dt)
+    -- Let the final hit load the joints before the weight of the hull takes over.
+    for i=#self.failures,1,-1 do
+        local failure=self.failures[i]
+        if failure.animal.recoil>=.16 then
+            Breakup.collapse(self,failure.animal,failure.origin)
+            table.remove(self.failures,i)
+        end
+    end
     if #self.shards==0 and not swimmer and trails.count==0 and not trails.heads[0] then return end
     local floats=0
     local ocean=self.ocean
@@ -258,8 +315,17 @@ function F:update(dt,swimmer)
     for i=#points,count+1,-1 do points[i]=nil end
     ---@type WaterSurfaceSample[]|nil
     local waves=count>0 and ocean:SampleSurfaces(points,clock) or nil
+    self.clatter=max(0.,self.clatter-dt)
+    local hardest=0.
+    ---@type RigidBody|nil
+    local landing
     for i,part in ipairs(self.shards) do
         part.age=part.age+dt
+        if part.filament then
+            local glow=max(0.,1.-part.age/.85)
+            part.filament:SetShaderParameter("glow",Variant(glow*glow))
+            if glow==0 then part.filament=nil end
+        end
         local b=part.rigid
         local p=part.lastPosition
         local breaking=0.
@@ -282,13 +348,23 @@ function F:update(dt,swimmer)
                     ---@type Vector3
                     local velocity=wave.hasVelocity and wave.velocity or V.ZERO
                     local drift=velocity*.76-b.linearVelocity
-                    local force=V(drift.x*2.04,drift.y*5.85+21.4,drift.z*2.04)*f
+                    local force=V(drift.x*2.04,drift.y*5.85+part.lift,drift.z*2.04)*f
                     b.active=true
                     b:ApplyForce(force*b.mass)
                     b.angularDamping=.92
                     floats=floats+1
                 end
             end
+        end
+        -- Only sound a landing on actual contact, not on launch or water entry.
+        if not part.permanent and not part.wet and not part.struck and part.age<5. then
+            local down=-b.linearVelocity.y
+            if part.fall>2. and part.fall-down>1.6 and #b.physicsWorld:GetCollidingBodies(b)>0 then
+                part.struck=true
+                local impact=part.fall*math.sqrt(b.mass)
+                if self.clatter==0. and impact>hardest then landing,hardest=b,impact end
+            end
+            part.fall=down
         end
         trails:touch(i,p,breaking)
     end
@@ -299,6 +375,7 @@ function F:update(dt,swimmer)
     end
     self.floats=floats
     if self.plunge>0. then self.delay=.172 end
+    if landing then self.clatter=.093 return landing,min(1.,hardest*.081) end
 end
 
 -- The player capsule follows the controller. Only an actual contact with a

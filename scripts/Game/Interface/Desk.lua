@@ -151,36 +151,51 @@ end
 
 function D.pause(s)
     local layer=UI.Panel{width="100%",height="100%",position="absolute",top=0,left=0,
-        backgroundColor={1,10,16,142},flexDirection="row",alignItems="center",justifyContent="center"}
-    local panel=UI.Panel{width=460,height=548}
-    layer:AddChild(panel)
-    art(panel,0,0,460,548,function(v,w,h)
-        C.back(v,w,h,P.aqua)
-        C.heading(v,Book.wordmark,Book.title,P.amber)
-        P.capsule(v,w-51,47,44,P.amber)
-        local words={
-            {"W A S D   /   Q","移动   /   追踪花谱"},{"C   /   Shift","潜行   /   冲刺或滑铲"},
-            {"空格   /   Shift","跳跃与上浮   /   下潜"},{"F   /   E","唤起花信   /   交互与骑乘"},
-            {"右键   /   左键","拉满弓弦   /   发射"},{"Tab   /   F9","渲染检视台   /   自由相机"}
-        }
-        for i,k in ipairs(words) do
-            P.text(v,30,99+i*35,k[1],16,P.aqua,P.left,255,.34,true)
-            P.text(v,430,99+i*35,k[2],16,P.foam,P.right,250,.2)
-        end
+        flexDirection="row",alignItems="center",justifyContent="center"}
+    art(layer,0,0,"100%","100%",function(v,w,h)
+        -- Keep the printed horizon at the foot of the stems on wide and tall displays.
+        local horizon=h*.5+228
+        local height=horizon/.77
+        P.band(v,0,0,w,h,P.paper)
+        P.print(v,"Dusk.jpg",0,0,max(w,height*1.55),height,.76)
+        P.fade(v,0,horizon+38,w,height-horizon-38,P.paper,0,255,true)
     end)
-    key(panel,"resume",26,350,408,46,"major","继续旅程   Esc",function() s:panels(false,false) end)
-    key(panel,"restore",26,408,198,42,"soft",function()
-        return s.g.journey.up and "看向信标   R" or "返回同步点   R"
+    local panel=UI.Panel{width=1240,height=794}
+    layer:AddChild(panel)
+    local pending,untilTime="",0.
+    art(panel,0,0,1240,794,function(v,w,h)
+        local j=s.g.journey
+        P.crest(v,21,39,39,P.carbon)
+        P.title(v,56,38,"远征手记",24,P.carbon,P.left,4)
+        local goal=j.detour and ("野外花谱    /    "..s.g.flowers.name) or Book.acts[j.act].."    /    "..j.title
+        P.text(v,w,26,goal,15,P.carbon,P.right,255,1.3,true)
+        P.text(v,w,53,j.label,15,P.graphite,P.right,255,.4)
+        P.line(v,0,724,w,724,P.graphite,88)
+        P.text(v,620,764,"W / S   分类       A / D   翻页       Tab   检视台       F9   自由相机",15,P.graphite,P.mid,255,.51)
+    end)
+    key(panel,"resume",0,738,150,54,"resume","继续旅程",function() s:panels(false,false) end)
+    key(panel,"restore",180,738,160,54,"menu",function()
+        return s.g.journey.up and "看向信标" or "返回同步点"
     end,function()
         s:panels(false,false)
         s.g.journey:recover(s.g)
     end)
-    key(panel,"newrun",236,408,198,42,"soft","重新启程",function()
+    local function confirm(id,x,label,action)
+        local function armed() return id==pending and s.clock<untilTime end
+        key(panel,id,x,738,158,54,"menu",function()
+            return armed() and "再次点击"..label or label
+        end,function()
+            if armed() then action() else pending,untilTime=id,s.clock+3.5 end
+        end)
+    end
+    confirm("newrun",922,"重新启程",function()
         s:panels(false,false)
         s.g.journey:again(s.g)
     end)
-    key(panel,"quit",26,464,408,42,"soft","退出游戏",function() s.g.exiting=true end)
-    s.journal=Notebook.open(s,layer)
+    confirm("quit",1082,"退出游戏",function() s.g.exiting=true end)
+    s.journal=Notebook.open(s,panel)
+    local enter=s.journal.enter
+    s.journal.enter=function() pending="" enter() end
     s.root:AddChild(layer)
     return layer
 end

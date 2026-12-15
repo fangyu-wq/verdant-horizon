@@ -27,6 +27,8 @@ local seasons={dusk={17.12,0,0},storm={16.58,1,0},dive={15.2,.67,1},night={22.3,
 ---@field rill Material
 ---@field pools Vector3[]
 ---@field lens Material
+---@field snow Material
+---@field surveyLamp Light
 ---@field wetPass Material
 ---@field prism Material|nil
 ---@field pulse Material
@@ -83,6 +85,8 @@ function W.new(scene,camera,opts)
     local scan=assert(cache:GetResource("Material","Materials/Resonance.xml"))
     local body=sea:GetComponent("WaterBody")
     local lens=assert(body:GetCausticsMaterial())
+    local snow=scene:GetChild("Wilds"):GetChild("Drift"):GetComponent("GpuInstancedMesh"):GetMaterial(0)
+    assert(snow:SetSurfaceTexture("refraction",field))
     assert(lens:SetSurfaceTexture("refraction",field))
     assert(surface:SetSurfaceTexture("refraction",field))
     local wetId=zone:AddGBufferPostProcess(surface)
@@ -109,6 +113,7 @@ function W.new(scene,camera,opts)
         pools={},rill=scene:GetChild("Cataract1",true):GetComponent("StaticModel").material,
         water=sea:GetComponent("StaticModel").material, body=body, waves=sea:GetComponent("FFTWaterSurface"),
         ocean=scene:GetWaterWorld(), lens=lens, compute=cs, field=field,
+        snow=snow,surveyLamp=scene:GetChild("SurveyBeam",true):GetComponent("Light"),
         wetPass=surface,wetId=wetId,pulse=scan,pulseId=pulseId,
         rainFX=true,scanFX=true,wet=0.0,storm=0.0,night=0.0,diving=0.0,flash=0.0,
         origin=V.ZERO,radius=0.0,energy=0.0,pulseTime=99.0,
@@ -160,7 +165,6 @@ function W:exposure(locked)
     z.autoExposureMinBrightness=locked and 1 or -.234
     z.autoExposureMaxBrightness=locked and 1 or 2.39
     z.autoExposureForceTarget=locked
-    z.autoExposureBias=locked and 1 or .481
     z.autoExposureSpeedUp=2.8
     z.autoExposureSpeedDown=1.45
     z.tonemapExposure=-.18
@@ -178,10 +182,8 @@ function W:passes(dt,t)
     assert(cs:DispatchThreads(512,512),cs:GetLastError())
     set(self.wetPass,"wetness",self.rainFX and self.wet or 0.)
     set(self.wetPass,"rainfall",self.storm)
-    -- The third texture slot in this pass resolves the far field of the grass cover.
-    -- The inspector toggles only the wet response. Keep the ground pigment in dry air.
-    self.zone:SetGBufferPostProcessEnabled(self.wetId,self.camera.node.worldPosition.y>-.25
-        or (self.rainFX and self.wet>.0001))
+    -- Refraction and terrain coverage remain enabled when the inspector disables rain.
+    self.zone:SetGBufferPostProcessEnabled(self.wetId,true)
     self.pulseTime=self.pulseTime+dt
     self.energy=1-smooth(1.65,2.5,self.pulseTime)
     self.radius=self.pulseTime*37
@@ -225,9 +227,25 @@ function W:update(dt)
     end
     local color=C(lerp(1,.41,night),lerp(1-.23*dusk,.65,night),lerp(.96-.45*dusk,1,night))
     sun.color=color
-    sun.brightness=lerp(7.7+.6*dusk,1.14,night)*(1-.71*st)+2.65*flash
+    local eye=self.camera.node.worldPosition
+    local bay=smooth(.18,2.85,-eye.y)*smooth(103.,81.,eye.z)*(1.-night)
+    local slope=Vector2(dir.x,dir.z)*(.75/math.sqrt(1-.75^2*(1-dir.y*dir.y)))
+    local transmission=bay*(1.-st*.24)
+    set(self.lens,"slope",slope)
+    set(self.wetPass,"slope",slope)
+    set(self.wetPass,"transmission",transmission)
+    if eye.y<0 then
+        local lamp=self.surveyLamp
+        local p,d=lamp.node.worldPosition,lamp.node.worldDirection
+        set(self.snow,"sun_path",V(slope.x,slope.y,transmission))
+        set(self.snow,"lamp",Vector4(p.x,p.y,p.z,lamp.enabledEffective and lamp.range or 0.))
+        set(self.snow,"cone",Vector4(d.x,d.y,d.z,math.tan(rad(lamp.outerConeAngle))))
+    end
+    sun.brightness=lerp(7.7+.6*dusk,1.14,night)*(1-.71*st)*(1.+.78*bay)+2.65*flash
     sun.volumetricFogIntensity=.95+st*.73
     local zone=self.zone
+    -- Keep the open-water meter from lifting the whole bay when it sees the dark hull.
+    zone.autoExposureBias=self.fixed and 1 or .481-.56*bay
     -- Preserve the cloud-bearing capture and its occlusion. Overcast light has a larger
     -- diffuse-to-direct ratio than the clear sunset under the same exposure.
     local bounce=st*st*(1.-night)*(1.-.91*self.diving)

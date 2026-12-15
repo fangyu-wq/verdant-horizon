@@ -1,34 +1,47 @@
-// Sun-facing blades fold and bend in a tidal current. Blue-green meristems glow at their seams.
+// Flexible sugar kelp. The same current reaches neighbouring holdfasts at different times.
 shader_type spatial;
-// beta.79 desktop compiles its PBR backlight variant on writing BACKLIGHT.
 render_mode shading_model_pbr, cull_disabled;
-varying vec3 bio;
+#include "Brush.shaderinc"
+uniform sampler2D fibres : filter_linear_mipmap, repeat_disable;
+varying vec4 bio;
 void vertex() {
-    float root=clamp(VERTEX.y,0.0,1.0);
-    float phase=INSTANCE_CUSTOM.x+TIME*(.92+INSTANCE_CUSTOM.z*.55);
-    float sway=sin(phase+VERTEX.y*4.2)+.51*sin(.72*phase+VERTEX.y*9.0);
-    VERTEX.x+=.142*sway*root*root+.042*sin(phase*.7+root*6.2)*root;
-    VERTEX.z+=.068*sin(phase*.59+VERTEX.y*3.2)*root;
-    bio=vec3(root,INSTANCE_CUSTOM.y,INSTANCE_CUSTOM.x);
+    vec3 root=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
+    vec2 axis=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
+    float bed=.47+.26*sin(.57*root.x+.33*root.z+sin(.81*root.z))+.27*cos(.88*root.z-root.x*.21);
+    float t=clamp(VERTEX.y,0.,1.);
+    float shoal=smoothstep(3.4,9.4,abs(root.x+26.)+1.43*sin(root.z*.51+root.x*.17));
+    float tall=smoothstep(.46,.97,bed+.31*INSTANCE_CUSTOM.y+.11*shoal);
+    float scale=.108+(.48+.41*shoal)*tall;
+    float wave=dot(root.xz,vec2(.38,-.15))-.942478*TIME+t*4.2;
+    float surge=.109+.113*sin(wave)+.046*cos(wave*2.+INSTANCE_CUSTOM.x);
+    vec2 bend=vec2(surge,.047*sin(wave+.67));
+    VERTEX.xz*=.32+.67*tall;
+    VERTEX.xz+=vec2(dot(axis,bend),dot(vec2(-axis.y,axis.x),bend))*t*t*scale;
+    VERTEX.y*=scale;
+    // Test the actual frond in the current: its holdfast can be ten metres
+    // below a passing hand. The inverse transpose accounts for unequal scales.
+    vec3 site=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    vec4 wake=brush_field(site,.62,1.+.19*INSTANCE_CUSTOM.y+.24*(1.-t));
+    float free=smoothstep(.0,.32,t)*min(1.,INSTANCE_CUSTOM.w*scale*.34);
+    vec3 drift=wake.xyz*vec3(1.19,.27,1.19)*free;
+    drift.y-=.073*dot(drift.xz,drift.xz);
+    vec3 shift=transpose(MODEL_NORMAL_MATRIX)*drift;
+    VERTEX+=shift;
+    NORMAL.y-=dot(NORMAL.xz,shift.xz)*1.54;
+    bio=vec4(t,bed*.44+INSTANCE_CUSTOM.z*.56,INSTANCE_CUSTOM.y,free*wake.w);
 }
 void fragment() {
-    float edge=pow(abs(2.0*UV.x-1.0),3.0);
-    float vein=abs(UV.x-.5+.031*sin(bio.x*47.0));
-    float strand=pow(1.0-clamp(vein*2.0,0.0,1.0),13.0);
-    float stripe=cos(vein*31.0+bio.x*197.0+bio.z)*.5+.5;
-    float buds=smoothstep(.91,.98,sin(bio.x*44.0+bio.z)*sin(22.0*UV.x+bio.x*7.0));
-    // Parallel thylakoid bands. Blooms and seams stay glassy against the fibrous blade.
-    float fibers=vein+stripe*.004;
-    float filaments=.5+.5*sin(fibers*216.0+sin(bio.x*31.0)*.71)*(1.0-smoothstep(.002,.019,fwidth(fibers)));
-    float mucilage=max(max(strand,edge*.74),max(buds,smoothstep(.93,1.0,bio.x)));
-    float hot=pow(bio.x,1.36);
-    vec3 stem=mix(vec3(.006,.044,.029),vec3(.064,.282,.116),bio.x);
-    vec3 chlor=mix(vec3(.29,.917,.123),vec3(.068,.64,1.51),bio.y);
-    chlor=mix(chlor,vec3(1.9,.18,.62),smoothstep(.80,.98,bio.y));
-    ALBEDO=stem*COLOR.rgb*(.61+stripe*.23+strand*.5+filaments*.17);
-    BACKLIGHT=vec3(.23,.86,.61)*(.33+bio.x*.54);
-    METALLIC=.034;
-    ROUGHNESS=mix(.68+.103*filaments+.058*(1.0-bio.x),.252,mucilage);
-    SPECULAR=.29+.32*mucilage;
-    EMISSION=chlor*(.039+edge*.16+strand*.23+buds*1.41+1.19*pow(bio.x,9.0))*hot*(.68+.30*sin(TIME+bio.z));
+    vec4 skin=texture(fibres,vec2(UV.x,UV.y*.81+.18*bio.z));
+    float rib=1.-smoothstep(.007,.056,abs(UV.x-.5));
+    float edge=smoothstep(.39,.5,abs(UV.x-.5));
+    float tint=smoothstep(.15,.76,bio.y+.29*(skin.g-.5));
+    vec3 leaf=mix(vec3(.017,.168,.132),vec3(.269,.34,.075),tint);
+    leaf=mix(leaf,vec3(.376,.158,.036),smoothstep(.69,.91,bio.y));
+    vec3 tissue=leaf*COLOR.rgb*(.43+.79*skin.g+.37*skin.r+.43*edge+.49*rib);
+    ALBEDO=tissue;
+    BACKLIGHT=leaf*(.49+.43*skin.a);
+    ROUGHNESS=.54-.22*skin.r+.14*skin.b;
+    SPECULAR=.34;
+    float glint=smoothstep(.49,.91,skin.g+.25*skin.a)*(.056+.49*edge+.34*rib);
+    EMISSION=tissue*(.046+.21*bio.x*bio.x+.16*edge)+vec3(.043,.47,.36)*glint*bio.w;
 }

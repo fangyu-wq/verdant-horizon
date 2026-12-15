@@ -13,12 +13,15 @@ void fragment() {
     vec3 detail=texture(relief,st).rgb;
     float chip=smoothstep(.068,.38,orm.b)*(1.-brass);
     float grit=texture(finish,st*vec2(3.47,19.53)).g;
-    vec3 shell=base*mix(slip,vec3(1.),chip);
-    vec3 gold=mix(base,vec3(.944,.528,.174),.54+.24*orm.b);
-    ALBEDO=mix(shell,gold,brass)*COLOR.rgb;
-    NORMAL_MAP=mix(vec3(.5,.5,1.),detail,.58);
-    ROUGHNESS=clamp(.73*orm.g+.14*grit,.214,.754);
-    METALLIC=mix(orm.b,.49+.43*orm.b,brass);
+    // Bare edges share a warm undercoat even where the two paint colours meet.
+    float shade=max(COLOR.r,max(COLOR.g,COLOR.b));
+    vec3 shell=mix(base*slip*COLOR.rgb,base*vec3(.93,.62,.34)*shade,chip);
+    float tarnish=smoothstep(.51,.83,orm.g+.23*(grit-.5));
+    vec3 gold=mix(base,vec3(1.,.565,.178),.56+.25*orm.b-.34*tarnish)*COLOR.rgb;
+    ALBEDO=mix(shell,gold,brass);
+    NORMAL_MAP=mix(vec3(.5,.5,1.),detail,.72);
+    ROUGHNESS=clamp(.64*orm.g+.17*grit+.083*chip,.195,.754);
+    METALLIC=mix(.035+.73*chip,.37+.46*orm.b,brass);
     CLEARCOAT=mix(.91-.72*chip,.36,brass);
     CLEARCOAT_ROUGHNESS=.087+.129*orm.g+.21*chip;
     SPECULAR=.51;

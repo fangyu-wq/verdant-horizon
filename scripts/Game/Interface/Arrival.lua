@@ -2,7 +2,7 @@
 -- crossing. A shader combination dump alone cannot prepare Vulkan pipelines.
 local P=require "Game.Interface.Pen"
 local Book=require "Game.Journal"
-local min,cos,sin,pi=math.min,math.cos,math.sin,math.pi
+local min,cos,sin=math.min,math.cos,math.sin
 local V=Vector3
 ---@class Arrival
 ---@field position Vector3
@@ -59,85 +59,42 @@ function A:step(g,dt)
     if i>=2 and i<14 then w.zone:SetGBufferPostProcessEnabled(w.wetId,w.rainFX) end
     if i>=18 then
         self.ready=true
+        if g.sound then g.sound:emit("spring",nil,.245,.92) end
         g.report("VH/SUNRISE warmed="..i.." ready="..tostring(g.player.coast:IsCollisionReady(g.player:point())))
-    end
-end
-
--- Contours correspond to successive petals of a floating seed. A single
--- shared clock drives the pulse, the reticle and the drift of the sea motes.
-local function lines(v,t,w,h)
-    local count=54
-    local span=w*.61
-    for layer=0,12 do
-        local r=layer/12
-        local y=h*(.88+r*.18)
-        for k=0,1 do
-            nvgSave(v)
-            if k==1 then nvgTranslate(v,w,0) nvgScale(v,-1,1) end
-            nvgBeginPath(v)
-            for i=0,count do
-                local a=i/count
-                local f=cos(a*7+r*.98+t*.18+k*.83)
-                local x=span*a
-                local level=y-h*(1.-a)*(.248+.063*f+.029*cos(13.8*a+r*2.8+t*.19))
-                if i==0 then nvgMoveTo(v,x,level) else nvgLineTo(v,x,level) end
-            end
-            nvgStrokeColorRGBA(v,75,206,191,35-18*r)
-            nvgStrokeWidth(v,.86)
-            nvgStroke(v)
-            nvgRestore(v)
-        end
-    end
-    for i=1,187 do
-        local u=(i*.61803399)%1
-        local a=i*83.782
-        local y=(i*.369-t*(.003+.017*u)+sin(a))%1
-        local s=.47+(a%1.)^4*1.29
-        if math.abs(u-.5)>.22 or math.abs(y-.47)>.32 then
-            P.dot(v,u*w+sin(a+t*.57)*6,y*h,s,i%4==1 and P.amber or P.aqua,53+39*sin(2.*a+2.8*t))
-        end
     end
 end
 
 function A:draw(v,w,h)
     local t=self.tick
-    local x,y=w*.5,h*.43
+    local x,y=w*.253,h*.414
     local f=min(1.,self.reveal/.71)
     local a=1.-f*f*(3.-2.*f)
     if a<=0 then return end
     nvgSave(v)
     nvgGlobalAlpha(v,a)
-    P.band(v,0,0,w,h,{3,15,22},255)
-    nvgBeginPath(v)
-    nvgRect(v,0,0,w,h)
-    nvgFillPaint(v,nvgRadialGradient(v,x,y,0,h*.78,nvgRGBA(0,102,109,116),nvgRGBA(3,22,32,0)))
-    nvgFill(v)
-    lines(v,t,w,h)
-    nvgSave(v)
-    nvgTranslate(v,x,y)
-    for j=0,11 do
-        local r=83+j*4.13
-        local phi=(j%2==0 and 1 or -1)*t*.18+j*pi*.321
-        P.arc(v,0,0,r,phi,phi+3.78,P.aqua,36-j*1.2,.66)
+    local span=math.max(w,h*16/9)*(1+.041*P.ease(t*.53))
+    P.print(v,"Estuary.jpg",(w-span)*.54,(h-span*9/16)*.48,span,span*9/16)
+    for i=1,90 do
+        local depth=(i*.71)%1
+        local px=((i*.61803+t*.008*depth)%1)*w
+        local py=((i*.3824+cos(i*31)-t*(.011+.038*depth))%1)*h
+        P.dot(v,px,py,.6+depth^4*2.1,P.sand,100+86*sin(i*2.9+3*t))
     end
-    for i=1,72 do
-        local d=i*pi/36-.37*t
-        local r=i%6==0 and 90 or 94
-        P.line(v,cos(d)*r,sin(d)*r,cos(d)*96,sin(d)*96,P.amber,i%6==0 and 193 or 98,.83)
+    local k=P.ease(t*1.7)
+    P.crest(v,x,y-105,62,P.amber,k)
+    for i=-1,1,2 do
+        P.line(v,x+38*i,y-104,x+(38+107*k)*i,y-104,P.amber,142)
+        P.kite(v,x+38*i,y-104,6,2,P.amber)
     end
-    for i=1,5 do
-        local phi=i*2*pi/5+t*.56
-        P.dot(v,119*cos(phi),119*sin(phi),1.96,P.amber,172)
-    end
-    P.arc(v,0,0,70,-1.56,-1.56+2*pi*min(1.,self.count/18),P.amber,224,1.63)
-    P.capsule(v,0,-3,82+6*sin(t*4.31),P.amber)
-    P.gleam(v,0,-1,3.7,P.aqua,1.35+.37*cos(t*5.8))
-    nvgRestore(v)
-    P.text(v,x+4,y+181,Book.title,38,P.foam,P.mid,255,9,true)
-    P.text(v,x+4,y+228,Book.wordmark,17,P.amber,P.mid,253,7.5,true)
-    if self.reveal<.31 then
-        P.text(v,x+2,h-57,"39,018 份种子    /    两封信",13,P.ice,P.mid,194*(1.-self.reveal/.31),2.5)
-    end
+    P.title(v,x+7,y+13*(1-k),Book.title,85,P.foam,P.mid,14+10*(1-k),255*k)
+    P.title(v,x+6,y+74,Book.wordmark,20,P.amber,P.mid,12,255*k)
+    local progress=min(1,self.count/18)
+    P.fade(v,0,h-145,w,145,P.ink,0,191,true)
+    P.text(v,w*.5,h-79,"两封信，三万九千零一十八份种子。",16,P.foam,P.mid,238,1.64)
+    P.line(v,w*.5-168,h-47,w*.5+168,h-47,P.sand,84)
+    local endX=w*.5-168+336*progress
+    P.line(v,w*.5-168,h-47,endX,h-47,P.amber,245,1.4)
+    P.kite(v,endX,h-47,6,4,P.sand)
     nvgRestore(v)
 end
 

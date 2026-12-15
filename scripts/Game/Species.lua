@@ -1,7 +1,7 @@
 -- Rest poses shared by the modeller, locomotion solvers and field journal.
 local V,Q=Vector3,Quaternion
 local S={}
-S.names={"Strider","Caiman","Keeper"}
+S.names={"Strider","Caiman","Keeper","Pursuer"}
 S.Strider={
     title="渡穗",serial="A 17",code="SILKSAIL",span=4.61,height=3.36,
     root=V(0,1.49,0),seat=V(0,.444,-.144),
@@ -21,6 +21,24 @@ for i=1,4 do
         lower=V(s*.008,fore and -.632 or -.692,fore and -.228 or .241),
     }
 end
+S.Pursuer={
+    title="叩潮",serial="R 04",code="LOCKJAW",span=4.47,height=2.36,
+    root=V(0,1.27,0),legs={},legsN=4,
+    plates={
+        {"Hull",V(-.473,.178,-.64),Q(-14,-108,14),.624},
+        {"Hull",V(.473,.178,-.64),Q(-14,108,-14),.624},
+    },
+}
+for i=1,4 do
+    local s=i%2==0 and 1 or -1
+    local fore=i<3
+    S.Pursuer.legs[i]={
+        s=s,fore=fore,phase=({.12,.65,.46,.97})[i],gallop=({.26,.13,.81,.68})[i],
+        hip=V(s*(fore and .484 or .354),fore and .055 or -.035,fore and .574 or -.734),
+        upper=V(s*.034,fore and -.56 or -.46,fore and .317 or -.369),
+        lower=V(s*.041,fore and -.561 or -.574,fore and -.226 or .266),
+    }
+end
 S.Caiman={
     title="滤光鳐",serial="N 09",code="LAMPLUME",span=7.86,height=1.65,
     root=V.ZERO,plates={
@@ -38,6 +56,14 @@ S.Keeper={
     },
     legs={},legsN=6,
 }
+-- The detached fan's convex hull uses the same two rows as the baked crown.
+function S.Keeper.petal(s,i)
+    local angle=.071+i*.264
+    local ray=V(s*math.sin(angle),math.cos(angle),0)
+    local tip=ray*(3.06+.77*math.sin(i*1.327))+V(s*.21,.078,-1.05+.211*i)
+    local foot=ray*.36+V(.082*s,0,-.433+.092*i)
+    return foot,tip,tip*.61+V(.314*s,-.111,.762)
+end
 for i=1,6 do
     local s=i%2==0 and 1 or -1
     local tier=1-(i-1)//2

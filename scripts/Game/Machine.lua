@@ -6,7 +6,6 @@ local links=require "Game.Links"
 local solve=links.solve
 local M=require "Game.Markings"
 local Beam=require "Game.SurveyLight"
-local Meadow=require "Game.Meadow"
 ---@type table<string,any>
 local species=require "Game.Species"
 ---@class WildMachine
@@ -27,12 +26,17 @@ local species=require "Game.Species"
 ---@field feet table<number, {rest:Vector3, velocity:Vector3, phase:number, anchor:Vector3}>
 ---@field speed number
 ---@field alert number
----@field wear number
+---@field listen number
+---@field brace number
+---@field strike number Seconds since release
+---@field recoil number Seconds since a panel broke
+---@field side number
 ---@field lean number
 ---@field nod number
 ---@field damage number
 ---@field rider boolean
 ---@field defeated boolean
+---@field wreck WreckJoint[]|nil
 ---@field unclad table<number,boolean>
 ---@field spent table<number,boolean>
 ---@field slot integer
@@ -69,7 +73,8 @@ function A.new(n,kind,land,slot)
     end
     local a=setmetatable({node=n,kind=kind,land=land,spec=species[kind],spawn=n.worldPosition,
         orientation=n.worldRotation,mesh=mesh,bone=bones,t=0.0,speed=0.0,cycle=0.0,bloom=0.0,rider=false,
-        light=partMaterial(mesh,"Oculus"),alert=0.0,wear=0.0,defeated=false,slot=slot or 1,
+        light=partMaterial(mesh,"Oculus"),alert=0.0,defeated=false,slot=slot or 1,
+        listen=0.,brace=0.,strike=1.,recoil=1.,side=0.,
         unclad={},spent={},feet={},gait=0.0,lean=0.0,nod=0.0,damage=0.0},A)
     if kind=="Caiman" then
         local cone=n:GetChild("SurveyBeam",true)
@@ -166,7 +171,27 @@ local function step(animal,i,leg,motion,pace,stride,dt)
     hoof.worldRotation=base.worldRotation*Q(motion*21*sin(2*pi*swing)*sin(pi*swing),0,0)
 end
 
-local function strider(a,dt)
+-- Short powered stroke, longer damped return. Offsets travel down linked joints.
+local function pulse(t,peak,finish)
+    if t<=0. or t>=finish then return 0. end
+    local u=t<peak and t/peak or (finish-t)/(finish-peak)
+    return u*u*(3.-2.*u)
+end
+
+-- Move straight from the held pose into extension, without passing through
+-- idle. A trailing joint stays loaded until its own stroke starts.
+local function stroke(a,age,peak,finish)
+    local push=pulse(age,peak,finish)
+    return push,age<peak and 1.-push or a.brace
+end
+
+function A:flinch(i)
+    local x=self.spec.plates[i][2].x
+    self.side=x<0 and -1. or x>0 and 1. or 0.
+    self.recoil,self.strike=0.,1.
+end
+
+local function strider(a,dt,hit)
     local t,b=a.t,a.bone
     local root=a.node.worldPosition --[[@as Vector3]]
     local s,pace,stride=a:gaitStep(dt)
@@ -174,28 +199,63 @@ local function strider(a,dt)
     local forward=a.node.worldDirection
     local tilt=math.atan(a:floor(root-forward*.71)-a:floor(root+forward*.71),1.42)
     local pitch=min(18,max(-18,57.296*tilt))
-    b.Hull.position=a.spec.root+V(sin(t*1.98)*.017,-.082-.071*s+s*beat*.058+cos(3.23*t)*.011,0)
-    b.Hull.rotation=Q(pitch+sin(a.cycle*2*pi)*s*4,1.73*sin(t),-a.lean*9)
-    b.Neck.rotation=Q(2.83*sin(t*1.65)+pace*23+beat*4*s+19*a.nod,6*sin(t*.9),2*cos(t*.74))
-    b.Skull.rotation=Q(2.95*cos(t*1.1)-pace*19+6*a.nod,8.1*sin(.77*t),2.37*sin(t*1.32))
-    -- A nod spills the sails, then both tuck aft against the slipstream.
-    local fold=max(pace,a.nod*.77)
+    local listen, bow=a.listen,a.nod
+    local reach,brace=stroke(a,a.strike,.12,.46)
+    local rebound=pulse(a.strike-.24,.19,.61)
+    local sink=.21*bow+.26*brace+.14*reach+.09*hit+.036*rebound
+    local rock=8*bow+6*brace+10*reach-3*rebound-7*hit
+    b.Hull.position=a.spec.root+V(sin(t*1.98)*.017,-.082-.071*s+s*beat*.058+cos(3.23*t)*.011-sink,
+        -.19*brace+.3*reach-.104*hit)
+    b.Hull.rotation=Q(pitch+sin(a.cycle*2*pi)*s*4+rock,1.73*sin(t),-a.lean*9+hit*a.side*9)
+    local neck=27*bow-18*listen+13*brace+32*reach-13*rebound-11*hit
+    b.Neck.rotation=Q(2.83*sin(t*1.65)+pace*23+beat*4*s+neck,6*sin(t*.9)+a.lean*13,2*cos(t*.74))
+    b.Skull.rotation=Q(2.95*cos(t*1.1)-pace*19+6*bow+6*listen+15*brace-24*reach,
+        8.1*sin(.77*t)+a.lean*9,2.37*sin(t*1.32)+12*listen)
+    -- The fans catch the call before the neck bows. Keep the saddle clear at speed.
+    local fold=max(pace,bow*.77,brace+reach)
     a.bloom=a.bloom+(fold-a.bloom)*(1.-math.exp(-dt*4.8))
-    local sweep=5+32*a.bloom+4*sin(2*t)
-    local dip=-4-24*a.bloom+2.6*cos(t*1.83)
-    local trim=11*a.lean+3*sin(t*2.39)
+    local sweep=5+32*a.bloom+4*sin(2*t)-22*listen+13*brace
+    local dip=-4-24*a.bloom+2.6*cos(t*1.83)+18*listen-19*brace
+    local trim=11*a.lean+3*sin(t*2.39)+14*hit*a.side
     b.PinnaL.rotation=Q(dip,-sweep,trim+16*a.bloom)
     b.PinnaR.rotation=Q(dip,sweep,trim-16*a.bloom)
-    b.Tail.rotation=Q(34*pace+5*sin(t*.87),14*sin(t*1.5)-a.lean*24,-trim)
+    b.Tail.rotation=Q(34*pace+5*sin(t*.87)+28*listen+42*brace-21*reach,14*sin(t*1.5)-a.lean*24,-trim)
     for j,leg in ipairs(a.spec.legs) do step(a,j,leg,s,pace,stride,dt) end
-    if root.z< -120 then Meadow.press(a.slot,root+V(0,.281,0),1.176) end
 end
 
-local function caiman(a,dt)
+-- A gate hound loads its front legs, opens both claws and snaps them shut.
+-- The spine vents fan open on the recoil, after the jaw has already stopped.
+---@param a WildMachine
+local function pursuer(a,dt,hit)
+    local t,b=a.t,a.bone
+    local run,pace,stride=a:gaitStep(dt)
+    local root,forward=a.node.worldPosition,a.node.worldDirection
+    local slope=math.atan(a:floor(root-forward*.69)-a:floor(root+forward*.69),1.38)
+    local push,load=stroke(a,a.strike,.118,.49)
+    local close,spread=stroke(a,a.strike,.181,.397)
+    local recover=pulse(a.strike-.19,.16,.62)
+    local beat=sin(2*pi*a.cycle)*run
+    local pitch=min(15.,max(-15.,57.296*slope))
+    b.Hull.position=a.spec.root+V(.027*sin(t*1.8),-.087-.065*run+.076*beat-.184*load-.062*hit,
+        -.193*load+.267*push-.086*recover-.137*hit)
+    b.Hull.rotation=Q(pitch+beat*5+5*load-4*push,2*sin(t*1.4),-12*a.lean+hit*a.side*11)
+    b.Neck.rotation=Q(-9-16*a.listen+5*pace+7*load-6*push-4*beat,6*sin(1.46*t)+13*a.lean,0)
+    b.Skull.rotation=Q(7+9*a.listen-12*push+5*recover+3*sin(t*2.17),5*cos(t*1.9),6*a.listen-9*a.side*hit)
+    local gape=5+30*spread-12*close+6*a.listen+2*sin(t*3.14)
+    local rake=-4+3*beat-11*load-9*close+4*recover
+    b.PinnaL.rotation=Q(rake,-gape,6-17*spread)
+    b.PinnaR.rotation=Q(rake,gape,-6+17*spread)
+    b.Crest.rotation=Q(4+6*pace+17*load+21*recover+2*sin(t*3.),0,0)
+    b.Tail.rotation=Q(-14+16*pace+7*beat+23*load,12*sin(t*2.3)-26*a.lean,0)
+    for j,leg in ipairs(a.spec.legs) do step(a,j,leg,run,pace,stride,dt) end
+end
+
+local function caiman(a,dt,hit)
     local t,b=a.t,a.bone
     -- Integrate frequency: multiplying the entire lifetime by the current
     -- speed made the flukes snap to a different phase on every turn.
-    a.cycle=(a.cycle+dt*(1.84+.32*abs(a.speed)))%(2*pi)
+    local drive=a.defeated and (1.-a.recoil)^2 or 1.
+    a.cycle=(a.cycle+dt*drive*(1.84+.32*abs(a.speed)))%(2*pi)
     local w=a.cycle
     b.Hull.position=V(0,.152*sin(w-.36),0)
     b.Hull.rotation=Q(2.11*sin(w+.31),3.93*cos(w),3.4*cos(t)-a.lean*11)
@@ -204,38 +264,72 @@ local function caiman(a,dt)
     b.Waist.rotation=Q(1.4,12.6*sin(w-.52),0)
     b.Lantern.rotation=Q(12.2+9.3*cos(w),32.46*sin(t*1.236),0)
     if a.beam then Beam.update(a.beam) end
-    for i=1,5 do b["Caudal"..i].rotation=Q(.72,12.6*sin(w-i*.61),.34) end
+    for i=1,5 do
+        local wave,curl=stroke(a,a.strike-i*.062,.155,.564)
+        b["Caudal"..i].rotation=Q(.72-7*curl+14*wave,12.6*sin(w-i*.61)-a.lean*6,.34)
+    end
+    local glide=pulse(a.strike,.21,.96)
     for i=1,4 do
         local s=i%2==1 and -1 or 1
-        local phase=w-(i<3 and 0 or 1.24)
-        b["Fin"..i].rotation=Q(5*cos(phase),s*7*sin(phase),s*15*sin(phase)+a.lean*5)
-        b["Paddle"..i].rotation=Q(6+8*cos(phase-.4),s*5*cos(phase),s*19*sin(phase-.72))
+        local fore=i<3
+        local phase=w-(fore and 0 or 1.24)
+        -- The fore pair scoops first. Trail the outer blades, then coast
+        -- level before rejoining the uninterrupted swimming phase.
+        local age=a.strike-(fore and 0. or .132)
+        local push,lift=stroke(a,age,.164,.53)
+        local tip,curl=stroke(a,age-.064,.18,.57)
+        if not fore then lift,curl=lift^2,curl^2 end
+        local swim=1.-min(1.,curl+glide+.76*hit)
+        local bank=1.-s*a.lean*.54
+        local fin=15*sin(phase)*swim*bank+24*lift-23*push-16*hit
+        local blade=19*sin(phase-.72)*swim*bank+27*curl-25*tip-14*hit
+        b["Fin"..i].rotation=Q(5*cos(phase),s*(7*sin(phase)+19*push),s*fin-a.lean*7)
+        b["Paddle"..i].rotation=Q(6+8*cos(phase-.4)-21*tip,s*(5*cos(phase)+14*curl),s*blade)
     end
 end
 
-local function keeper(a,dt)
+local function keeper(a,dt,hit)
     local t,b=a.t,a.bone
     local moving,_,stride=a:gaitStep(dt)
     local target=a.defeated and -1. or min(1,a.alert*.5+a.nod*.37)
     a.bloom=a.bloom+(target-a.bloom)*(1.-math.exp(-dt*3.6))
-    local wake=a.bloom
+    local wake,rest=max(0.,a.bloom),max(0.,-a.bloom)
     local beat=cos(a.cycle*4*pi)
-    b.Hull.position=a.spec.root+V(.094*sin(t*2.14),.071*cos(t*2.31)+beat*moving*.104-a.nod*.52,0)
-    b.Hull.rotation=Q(-2.195*cos(t*1.731)+a.nod*19,4.71*sin(t*1.28),a.lean*6.4)
-    b.Mantle.rotation=Q(-6.53+sin(t)*3.4+7*math.max(0,wake),0,3*sin(t*1.76))
+    local heave,brace=stroke(a,a.strike,.153,.56)
+    local settle=pulse(a.strike-.3,.19,.62)
+    local roll=hit*a.side
+    local drop=.52*a.nod+.64*brace-.29*heave+.19*settle+.12*hit
+    b.Hull.position=a.spec.root+V(.094*sin(t*2.14)-.23*roll,.071*cos(t*2.31)+beat*moving*.104-drop,-.22*hit)
+    b.Hull.rotation=Q(-2.195*cos(t*1.731)+a.nod*19+14*brace-11*heave+5*settle-9*hit,
+        4.71*sin(t*1.28)-9*roll,a.lean*6.4+11*roll)
+    b.Mantle.rotation=Q(-6.53+sin(t)*3.4+7*wake-27*brace+9*heave-74*rest,0,3*sin(t*1.76)-7*roll)
     b.Skull.rotation=Q(8.1+2.8*sin(t*2.66),12.9*sin(t*.71),t*20)
-    local open=14-27*wake-2.8*cos(t*1.91)
-    local yaw=10-14*wake
+    local flare,fold=stroke(a,a.strike-.042,.18,.68)
+    local open=14-27*wake-2.8*cos(t*1.91)+29*fold-16*flare+13*hit-18*rest
+    local yaw=10-14*wake+54*fold+16*hit+29*rest
     b.RuffL.rotation=Q(4.1*sin(t*1.21),-yaw,-open)
     b.RuffR.rotation=Q(4.1*sin(t*1.21+.38),yaw,open)
     for j,leg in ipairs(a.spec.legs) do step(a,j,leg,moving,1,stride,dt) end
 end
 
 function A:pose(dt)
-    self.t=self.t+dt
-    if self.kind=="Strider" then strider(self,dt)
-    elseif self.kind=="Caiman" then caiman(self,dt)
-    elseif self.kind=="Keeper" then keeper(self,dt) end
+    if self.wreck then
+        for _,joint in ipairs(self.wreck) do
+            local body=joint.body
+            joint.bone.node:SetWorldTransform(body:LocalToWorld(-joint.offset),body.worldRotation)
+        end
+        return
+    end
+    -- Let the last impulse settle before parking the whole rig, optics included.
+    if self.defeated and self.recoil>=1. then return end
+    self.strike=min(1.,self.strike+dt)
+    self.recoil=min(1.,self.recoil+dt)
+    self.t=self.t+dt*(self.defeated and (1.-self.recoil)^2 or 1.)
+    local hit=pulse(self.recoil,.09,.38)-.21*pulse(self.recoil-.29,.096,.256)
+    if self.kind=="Strider" then strider(self,dt,hit)
+    elseif self.kind=="Pursuer" then pursuer(self,dt,hit)
+    elseif self.kind=="Caiman" then caiman(self,dt,hit)
+    elseif self.kind=="Keeper" then keeper(self,dt,hit) end
 end
 
 -- The test and combat share the same octree path. A decal is not a physical part.
@@ -329,9 +423,7 @@ function A.wake(scene,land,herd)
     local root=scene:GetChild("Menagerie")
     for _,key in ipairs(species.names) do
         local body=root:GetChild(key)
-        if body then herd[#herd+1]=A.new(body,key,land,#herd+1) end
+        if body then herd[#herd+1]=A.new(body,key,land,key=="Pursuer" and 2 or #herd+1) end
     end
-    local pursuer=root:GetChild("Pursuer")
-    if pursuer then herd[#herd+1]=A.new(pursuer,"Strider",land,2) end
 end
 return A

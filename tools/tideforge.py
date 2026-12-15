@@ -1,4 +1,4 @@
-"""Rebake the viaduct, WorldTerrain or bark maps with the local source runtime."""
+"""Rebake the viaduct, WorldTerrain, bark or reef maps with the local source runtime."""
 import argparse
 import time
 import xml.etree.ElementTree as ET
@@ -33,10 +33,10 @@ def pack_viaduct(maps):
     return {'_albedo': albedo.convert('RGB'), '_orm': orm, '_normal': normal}
 
 
-def pack_bark(maps):
+def pack_organic(maps):
     albedo, orm, normal = maps
     if albedo.getchannel('A').getextrema() != (0, 255) or orm.getchannel('B').getextrema() != (0, 0):
-        raise ValueError('Expected non-metallic bark with a lichen mask')
+        raise ValueError('Expected a non-metallic surface with a full-range mask')
     relief = Image.merge('RGBA', (normal.getchannel('R'), ImageOps.invert(normal.getchannel('G')),
                                  orm.getchannel('G'), orm.getchannel('R')))
     return {'': relief, '_albedo': albedo}
@@ -47,9 +47,10 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--strata', action='store_true', help='Bake the four terrain layers instead of the viaduct')
     mode.add_argument('--bark', action='store_true', help='Bake cork, lichen and the packed bark relief')
+    mode.add_argument('--reef', action='store_true', help='Bake coral cups with a polyp mask and packed relief')
     args = parser.parse_args()
     ground = args.strata
-    tag = 'Strata' if ground else 'Foliage' if args.bark else 'Tideforge'
+    tag = 'Strata' if ground else 'Foliage' if args.bark else 'Reef' if args.reef else 'Tideforge'
     folder = horizon.ROOT / 'assets/Textures' / tag
     flags = ['-recompile_shader']
     if ground:
@@ -62,10 +63,10 @@ def main():
             layers = ET.parse(folder / f'{array}.xml').findall('layer')
             if [layer.get('name') for layer in layers] != [s + suffix + '.png' for s in sheets]:
                 raise ValueError(f'Unexpected layer order in {array}.xml')
-    elif args.bark:
-        pack = pack_bark
-        flags.append('-vh-bark')
-        sheets = ('Bast',)
+    elif args.bark or args.reef:
+        pack = pack_organic
+        flags.append('-vh-bark' if args.bark else '-vh-reef')
+        sheets = ('Bast',) if args.bark else ('Calyx',)
     else:
         pack = pack_viaduct
         sheets = ('TideBronze', 'TideSteel', 'TideEnamel')
@@ -84,7 +85,7 @@ def main():
             path = horizon.CACHE / f'{sheet}_{suffix}.png'
             with Image.open(path) as src:
                 channels = src.getextrema()[:3]
-                if suffix == 'orm' and (ground or args.bark):
+                if suffix == 'orm' and (ground or args.bark or args.reef):
                     channels = channels[1:2] if ground else channels[:2]
                 if (path.stat().st_mtime < start - 1 or src.size != (1024, 1024) or src.mode != 'RGBA'
                         or any(a == b for a, b in channels)):

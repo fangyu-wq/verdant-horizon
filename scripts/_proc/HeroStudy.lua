@@ -240,7 +240,6 @@ function M:tick(frame)
     self.weather:update(dt)
     self.net:turn(20.76,a[3]=="night" and 1. or 0.)
     self.screen:update(dt,nil,self.weather.camera)
-    Meadow.press(0,h.actor.worldPosition,.792)
     if frame%3==0 then Meadow.wind(self.weather.storm) end
     self.scene:Update(dt)
     if frame==22 or frame==57 then Meadow.refresh(self.scene) end

@@ -25,14 +25,17 @@ void fragment(){
     vec2 cell=floor(chart);
     float phase=(cell.x+cell.y*4.0);
     vec2 p=fract(chart)*2.0-1.0;
-    float a=vort(vec2(p.y*4.93,phase*.67));
-    float b=vort(vec2(p.y*17.72,phase));
-    float c=vort(vec2(p.y*51.17,phase*.24));
-    float h=.413*(a-.5)+.211*(b-.5)+.139*(c-.5)+.082*p.y;
-    float fork=h+(p.y+.32)*(.495+c*.343);
-    float d=min(abs(p.x-h),abs(p.x-fork)+smoothstep(.0,.1,-p.y-.32));
-    float line=exp(-d*113.0)+.21*exp(-d*13.6);
-    float alpha=(1.0-smoothstep(.41,.952,abs(p.y)))*(1.0-smoothstep(.57,.95,abs(p.x)));
-    ALBEDO=COLOR.rgb*(.79+.42*c);
-    ALPHA=COLOR.a*alpha*line*(1.0-smoothstep(.31,.82,dissolution))*zfade;
+    float a=vort(vec2(p.y*3.17+1.36,phase*.39));
+    float b=vort(vec2(p.y*11.72,phase*.78));
+    float c=vort(vec2(p.y*35.17,phase*.21));
+    float h=.46*(a-.5)+.133*(b-.5)+.039*(c-.5)+.093*p.y;
+    float fork=h+max(0.,p.y+.29)*(.51+.38*vort(vec2(p.y*8.22,phase+6.4)));
+    float spur=h-max(0.,.27-p.y)*(.35+.61*vort(vec2(p.y*5.8+3.2,phase)));
+    float d=abs(p.x-h);
+    float filaments=min(abs(p.x-fork)+.058*(1.-smoothstep(-.29,-.18,p.y)),
+                        abs(p.x-spur)+.058*smoothstep(.16,.27,p.y));
+    float line=exp(-d*144.)+.114*exp(-d*19.)+.45*exp(-filaments*183.);
+    float alpha=(1.-smoothstep(.35,.951,abs(p.y)))*(1.-smoothstep(.59,.92,abs(p.x)));
+    ALBEDO=COLOR.rgb*(.58+.58*c);
+    ALPHA=COLOR.a*alpha*line*(1.-smoothstep(.25,.78,dissolution))*zfade;
 }

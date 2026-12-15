@@ -1,19 +1,65 @@
 shader_type spatial;
-// beta.79 desktop compiles its PBR backlight variant on writing BACKLIGHT.
 render_mode shading_model_pbr, cull_disabled;
-varying vec2 tip;
+uniform sampler2D cups : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
+varying vec4 form;
+varying vec3 bud;
 void vertex() {
-    tip=vec2(clamp(VERTEX.y,0.0,1.0),INSTANCE_CUSTOM.z);
-    VERTEX.x+=.044*tip.x*sin(INSTANCE_CUSTOM.x+TIME*1.25+VERTEX.y*3.5);
+    vec3 anchor=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
+    float bed=.5+.25*cos(anchor.x*.69+anchor.z*.38)+.25*sin(anchor.z*.935-anchor.x*.31);
+    float f=INSTANCE_CUSTOM.z*.72+bed*.28;
+    float branch=step(1.5,UV.x)-step(3.5,UV.x);
+    float vent=step(3.5,UV.x)-step(5.5,UV.x);
+    float reef=step(5.5,UV.x);
+    float tissue=clamp(VERTEX.y,0.,1.);
+    float fan=smoothstep(.24,.56,f)*(1.-smoothstep(.69,.79,f));
+    float cup=smoothstep(.66,.84,f);
+    float size=mix(1.3-.72*fan-.68*cup,.18+1.09*fan,branch);
+    size=mix(size,.09+1.11*cup,vent);
+    // The old limestone banks rise above the scoured central channel.
+    float bank=smoothstep(1.3,6.2,abs(anchor.x+26.));
+    float lift=.71+(.48+1.02*bank)*smoothstep(.15,.84,bed);
+    vec3 p=VERTEX;
+    VERTEX.xz*=mix(size,.94+.44*bed,reef);
+    VERTEX.y=mix(p.y*size*(.79+.32*INSTANCE_CUSTOM.y)+.236*lift,p.y*lift,reef);
+    VERTEX.z+=branch*.079*tissue*tissue*sin(TIME*1.25+anchor.z*.22+tissue*3.5);
+    form=vec4(branch,vent,bed*.72+INSTANCE_CUSTOM.y*.28,tissue);
+    bud=p;
 }
 void fragment() {
-    vec3 glow=mix(vec3(.084,.861,.93),vec3(.95,.135,.316),smoothstep(.45,.54,tip.y));
-    glow=mix(glow,vec3(1.0,.47,.108),smoothstep(.8,.94,tip.y));
-    ALBEDO=mix(vec3(.112,.043,.125),glow,tip.x)*COLOR.rgb;
-    BACKLIGHT=glow*.24;
-    // Porous mineral base, with clear living tips.
-    float polyp=smoothstep(.63,.98,tip.x);
-    ROUGHNESS=mix(.82,.26,polyp);
-    SPECULAR=.32+.25*polyp;
-    EMISSION=glow*(.08+2.77*pow(tip.x,4.8));
+    float rock=step(5.5,UV.x)-step(7.5,UV.x);
+    float fingers=step(7.5,UV.x);
+    float plate=1.-form.x-form.y-rock-fingers;
+    vec3 w=abs(cross(dFdx(bud),dFdy(bud)));
+    w/=max(1e-12,max(w.x,max(w.y,w.z)));
+    w=w*w*w;
+    w/=max(.0001,w.x+w.y+w.z);
+    vec3 uv=bud*(1.51-.84*rock)+form.z;
+    vec4 shell=texture(cups,uv.zy)*w.x+texture(cups,uv.xz)*w.y+texture(cups,uv.xy)*w.z;
+    vec4 stone=texture(relief,uv.zy)*w.x+texture(relief,uv.xz)*w.y+texture(relief,uv.xy)*w.z;
+    float v=UV.y;
+    float edge=plate*smoothstep(.88,1.,v)+form.x*smoothstep(.66,.99,form.w);
+    edge+=form.y*(1.-smoothstep(.012,.067,abs(v-.714)))+fingers*smoothstep(.68,.99,v);
+    float ridge=.5+.5*sin(v*83.+shell.g*3.6+bud.x*7.);
+    float band=plate*(.12+.23*ridge)*(1.-smoothstep(.008,.05,fwidth(v)));
+    vec3 coral=mix(vec3(.89,.092,.067),vec3(1.14,.514,.089),smoothstep(.21,.61,form.z));
+    coral=mix(coral,vec3(.085,.73,.56),smoothstep(.62,.87,form.z));
+    coral=mix(coral,mix(vec3(.73,.021,.083),vec3(1.32,.124,.06),form.z),form.x);
+    coral=mix(coral,mix(vec3(.594,.133,.36),vec3(.956,.448,.106),form.z),form.y);
+    coral=mix(coral,mix(vec3(.04,.48,.59),vec3(.33,.82,.61),form.z),fingers);
+    float exposure=(.14+.86*smoothstep(.02,.49,form.w))*(1.-form.y*smoothstep(.73,.88,v)*.91);
+    vec3 tint=mix(coral,vec3(1.24,.88,.52),edge*.81);
+    vec3 pigment=tint*(.295+shell.rrg*1.15+band+shell.a*.45)*exposure;
+    float stratum=.5+.5*sin(72.*bud.y+shell.r*2.7+bud.z*7.);
+    float crust=smoothstep(.26,.68,shell.g+.14*stratum);
+    vec3 limestone=mix(vec3(.025,.042,.048),vec3(.34,.19,.123),crust)*(.36+shell.rrg);
+    limestone=mix(limestone,vec3(.11,.18,.092),smoothstep(.16,.42,bud.y)*shell.g);
+    ALBEDO=mix(pigment,limestone,rock);
+    NORMAL=normalize(NORMAL+vec3(stone.r-.5,stone.g-.5,.0)*.62);
+    AO=stone.a;
+    BACKLIGHT=tint*(.18+.29*edge)*(1.-rock);
+    ROUGHNESS=stone.b*.9;
+    SPECULAR=.36;
+    float side=.45+.55*clamp(dot(NORMAL,vec3(.54,.65,.53)),0.,1.);
+    EMISSION=pigment*(.35+.47*edge+.32*shell.a+.15*form.x)*stone.a*side*(1.-rock);
 }

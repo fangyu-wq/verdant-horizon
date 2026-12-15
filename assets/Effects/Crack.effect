@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ParticleSystem version="2" maxPoolSize="14">
   <Emitter emitterName="Glass">
-    <Required material="Materials/Spindrift.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Slipstream.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
       <Rate type="Constant" constant="26" />
       <BurstList>
-        <Burst count="67" time="0" />
+        <Burst count="76" time="0" />
       </BurstList>
     </Spawn>
     <Modules>
@@ -14,7 +14,7 @@
         <RandomSeedInfo randomSeeds="319000" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
-        <StartSize type="Uniform" min=".04 .25 .07" max=".11 .68 .17" />
+        <StartSize type="Uniform" min=".017 .14 .07" max=".074 .55 .17" />
         <RandomSeedInfo randomSeeds="319182" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Velocity_Seeded">
@@ -22,6 +22,9 @@
         <RandomSeedInfo randomSeeds="320638" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="AccelerationConstant" acceleration="0 -8 0" alwaysInWorldSpace="true" />
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="1.08" />
+      </Module>
       <Module type="ColorOverLife">
         <ColorOverLife type="ConstantCurve">
           <Point inVal="0" outVal="2.3 9.2 14.1" />
@@ -42,12 +45,12 @@
     <Spawn>
       <Rate type="Constant" constant="12" />
       <BurstList>
-        <Burst count="9" time="0" />
+        <Burst count="6" time="0" />
       </BurstList>
     </Spawn>
     <Modules>
       <Module type="Lifetime_Seeded">
-        <Lifetime type="Uniform" min="0.229" max="0.89" />
+        <Lifetime type="Uniform" min="0.193" max="0.65" />
         <RandomSeedInfo randomSeeds="205513" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
@@ -73,9 +76,9 @@
           <Point inVal="1" outVal=".42 .4 2" />
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
-          <Point inVal="0" outVal="1" />
-          <Point inVal="0.079" outVal="1" />
-          <Point inVal="0.22" outVal="0.87" />
+          <Point inVal="0" outVal="0.83" />
+          <Point inVal="0.079" outVal="0.83" />
+          <Point inVal="0.22" outVal="0.7221" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>

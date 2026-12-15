@@ -1,3 +1,5 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Anthozoa.shader" />
+    <surfacetexture name="cups" texture="Textures/Reef/Calyx_albedo.png" />
+    <surfacetexture name="relief" texture="Textures/Reef/Calyx.png" />
 </material>

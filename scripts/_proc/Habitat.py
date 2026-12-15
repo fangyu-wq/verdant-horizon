@@ -106,18 +106,21 @@ def flowers(i,j):
     store(f'Meadow{i}{j}',np.clip(np.dstack([base,reds,buds,white]),0,1)*255+.5)
     return sites
 
-def encode(name,x,y,z,h,count,mask,source=rng):
+def encode(name,x,y,z,h,count,mask,source=rng,clusters=None):
     candidates=np.flatnonzero(mask)
     if len(candidates)<count: raise RuntimeError(f'{name} has {len(candidates)} sites, need {count}')
     picks=source.choice(candidates,count,replace=False)
-    vec=np.stack([x*32+32768,y*128+16384,z*32+32768,h*1024],axis=-1)[picks]
+    x,y,z,h=x[picks],y[picks],z[picks],h[picks]
+    if clusters is not None:
+        x,y,z,h=np.hstack(((x,y,z,h),clusters))
+    vec=np.stack([x*32+32768,y*128+16384,z*32+32768,h*1024],axis=-1)
     assert vec.min()>=0 and vec.max()<65535
     vec=np.rint(vec).astype(np.uint16)
-    blob=np.empty((count,2,4),np.uint8)
+    blob=np.empty((len(vec),2,4),np.uint8)
     blob[:,0,:]=(vec>>8)
     blob[:,1,:]=(vec&255)
     store(name,blob.reshape((-1,512,4)))
-    print(name,count,'height',np.round([np.min(h[picks]),np.median(h[picks]),np.max(h[picks])],2))
+    print(name,len(vec),'height',np.round([np.min(h),np.median(h),np.max(h)],2))
 
 def cuticle():
     """One linear lookup per leaf: longitudinal relief, pigment, dry edges and thin tissue."""
@@ -242,6 +245,34 @@ def littoral():
     clear=(sample(x,z,slope)<.61)&(y>4.)&(np.sin(z*.29+x*.12)+np.cos(x*.172)>.23)
     encode('Skipper',x,y+u(.37,1.36,n),z,h,256,clear,rng_edge)
 
+def silversides():
+    # Open water above the holdfasts, the two bells and the gap beneath the ray.
+    # Seed separately so the schools cannot change any of the land populations.
+    stream=np.random.default_rng(7969)
+    banks=[]
+    for x,y,z,angle,count in [(-25,-7.1,11,.41,88),(-30,-5.3,23,-.31,99),
+                              (-22,-10.1,29.5,.14,76),(-26,-12.8,18.85,-.47,45),
+                              (-36.4,-6.2,15.5,-.52,56),(-14,-5.15,32,.58,55),
+                              (-42,-9.53,27,-.75,44),(-26,-6.1,34,.03,49)]:
+        # Taper each ribbon at the ends and keep a body length between neighbours.
+        p=stream.uniform(-1,1,(count*12,3))
+        a,b,c=p[np.sum(p*p,axis=1)<1].T
+        along=a*(2.27+.023*count)
+        rise=b*.64+.51*np.sin(a*3.1+angle*4)
+        across=c*.82+.46*np.sin(a*4.2)
+        school=np.empty((count,3))
+        i=0
+        for point in np.stack([along,rise,across],axis=1):
+            if np.any(np.sum((school[:i]-point)**2,axis=1)<.32**2): continue
+            school[i]=point
+            i+=1
+            if i==count: break
+        assert i==count
+        a,b,c=school.T
+        banks.append((x+a*np.cos(angle)-c*np.sin(angle),y+b,z+a*np.sin(angle)+c*np.cos(angle),
+                      stream.uniform(.147,.172,count)))
+    return np.hstack(banks)
+
 def aquatic():
     n=155000
     z=u(-68,114,n)
@@ -259,7 +290,9 @@ def aquatic():
     # Preserve positions, the instance count and the RNG stream used by every other species.
     sweep=np.maximum(smooth(9.4,4.9,np.hypot(x+46,z-14)),
                      smooth(9.6,5.1,np.hypot(x+7,z-31.5)))
-    for ax,az,bx,bz in ((-26,1,-46,14),(-46,14,-7,31.5),(-7,31.5,-26,49)):
+    # Keep the side approaches to both bells legible from the main swim lane.
+    for ax,az,bx,bz in ((-26,1,-46,14),(-26,14,-46,14),(-46,14,-7,31.5),
+                       (-26,31.5,-7,31.5),(-7,31.5,-26,49)):
         dx,dz=bx-ax,bz-az
         u0=np.clip(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1)
         d=np.hypot(x-ax-dx*u0,z-az-dz*u0)+.394*phase
@@ -267,7 +300,7 @@ def aquatic():
     h=h+(np.minimum(h,np.maximum(1.94,-y-11.9)+.637*np.sin(x*5.8+z*.43))-h)*sweep
     encode('Kelp',x,y-.22,z,h,15360,suitable)
     encode('Fans',x,y-.14,z,u(.36,2.76,n),4096,safe&(phase>.15)&(z<101))
-    encode('Fry',x,y+u(1.38,9.52,n),z,u(.18,.46,n),2048,(y< -12)&(~blocked)&(z> -13))
+    encode('Fry',x,y+u(1.38,9.52,n),z,u(.18,.46,n),2048,(y< -12)&(~blocked)&(z> -13),clusters=silversides())
     encode('Drift',x,u(-13.5,-2,n),z,u(.009,.051,n),7680,(y< -13)&(np.abs(x+26)<38)&(z> -9))
 
 def coast():

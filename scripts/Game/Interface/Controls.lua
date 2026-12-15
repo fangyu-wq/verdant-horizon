@@ -23,7 +23,30 @@ function W:Render(v)
     local c=selected and ink or (hot and P.foam or P.ice)
     local half=x+w*.5
     local k=y+h*.5
-    if kind=="switch" then
+    if kind=="menu" or kind=="resume" then
+        local key=kind=="resume" and "Esc" or p.id=="restore" and "R"
+        local color=hot and P.oxide or kind=="resume" and P.carbon or P.graphite
+        if key then
+            local width=key=="Esc" and 44 or 30
+            P.box(v,x,k-13,width,26,color,147,1.2,3)
+            P.text(v,x+width*.5,k-1,key,15,color,P.mid,255,.6,true)
+            P.text(v,x+width+13,k-1,text,17,color,P.left,255,1.5)
+        else
+            P.text(v,half,k-1,text,16,color,P.mid,255,1.25)
+        end
+    elseif kind=="section" then
+        local color=selected and P.carbon or hot and P.oxide or P.graphite
+        P.text(v,half,k,text,17,color,P.mid,255,1.5,selected)
+        if selected then P.line(v,half-31,k+24,half+31,k+24,P.oxide,250,2) end
+    elseif kind=="track" then
+        local color=hot and P.oxide or P.carbon
+        P.band(v,x,k-16,32,32,color,255,3)
+        P.text(v,x+16,k-1,"Q",17,P.paper,P.mid,255,0,true)
+        P.text(v,x+49,k-1,text,19,color,P.left,255,2,true)
+        local tip=x+w-(hot and 1 or 14)
+        P.line(v,x+170,k,tip,k,color,238,1.4)
+        P.line(v,tip-10,k-7,tip,k,color,238,1.4)
+    elseif kind=="switch" then
         P.band(v,x,y,w,h,hot and P.slate or P.ice,hot and 238 or 13,3)
         P.text(v,x+13,k-.3,text,15,c,P.left,255)
         local b=x+w-24
@@ -32,9 +55,10 @@ function W:Render(v)
         P.dot(v,b,k,5,selected and ink or P.note)
         if selected then P.gleam(v,b,k,2.1,ink,1.31) end
     elseif kind=="tab" then
-        P.band(v,x,y,w,h,hot and P.ice or (selected and ink or P.muted),hot and 56 or (selected and 36 or 18),2)
-        P.text(v,half,k-.6,text,15,c,P.mid,250,1.,selected)
-        if selected then P.band(v,x+1,y+h-2,w-2,2,ink,222) end
+        if hot or selected then P.fade(v,x,y,w,h,ink,0,hot and 68 or 40,true) end
+        P.text(v,half,k-2,text,16,c,P.mid,250,.6,selected)
+        P.band(v,x,y+h-2,w,selected and 2 or 1,selected and ink or P.note,selected and 237 or 104)
+        if selected then P.kite(v,half,y+h-1,6,3.5,ink) end
     elseif kind=="major" then
         P.band(v,x,y,w,h,hot and P.sand or ink,hot and 255 or 236,2)
         P.text(v,half,k-.6,text,16,P.ocean,P.mid,255,1.4,true)
@@ -61,22 +85,28 @@ function M.art(container,x,y,w,h,render,props)
 end
 function M.key(container,id,x,y,w,h,kind,text,click,active,accent)
     local button=W(M.at(x,y,w,h,{id=id,kind=kind,caption=text,active=active,accent=accent,
-        cursor="pointer",onPointerEnter=function(_,b) b.props.over=true end,
+        cursor="pointer",onPointerEnter=function(_,b)
+            b.props.over=true
+            b:Animate({keyframes={[0]={translateY=2},[1]={translateY=0}},duration=.16,easing="easeOutCubic"})
+        end,
         onPointerLeave=function(_,b) b.props.over=false end,onClick=click}))
     container:AddChild(button)
     return button
 end
 function M.back(v,w,h,c)
-    P.band(v,0,0,w,h,P.ocean,235,6)
-    P.fade(v,0,0,w,157,P.slate,129,0,true)
-    P.box(v,.5,.5,w-1,h-1,P.note,77,1,5)
-    P.band(v,21,0,71,2,c,221)
-    P.kite(v,101,1,3,3,c,239)
-    P.line(v,24,89,w-24,89,P.muted,129,1)
+    P.band(v,0,0,w,h,P.ocean,239)
+    nvgSave(v)
+    nvgIntersectScissor(v,0,0,w,193)
+    P.print(v,"Estuary.jpg",-w*.72,-76,w*1.96,w*1.1025,.25)
+    P.fade(v,0,0,w,193,P.ocean,62,255,true)
+    nvgRestore(v)
+    P.box(v,6,6,w-12,h-12,c,98,1,0)
+    P.line(v,24,89,w-24,89,c,147,1)
+    P.kite(v,28,89,6,3,c)
 end
 function M.heading(v,tag,line,color)
-    P.text(v,25,31,tag,12,color,P.left,255,2.2,true)
-    P.text(v,24,63,line,23,P.foam,P.left,255,1.2,true)
+    P.text(v,25,29,tag,12,color,P.left,255,2.2,true)
+    P.title(v,24,61,line,25,P.foam)
 end
 function M.section(v,x,y,w,num,word)
     P.text(v,x,y,num,12,P.amber,P.left,252,.81,true)

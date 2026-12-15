@@ -203,7 +203,30 @@ local bast=Graph.Define("Bast",function(g,info)
     g:Output{basecolor=c,height=h,roughness=rough,ao=ao,mask=moss,height_mm=13.6}
 end)
 
-local sheets=opt.bark and {{graph=bast,seed=2947,tile=1.,size=1024}} or opt.strata and require "_proc.Strata" or {
+-- Calcareous cups: the same eroded cell field drives the lip, polyp and cavity.
+local calyx=Graph.Define("Calyx",function(g,info)
+    local stain=g:Noise("stain",{cells=5,octaves=5})
+    local grain=g:Noise("grain",{cells=197,octaves=3})
+    local pits=R.Cells(g,"cups",{info=info,cell_m=.028})
+    local pull=R.Wobble(g,"pull",{cell_m=.093})
+    local d=g:Warp("curl",{input=pits.f1,by=pull,mode="direction",angle_deg=62,intensity_m=.026})
+    local rim=g:Levels("lip",{input=d,in_low=.13,in_high=.27})
+    local bowl=g:Levels("bowl",{input=d,in_low=.26,in_high=.52})
+    local ring=g:Blend("ring",{a=rim,b=bowl,mode="subtract",opacity=.57})
+    local bud=g:Levels("bud",{input=d,in_low=.18,in_high=.04})
+    local structure=g:Blend("skeleton",{a=ring,b=grain,opacity=.29})
+    local h=g:Blend("slope",{a=structure,b=stain,opacity=.39})
+    local fleck=g:Blend("fleck",{a=pits.value,b=grain,opacity=.55})
+    local tint=g:Blend("tint",{a=h,b=fleck,opacity=.29})
+    local c=g:GradientMap("shell",{input=tint,stops={
+        {0,"#26132B"},{.28,"#792D39"},{.46,"#CC7853"},{.54,"#E8A974"},{.66,"#FFDFA1"},{1,"#FFF6DD"}}})
+    local ao=g:AmbientOcclusion("pores",{height=h,radius_m=.012,directions=8,steps=9,strength=2.4})
+    local rough=g:Levels("surface",{input=h,out_low=.86,out_high=.31})
+    g:Output{basecolor=c,height=h,roughness=rough,ao=ao,mask=bud,height_mm=8.3}
+end)
+
+local sheets=opt.reef and {{graph=calyx,seed=371,tile=.85,size=1024}} or
+    opt.bark and {{graph=bast,seed=2947,tile=1.,size=1024}} or opt.strata and require "_proc.Strata" or {
     {graph=bronze,seed=635,tile=.85,size=1024},
     {graph=paint("TideSteel",false),seed=946,tile=1.36,size=1024},
     {graph=paint("TideEnamel",true),seed=593,tile=1.7,size=1024},

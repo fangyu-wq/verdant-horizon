@@ -80,6 +80,11 @@
           "default": [],
           "examples": [["Textures/LTC/*.dds", "Textures/LUTIdentity.png"]]
         },
+        "ts_library_modules": {
+          "type": "boolean",
+          "description": "库项目（如 urhox-libs）：构建时把资源目录下每个模块目录的 index.ts 编成同目录的 index.js，运行时由 require(\"urhox-libs/<模块>\") 按名字加载。需要项目根目录的 tsconfig.json",
+          "default": false
+        },
         "tags": {
           "type": "object",
           "description": "版本标签配置。构建时生成 {tag}.json 文件",

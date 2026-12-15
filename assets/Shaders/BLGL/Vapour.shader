@@ -25,8 +25,13 @@ void fragment(){
     vec2 p=fract(chart)*2.0-1.0;
     float s=(floor(chart.x)+floor(chart.y)*4.0)*.082;
     vec2 w=p*2.0+vec2(s*.47,s*1.41);
-    float n=vort(w)*.48+.36*vort(w*2.7)+.16*vort(w*7.1);
-    float f=smoothstep(.22,1.04,n+.72*(1.0-length(p))-threshold*.68);
-    ALBEDO=COLOR.rgb*(.477+n*1.43);
-    ALPHA=COLOR.a*f*(1.0-smoothstep(.67,.958,length(p)))*zfade;
+    vec2 shear=vec2(vort(w+3.61),vort(w.yx-2.38))-.5;
+    w+=shear*.73;
+    float n=vort(w)*.42+.29*vort(w*2.46)+.17*vort(w*6.31)+.085*vort(w*13.7)+.035*vort(w*28.9);
+    float density=1.49*n+.76*(1.-length(p))-threshold*.51;
+    float f=smoothstep(.64,1.23,density);
+    float rim=(1.-smoothstep(.72,1.33,density))*1.96;
+    float scatter=clamp(.57+.41*p.x-.56*p.y+1.7*shear.y,.13,1.6);
+    ALBEDO=COLOR.rgb*(.17+scatter*(.56+rim));
+    ALPHA=COLOR.a*f*(1.-smoothstep(.56,.956,length(p)))*zfade;
 }

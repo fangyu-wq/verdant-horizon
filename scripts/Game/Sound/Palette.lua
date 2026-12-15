@@ -117,6 +117,34 @@ event("signal",1,function(T,r)
     a:Mix(T.Modes(R,.74,{{1221,.164,.33},{2211,.061,.2}},r),.15)
     return a
 end)
+-- The underwater bus rolls off above 817 Hz. Keep both bubble notes and
+-- the survey lamp's answering echo below that, far apart in register.
+event("puff",3,function(T,r,i)
+    local a=buffer(.59)
+    local f=344.+19*i
+    a:Mix(T.Burst(R,r,.46,.131,{bandpass=417,attack=.038}),0,.18)
+    a:Mix(T.Chirp(R,.117,f*.69,f),.009,.46)
+    a:Mix(T.Chirp(R,.186,f,f*1.39),.16,.61)
+    a:Mix(T.Modes(R,.29,{{f*1.52,.058,.24},{f*2.12,.037,.08}},r),.281)
+    return a
+end)
+event("sounding",1,function(T,r)
+    local a=buffer(1.36)
+    local ping=T.Modes(R,.962,{{659,.248,.37},{664,.156,.18},{331,.171,.21}},r)
+    a:Mix(ping,0,1.):Mix(ping,.314,.39)
+    a:Mix(T.Chirp(R,.674,291,114),.035,.354)
+    return a
+end)
+event("ratchet",2,function(T,r,i)
+    local a=buffer(.775)
+    a:Mix(T.Ratchet(R,r,.49,189,905,38+i*3),0,.41)
+    for j=0,1 do
+        local at=.41+.131*j
+        a:Mix(T.Modes(R,.218,{{137,.049,.53},{631,.041,.35},{1427,.031,.21}},r),at)
+        a:Mix(T.Thump(R,.198,234,72,.026,.049),at,.65)
+    end
+    return a
+end)
 event("spring",1,function(T,r)
     local a=buffer(3.18)
     for i,n in ipairs({62,69,74,76,81}) do

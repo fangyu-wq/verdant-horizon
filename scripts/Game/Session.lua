@@ -14,6 +14,7 @@ local Meadow=require "Game.Meadow"
 ---@field orbit SurveyCamera
 ---@field weather ArkWeather
 ---@field herd WildMachine[]
+---@field puffers PufferShoals
 ---@field hero ExpeditionPose
 ---@field watchers WildSentry[]
 ---@field fx ArkSurge
@@ -55,6 +56,7 @@ function G.new(scene,hero,weather,animals,opt,report,network)
         herd=animals,interactive=not opt.clean and not opt.route,report=report,age=0.,traceTime=0.,suspended=false,exiting=false},G)
     self.focus=require("Game.Focus").new(scene,animals,weather)
     for i,a in ipairs(animals) do self.watchers[i]=Sentry.new(scene,a,i) end
+    self.puffers=require("Game.Puffers").new(scene,orbit.camera)
     self.fx=require("Game.Surge").new(scene,weather)
     self.damage=require("Game.Fracture").new(scene,animals,report)
     self.relay=require("Game.Relay").new(scene,animals,self.watchers,self.damage,report,
@@ -171,12 +173,17 @@ function G:update(dt)
     self.flowers:attend(self,c,dt)
     p:update(dt,c)
     if not p.locked and not self.suspended and not orbit.free then self:sentry(dt,c) end
+    local dive=p.active and p.submerged and not p.locked and self.hp>0
+    self.puffers:update(self.age,dt,dive and p.root.position or nil,self)
     self.dial:turn(self.age)
     self.focus:update(dt)
     if self.hp>0 and not p.locked then self.focus:observe(self,dt) end
     self.relay:update(dt,p,c)
     local debris=self.damage
-    debris:update(dt,p.submerged and p:point() or nil)
+    local landing,weight=debris:update(dt,p.submerged and p:point() or nil)
+    if landing and weight and self.sound then
+        self.sound:emit("clang",landing.position,.12+.53*weight,1.21-.71*weight)
+    end
     if debris.plunge>0 then
         local strength=math.min(1.,debris.plunge/19.)
         self.fx:burst("Spray",debris.splash,.37+.45*strength)
@@ -198,7 +205,6 @@ function G:update(dt)
     if p.event~="" then self:effect(p.event,p:point()+V.UP*.49,V.ZERO,1) end
     self.fx:update(dt,p,self.watchers[3])
     self.hero:animate(dt,p.stance,p.speed,self.weather.storm)
-    if p.active and p:point().z< -113 then Meadow.press(0,p:point(),.792) end
 end
 
 function G:after(dt)
@@ -209,6 +215,7 @@ function G:after(dt)
     p:position(dt)
     for _,a in ipairs(self.herd) do a:pose(dt) end
     p:settle()
+    Meadow.brush(dt,self.hero,self.herd)
     if p.active and self.test and (self.age>=self.traceTime or p.event~="") then
         local trails=self.damage.trails
         self.report(string.format("T%.2f %s %s wakes=%d/%d",self.age,p.event,p:check(),trails.fromBody,trails.count))

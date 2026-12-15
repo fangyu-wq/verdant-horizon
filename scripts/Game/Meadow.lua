@@ -1,8 +1,13 @@
 -- Region-local GPU grass. No spawning on the sea or on the footprint of the causeway.
 local V=Vector2
+local Brush=require "Game.Brush"
+---@type BrushField
+local bank
+---@type BrushField
+local reef
 local M={count=0}
----@type Material[]
-local littoral={}
+---@type Material
+local skipper
 ---@type Material[]
 local canopy={}
 ---@type table<number,GrassField[]>
@@ -91,11 +96,14 @@ end
 
 ---@param scene Scene
 function M.init(scene)
-    for i,k in ipairs({"Marsh","Mariposa","Tidegrass"}) do
-        littoral[i]=assert(cache:GetResource("Material","Materials/"..k..".xml"))
+    local function material(k)
+        return assert(cache:GetResource("Material","Materials/"..k..".xml"))
     end
-    for i,k in ipairs({"Verdure","Rosette","Frond","Heliconia"}) do
-        canopy[i]=assert(cache:GetResource("Material","Materials/"..k..".xml"))
+    skipper=material("Mariposa")
+    bank=Brush.new({material("Marsh"),material("Tidegrass"),material("Rosette"),material("Heliconia")})
+    reef=Brush.new({material("Ribbon")})
+    for i,k in ipairs({"Verdure","Frond"}) do
+        canopy[i]=material(k)
     end
     SubscribeToEvent(scene,"NodeAdded",function(_,data)
         local node=data["Node"]:GetPtr("Node")
@@ -167,17 +175,54 @@ end
 function M.refresh(scene)
     for _,r in ipairs(scene:GetComponents("WorldTerrainRegion",true)) do attach(r) end
 end
+
 ---@param slot integer
 ---@param p Vector3
-function M.press(slot,p,radius)
-    if slot==0 then
-        local passing=Variant(Vector4(p.x,p.y,p.z,radius))
-        for _,m in ipairs(littoral) do m:SetShaderParameter("pathfinder",passing) end
-    end
+local function trample(slot,p,radius)
     for _,fields in pairs(active) do
         for _,g in ipairs(fields) do g:SetInteractor(slot,p,radius) end
     end
 end
+
+-- Sample after the mount, the swimmer and the rider have all settled. The
+-- root of a pitched dive is not the waist, and the saddle is not a footfall.
+---@param hero ExpeditionPose
+---@param herd WildMachine[]
+function M.brush(dt,hero,herd)
+    local actor,b=hero.actor,hero.bones
+    local p=actor.worldPosition
+    local walking=actor.enabled and hero.state~="Saddle" and hero.state~="Dive"
+    local pass=walking and p or herd[1].node.worldPosition
+    skipper:SetShaderParameter("pathfinder",Variant(Vector4(pass.x,pass.y,pass.z,.792)))
+    trample(0,p,walking and .68 or 0.)
+    trample(3,b.AnkleL.worldPosition,walking and .38 or 0.)
+    trample(4,b.AnkleR.worldPosition,walking and .38 or 0.)
+    if walking then
+        bank:touch("walker",p+Vector3.UP*.43,1.36,1.29,1.55)
+        bank:touch("left",b.AnkleL.worldPosition,.49,.47,.74)
+        bank:touch("right",b.AnkleR.worldPosition,.49,.47,.74)
+    elseif actor.enabled and hero.state=="Dive" then
+        reef:touch("swimmer",actor:LocalToWorld(Vector3(0,.918,.032)),1.96,1.06,2.54)
+        reef:touch("left",b.HandL.worldPosition,1.13,.39,1.36)
+        reef:touch("right",b.HandR.worldPosition,1.13,.39,1.36)
+        reef:touch("kick",(b.AnkleL.worldPosition+b.AnkleR.worldPosition)*.5,1.22,.43,1.75)
+    end
+    for _,a in ipairs(herd) do
+        local moving=a.node.enabled and not a.defeated and not a.wreck
+        if a.kind=="Strider" or a.kind=="Pursuer" then
+            local feet=a.node.worldPosition+Vector3.UP*.28
+            trample(a.slot,feet,moving and (a.kind=="Strider" and 1.176 or 1.24) or 0.)
+            if moving then bank:touch(a.kind,feet,1.59,1.24,1.62) end
+        elseif moving and a.kind=="Caiman" then
+            reef:touch("ray",a.bone.Hull.worldPosition,2.22,1.16,2.82)
+            reef:touch("port",a.bone.Paddle1:LocalToWorld(Vector3(-1.6,.2,.1)),1.63,.91,2.37)
+            reef:touch("starboard",a.bone.Paddle2:LocalToWorld(Vector3(1.6,.2,.1)),1.63,.91,2.37)
+        end
+    end
+    bank:advance(dt)
+    reef:advance(dt)
+end
+
 ---@param p Vector3
 function M.cover(p)
     if p.z> -120 or p.z< -320 or p.x>0 then return false end
@@ -190,7 +235,8 @@ function M.cover(p)
 end
 function M.wind(intensity)
     local rain=Variant(intensity)
-    for _,m in ipairs(littoral) do m:SetShaderParameter("rain",rain) end
+    skipper:SetShaderParameter("rain",rain)
+    for _,m in ipairs(bank.materials) do m:SetShaderParameter("rain",rain) end
     for _,m in ipairs(canopy) do m:SetShaderParameter("rain",rain) end
     for _,fields in pairs(active) do
         for _,g in ipairs(fields) do

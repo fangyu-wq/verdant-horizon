@@ -68,6 +68,8 @@ function A:reset()
     a.node:SetWorldTransform(a.spawn,a.orientation)
     a.speed,a.nod,a.lean,a.t=0.,0.,0.,0.
     a.cycle,a.bloom,a.gait=0.,0.,0.
+    a.listen,a.brace,a.strike=0.,0.,1.
+    a.recoil,a.side=1.,0.
     a.lastRoot,a.lastForward,a.feet=nil,nil,{}
     a.rider=false
     self.location=self.nav:FindNearestPoint(a.spawn,range)
@@ -82,7 +84,11 @@ function A:reset()
 end
 
 function A:tag()
-    if self.animal.defeated then return end
+    if self.animal.defeated then
+        if self.id~=1 then return end
+        -- The call restarts the saddle drive without replacing spent cells.
+        self.animal.defeated=false
+    end
     self.mark=15.
     if self.id==1 and not self.owned then
         self.freeze=6.6
@@ -230,7 +236,9 @@ function A:update(dt,player,veiled)
     self.event=""
     self.mark=max(0.,self.mark-dt)
     if self.owned or a.rider then
+        if a.rider then a.defeated=false end
         a:signal(-1)
+        a.listen,a.brace,a.strike=0.,0.,1.
         a.nod=toward(a.nod,0.,4.6,dt)
         a.lean=toward(a.lean,0.,6.,dt)
         self.notice=0.
@@ -238,6 +246,7 @@ function A:update(dt,player,veiled)
     end
     if a.defeated then
         a.speed=0.
+        a.listen,a.brace=0.,toward(a.brace,0.,9.,dt)
         a.nod=toward(a.nod,1.39,3.73,dt)
         a:signal(-1)
         self.notice,self.winding=0.,0.
@@ -338,8 +347,22 @@ function A:update(dt,player,veiled)
         mark=q
         face=q+a.node.worldDirection
     end
+    -- Time the anticipation against the current warning, even on a damaged
+    -- Keeper. A scan or a broken panel can cancel it without a follow-through.
+    if self.event=="strike" then
+        a.strike,a.brace=0.,0.
+    elseif self.winding>0 then
+        local u=min(1.,(1.-self.winding/self.stage)*1.42)
+        a.brace=u*u*(3.-2.*u)
+    else
+        a.brace=toward(a.brace,0.,8.,dt)
+    end
     local bow=answering and d<5.6
-    a.nod=toward(a.nod,bow and .93 or self.winding>0 and .73 or self.retreat>1. and .52 or 0.,5.2,dt)
+    local listen=answering and not bow and 1. or level==1 and not caged and .68 or 0.
+    a.listen=toward(a.listen,listen,8.,dt)
+    -- The ray's survey lamp is a child of the jaw; preserve its sight line.
+    local jaw=id==2 and (self.winding>0 and .73 or self.retreat>1. and .52 or 0.) or 0.
+    a.nod=toward(a.nod,bow and .93 or jaw,5.2,dt)
     self:move(dt,mark,face,speed,player)
 end
 return A

@@ -1,0 +1,7 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Saltplate.shader" />
+    <surfacetexture name="paint" texture="Textures/Tideforge/TideEnamel_albedo.png" />
+    <surfacetexture name="wear" texture="Textures/Tideforge/TideEnamel_orm.png" />
+    <surfacetexture name="relief" texture="Textures/Tideforge/TideEnamel_normal.png" />
+    <parameter name="backlight" value="1" />
+</material>

@@ -3,9 +3,10 @@
 local UI=require "urhox-libs/UI"
 local min,max=math.min,math.max
 local P={
-    ice={223,246,243},foam={250,253,249},aqua={117,246,225},amber={255,211,133},
-    note={145,186,188},muted={89,130,137},coral={255,116,93},slate={19,50,57},cove={7,25,32},
+    ice={218,233,225},foam={255,252,237},aqua={140,234,209},amber={248,209,137},
+    note={166,195,190},muted={104,142,139},coral={255,133,104},slate={25,64,67},cove={9,36,40},
     ocean={4,17,23},ink={1,10,15},earth={96,74,49},sand={255,241,193},void={0,0,0},
+    carbon={25,45,53},graphite={71,87,91},oxide={147,54,39},paper={249,245,236},
     mid=NVG_ALIGN_CENTER,left=NVG_ALIGN_LEFT,right=NVG_ALIGN_RIGHT
 }
 local function fill(v,c,a)
@@ -123,5 +124,91 @@ function P.width(v,s,sz,tracking,bold)
     font(v,sz,nil,tracking,bold)
     local width=nvgTextBounds(v,0,0,s,bounds)
     return width
+end
+function P.title(v,x,y,s,sz,c,align,tracking,a,face)
+    nvgFontFace(v,face or "folio")
+    nvgFontSize(v,sz)
+    nvgTextLetterSpacing(v,tracking or 2)
+    nvgTextAlign(v,(align or P.left)|NVG_ALIGN_MIDDLE)
+    nvgFillColorRGBA(v,c[1],c[2],c[3],a or 255)
+    nvgText(v,x,y,s)
+end
+
+function P.ease(t)
+    return 1-(1-min(1,max(0,t)))^3
+end
+
+-- One UI context per console. Keep plate handles until shutdown, including across retries.
+local plates={}
+local context
+function P.print(v,name,x,y,w,h,a)
+    local id=plates[name]
+    if not id then
+        id=nvgCreateImage(v,"Textures/Herbarium/"..name)
+        assert(id>0,"Missing print: "..name)
+        context,plates[name]=v,id
+    end
+    nvgBeginPath(v)
+    nvgRect(v,x,y,w,h)
+    nvgFillPaint(v,nvgImagePattern(v,x,y,w,h,0,id,a or 1))
+    nvgFill(v)
+end
+function P.posy(v,i,x,y,d,a)
+    nvgSave(v)
+    nvgIntersectScissor(v,x-d*.5,y-d*.5,d,d)
+    P.print(v,"Posy.png",x-(i-.5)*d,y-d*.5,d*5,d,a)
+    nvgRestore(v)
+end
+
+-- One tapered seed for each species. The same five-petal seal marks a find in the field.
+function P.floret(v,x,y,r,c,saved)
+    nvgSave(v)
+    nvgTranslate(v,x,y)
+    for i=1,5 do
+        nvgBeginPath(v)
+        nvgMoveTo(v,0,-r*.19)
+        nvgBezierTo(v,-r*.31,-r*.42,-r*.31,-r*.74,0,-r)
+        nvgBezierTo(v,r*.31,-r*.74,r*.31,-r*.42,0,-r*.19)
+        if not saved or saved[i] then fill(v,c,255) else stroke(v,c,177,1.2) end
+        nvgRotate(v,math.pi*.4)
+    end
+    P.dot(v,0,0,r*.11,c)
+    nvgRestore(v)
+end
+function P.close()
+    for _,id in pairs(plates) do nvgDeleteImage(context,id) end
+    plates,context={},nil
+end
+
+-- A rising seed between two unfurling fronds, borrowed from the travel cloak.
+function P.crest(v,x,y,size,c,unfold)
+    nvgSave(v)
+    nvgTranslate(v,x,y)
+    nvgScale(v,size/48,size/48)
+    P.arc(v,0,-6,13,-2.96,-.18,c,205,1.3)
+    P.kite(v,0,-21,2.3,4,c)
+    P.dot(v,0,-7,4,c)
+    for i=-1,1,2 do
+        nvgSave(v)
+        nvgScale(v,i,1)
+        nvgRotate(v,-.45*(1-(unfold or 1)))
+        for j=0,2 do
+            local b=6*j
+            nvgBeginPath(v)
+            nvgMoveTo(v,0,6+b)
+            nvgBezierTo(v,6,1+b,15-3*j,1+b,23-4*j,-11+b*1.52)
+            nvgBezierTo(v,18-4*j,3+b,8,2+b,0,11+b)
+            fill(v,c,251-j*25)
+        end
+        nvgRestore(v)
+    end
+    P.kite(v,0,12,1.65,13,c)
+    nvgRestore(v)
+end
+function P.key(v,x,y,key,c)
+    local w=max(31,P.width(v,key,15,.7,true)+18)
+    P.band(v,x,y-14,w,28,c,247,4)
+    P.text(v,x+w*.5,y-1,key,15,P.ink,P.mid,255,.7,true)
+    return w
 end
 return P

@@ -1,23 +1,21 @@
 shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
+#include "Brush.shaderinc"
 uniform sampler2D cuticle : filter_linear_mipmap, repeat_disable;
-uniform vec4 pathfinder=vec4(0.0);
 uniform float rain=0.0;
 varying vec3 solar;
 void vertex(){
     vec3 center=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
-    vec3 away=center-pathfinder.xyz;
-    float press=1.-smoothstep(.24,1.06,length(away));
     float neighborhood=.49+.217*sin(center.x*1.31+center.z*.521)+.18*cos(center.z*2.53+center.x*.215);
     float stem=clamp(VERTEX.y,0.,1.);
     solar=vec3(INSTANCE_CUSTOM.z,stem,neighborhood+.318*(INSTANCE_CUSTOM.y-.5));
     vec2 wind=vec2(.85,-.53);
     float g=dot(center.xz,wind)*.76-TIME*2.84;
     vec2 bend=wind*((.077+.143*rain)*(.66+sin(g))+.028*sin(g*2.17-INSTANCE_CUSTOM.x));
-    bend+=away.xz*inversesqrt(.024+dot(away.xz,away.xz))*.59*press;
     vec2 side=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
     VERTEX.xz+=stem*stem*vec2(dot(side,bend),dot(vec2(-side.y,side.x),bend));
-    VERTEX.y*=1.-.734*press-.3*dot(bend,bend)*stem;
+    VERTEX.y*=1.-.3*dot(bend,bend)*stem;
+    brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,solar.x,1.32);
 }
 void fragment(){
     // Each band is a whole primitive. Leave an unused integer between bands

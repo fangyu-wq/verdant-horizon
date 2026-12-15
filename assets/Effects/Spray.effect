@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ParticleSystem version="2" maxPoolSize="14">
   <Emitter emitterName="Fall">
-    <Required material="Materials/Spindrift.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Slipstream.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
       <Rate type="Constant" constant="164" />
       <BurstList>
-        <Burst count="164" time="0" />
+        <Burst count="167" time="0" />
       </BurstList>
     </Spawn>
     <Modules>
@@ -14,7 +14,7 @@
         <RandomSeedInfo randomSeeds="274540" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
-        <StartSize type="Uniform" min=".023 .106 .021" max=".103 .467 .153" />
+        <StartSize type="Uniform" min=".017 .086 .021" max=".081 .389 .153" />
         <RandomSeedInfo randomSeeds="274722" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Velocity_Seeded">
@@ -29,9 +29,59 @@
           <Point inVal="1" outVal=".382 .696 .925" />
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
-          <Point inVal="0" outVal="0.614" />
-          <Point inVal="0.079" outVal="0.614" />
-          <Point inVal="0.22" outVal="0.53418" />
+          <Point inVal="0" outVal="0.59" />
+          <Point inVal="0.079" outVal="0.59" />
+          <Point inVal="0.22" outVal="0.5133" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Cavity">
+    <Required material="Materials/Vesicle.xml" emitterDuration="0.32" emitterLoops="1" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="184" />
+      <BurstList>
+        <Burst count="107" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.54" max="1.49" />
+        <RandomSeedInfo randomSeeds="409915" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".027 .04 .02" max=".143 .14 .15" />
+        <RandomSeedInfo randomSeeds="410097" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Location_Seeded">
+        <StartLocation type="Uniform" min="-.46 -.45 -.48" max=".46 -.18 .48" />
+        <RandomSeedInfo randomSeeds="410279" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-1.88 -5.01 -1.91" max="1.86 -.48 1.87" />
+        <RandomSeedInfo randomSeeds="411553" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 5.71 0" alwaysInWorldSpace="true" />
+      <Module type="CurlNoiseForce" noiseFrequency="1.8" inWorldSpace="true" panNoiseField=".21 .48 -.12">
+        <NoiseStrength type="Constant" constant="3.22" />
+      </Module>
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="0.39" />
+      </Module>
+      <Module type="KillHeight" absolute="true" floor="false">
+        <Height type="Constant" constant="0" />
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1" />
+          <Point inVal="0.079" outVal="1" />
+          <Point inVal="0.63" outVal="0.87" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>
@@ -58,6 +108,9 @@
         <StartVelocity type="Uniform" min="-2.4 .721 -2.31" max="2.6 4.31 2.49" />
         <RandomSeedInfo randomSeeds="276121" resetSeedOnEmitterLooping="false" />
       </Module>
+      <Module type="CurlNoiseForce" noiseFrequency="0.9" inWorldSpace="true" panNoiseField=".21 .48 -.12">
+        <NoiseStrength type="Constant" constant="2.4" />
+      </Module>
       <Module type="Rotation_Seeded">
         <StartRotation type="Uniform" min="-65" max="65" />
         <RandomSeedInfo randomSeeds="275575" resetSeedOnEmitterLooping="false" />
@@ -80,9 +133,9 @@
           <Point inVal="1" outVal=".382 .696 .925" />
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
-          <Point inVal="0" outVal="0.096" />
-          <Point inVal="0.079" outVal="0.096" />
-          <Point inVal="0.22" outVal="0.08352" />
+          <Point inVal="0" outVal="0.16" />
+          <Point inVal="0.079" outVal="0.16" />
+          <Point inVal="0.22" outVal="0.1392" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>

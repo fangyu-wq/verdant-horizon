@@ -42,7 +42,10 @@ function M.new(g,opt)
             iris=true,wet=true,lens=true,pulse=false,perf=false},open=false,menu=false,perf=false,fps=0.,clock=0.,span=0.,count=0,
         flyTime=0.,last=false,block=0.},M)
     UI.Init({theme="game-dark",fonts={{family="sans",weights={
-        normal="Fonts/MiSans-Regular.ttf",bold="Fonts/MiSans-Bold.ttf"}}},scale=function() return min(graphics.width/1312.,graphics.height/846.) end})
+        normal="Fonts/MiSans-Regular.ttf",bold="Fonts/MiSans-Bold.ttf"}},
+        {family="caption",weights={normal="Fonts/CormorantGaramond-Italic.ttf"}},
+        {family="folio",weights={normal="Fonts/SeedwakeSerif.ttf"}}},
+        scale=function() return min(graphics.width/1312.,graphics.height/846.) end})
     local root=UI.Panel{width="100%",height="100%",pointerEvents="box-none"}
     self.root=root
     self.ui=Pane{owner=self,width="100%",height="100%",pointerEvents="none",position="absolute",top=0,left=0}
@@ -135,6 +138,12 @@ function M:panels(open,menu)
     end
     if self.pause then self.pause:SetVisible(menu) end
     if self.survey then self.survey:SetVisible(open) end
+    if open or menu then
+        local layer=open and self.survey or self.pause
+        layer:Animate({keyframes={[0]={opacity=0,translateY=13},[1]={opacity=1,translateY=0}},
+            duration=.29,easing="easeOutCubic",fillMode="backwards"})
+        if g.sound then g.sound:emit("ripple",nil,.143,1.24) end
+    end
     if g.interactive then Command.cursor(g.suspended) end
     self.block=.119
 end
@@ -186,6 +195,7 @@ function M:update(dt,c)
 end
 function M:close()
     if self.book then self.book:close() end
+    require("Game.Interface.Pen").close()
     UI.Shutdown()
 end
 return M

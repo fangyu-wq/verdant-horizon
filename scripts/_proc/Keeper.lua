@@ -94,6 +94,14 @@ local function crown(b)
         ring(b,"Zest",point,radius+.137,.072,42,V.FORWARD)
         ring(b,"Ember",point+V(0,0,.14),radius+.109,.039,40,V.FORWARD)
     end
+    -- Sunburst shutters surround the central incubator, under the two moving fans.
+    for i=-4,4 do
+        local q=Q(0,0,i*17)
+        local socket=p+V(0,.342,.58)+q*V(0,1.245,0)
+        fair(b,"Nacre",socket,.306,.411,.546,q*Q(21,0,0),-.216,-.047,.51,16,M.vermilion)
+        box(b,"Zest",socket+q*V(0,.019,.265),.199,.263,.086,.036,q)
+        box(b,"Ember",socket+q*V(0,.019,.311),.065,.167,.032,.014,q)
+    end
     for s=-1,1,2 do
         local az=22*s
         local mast=V(s*.824,.878,-.396)
@@ -108,16 +116,13 @@ local function crown(b)
         K.joint(b,s==1 and "RuffR" or "RuffL")
         hub(b,V.ZERO,s,.403,.734,true)
         for i=0,6 do
-            local a=.071+i*.264
-            local ray=V(s*sin(a),cos(a),0)
-            local tip=ray*(2.79+.61*sin(i*1.327))+V(s*.21,.078,-1.05+.211*i)
-            local foot=ray*.36+V(.082*s,0,-.433+.092*i)
+            local foot,tip,core=spec.petal(s,i)
             M.jack(b,foot,tip*.62,.106)
-            M.valve(b,foot,tip,V(.317*s,.288,-.268),V.FORWARD,.499,"Nacre","Ember")
+            M.valve(b,foot,tip,V(.317*s,.288,-.268),V.FORWARD,.499,"Nacre","Ember",
+                i%3==2 and Color(.062,.22,.34) or M.vermilion)
             if i<6 then
-                local core=tip*.68+V(.314*s,-.111,.762)
                 M.valve(b,foot+V(0,0,.19),core,V(.072*s,.238,.21),
-                    V.FORWARD,.288,"Jet","Zest")
+                    V.FORWARD,.254,"Jet","Zest",i%2==1 and Color(1,.383,.038) or nil)
             end
         end
         K.joint(b,"Mantle")

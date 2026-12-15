@@ -1,0 +1,75 @@
+// Game/Brush.lua: each contact has two bounds and ten time-stamped positions.
+// Blend swept capsules so a turn or the return stroke of a wrist has no seam.
+uniform int brush_count=0;
+uniform vec4 brush_paths[84];
+
+vec4 brush_field(vec3 point,float vertical,float spring) {
+    vec4 field=vec4(0.);
+    for(int i=0;i<min(brush_count,7);i++) {
+        int k=i*12;
+        vec4 lo=brush_paths[k];
+        vec4 hi=brush_paths[k+1];
+        if(all(greaterThan(point,lo.xyz)) && all(lessThan(point,hi.xyz))) {
+            vec4 a=brush_paths[k+2];
+            float peak=0.;
+            float total=0.;
+            vec3 force=vec3(0.);
+            for(int j=3;j<12;j++) {
+                vec4 b=brush_paths[k+j];
+                vec3 d=a.xyz-b.xyz;
+                vec3 q=point-a.xyz;
+                d.y*=vertical;
+                q.y*=vertical;
+                float along=clamp(-dot(q,d)/max(.000001,dot(d,d)),0.,1.);
+                vec3 offset=(q+d*along)/lo.w;
+                float dist2=dot(offset,offset);
+                float u=mix(a.w,b.w,along)*spring;
+                if(dist2<1. && u<1.) {
+                    float span=max(.0001,b.w-a.w);
+                    vec3 drag=d*inversesqrt(dot(d,d)+2.25*lo.w*lo.w*span*span);
+                    vec3 away=offset*inversesqrt(dist2+.108);
+                    float touch=1.-smoothstep(.08,1.,sqrt(dist2));
+                    // Leave the stem bent for a beat, then overshoot just once.
+                    float ease=1.-smoothstep(.14,.64,u)-.19*smoothstep(.51,.72,u)*(1.-smoothstep(.72,1.,u));
+                    float w=touch*touch*(1.-u)*span;
+                    force+=(away+drag*(.41-.85*dot(away,drag)))*ease*w;
+                    total+=w;
+                    peak=max(peak,touch);
+                }
+                a=b;
+            }
+            field.xyz+=force*peak*hi.w/max(.0001,total);
+            field.w=max(field.w,length(force)*peak*hi.w/max(.0001,total));
+        }
+    }
+    field.xyz*=inversesqrt(max(1.,dot(field.xyz,field.xyz)));
+    field.w=min(1.,field.w);
+    return field;
+}
+
+// Bend around the anchored stem. Rotate the shading frame with it, including
+// the seed head. Heights and yaw differ between instances of the same mesh.
+vec3 brush_turn(vec3 v,vec2 dir,float s,float c) {
+    float along=dot(v.xz,dir);
+    v.xz+=dir*(v.y*s+along*(c-1.));
+    v.y=v.y*c-along*s;
+    return v;
+}
+void brush_stem(inout vec3 p,inout vec3 n,inout vec3 tangent,mat4 basis,float seed,float flex) {
+    vec3 site=(basis*vec4(0.,.37,0.,1.)).xyz;
+    vec4 wake=brush_field(site,.84,1.+.23*seed);
+    float power=length(wake.xz);
+    if(power>.0001 && p.y>0.) {
+        vec2 axis=normalize((basis*vec4(1.,0.,0.,0.)).xz);
+        vec2 dir=vec2(dot(axis,wake.xz),dot(vec2(-axis.y,axis.x),wake.xz))/power;
+        float t=smoothstep(0.,.54,p.y);
+        float angle=flex*min(1.,power*1.29)*t;
+        float s=sin(angle);
+        float c=cos(angle);
+        float height=p.y;
+        p=brush_turn(p,dir,s,c);
+        p.y=max(height*.14,p.y)*(1.-.43*t*wake.w*flex);
+        n=brush_turn(n,dir,s,c);
+        tangent=brush_turn(tangent,dir,s,c);
+    }
+}

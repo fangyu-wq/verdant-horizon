@@ -5,8 +5,8 @@
 	<attribute name="Smoothing Constant" value="50" />
 	<attribute name="Snap Threshold" value="5" />
 	<attribute name="Elapsed Time" value="0" />
-	<attribute name="Next Replicated Node ID" value="508" />
-	<attribute name="Next Replicated Component ID" value="1466" />
+	<attribute name="Next Replicated Node ID" value="592" />
+	<attribute name="Next Replicated Component ID" value="1549" />
 	<attribute name="Next Local Node ID" value="16777434" />
 	<attribute name="Next Local Component ID" value="16777220" />
 	<attribute name="Variables" />
@@ -2158,7 +2158,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="195">
 				<attribute name="Model" value="Model;Models/Genebank.mdl" />
-				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Copper.xml;Materials/Gunmetal.xml;Materials/DiaGlass.xml;Materials/Rubber.xml;Materials/Emerald.xml;Materials/Beam.xml;Materials/Plasma.xml;Materials/Gold.xml;Materials/Obsidian.xml;Materials/Ember.xml" />
+				<attribute name="Material" value="Material;Materials/Steel.xml;Materials/Copper.xml;Materials/Gunmetal.xml;Materials/DiaGlass.xml;Materials/Rubber.xml;Materials/Emerald.xml;Materials/Beam.xml;Materials/Plasma.xml;Materials/Gold.xml;Materials/Obsidian.xml;Materials/Ember.xml;Materials/Saltplate.xml;Materials/Seedlight.xml;Materials/TideBronze.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="126" />
 				<attribute name="Shadow Distance" value="84" />
@@ -8386,8 +8386,8 @@
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables">
-				<variant hash="485850885" type="Vector3" value="-137.022827 -52.7675323 -92.9268417" />
-				<variant hash="485326103" type="Vector3" value="107.642258 10.7437 137.016922" />
+				<variant hash="485850885" type="Vector3" value="-137.315445 -53.0522308 -93.2035522" />
+				<variant hash="485326103" type="Vector3" value="107.900513 11.0197353 137.284561" />
 			</attribute>
 			<component type="GpuInstancedMesh" id="641">
 				<attribute name="Model" value="Model;Models/Kelp.mdl" />
@@ -8408,8 +8408,8 @@
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables">
-				<variant hash="485850885" type="Vector3" value="-117.898338 -33.6973953 -74.2068405" />
-				<variant hash="485326103" type="Vector3" value="91.0474091 1.29074192 106.907738" />
+				<variant hash="485850885" type="Vector3" value="-121.277527 -37.780571 -78.0209045" />
+				<variant hash="485326103" type="Vector3" value="95.0098495 4.81387997 110.902832" />
 			</attribute>
 			<component type="GpuInstancedMesh" id="642">
 				<attribute name="Model" value="Model;Models/Fans.mdl" />
@@ -8418,7 +8418,8 @@
 				<attribute name="Thinning Distance" value="33" />
 				<attribute name="Thinning Stride" value="3" />
 				<attribute name="Shadow Min LOD Level" value="1" />
-				<attribute name="Shadow Mask" value="31" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Shadow Mask" value="19" />
 			</component>
 		</node>
 		<node id="427">
@@ -8429,8 +8430,8 @@
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables">
-				<variant hash="485850885" type="Vector3" value="-120.85154 -32.7968521 -20.9251518" />
-				<variant hash="485326103" type="Vector3" value="91.1571045 4.39331436 120.283936" />
+				<variant hash="485850885" type="Vector3" value="-127.768318 -39.7136307 -27.8878422" />
+				<variant hash="485326103" type="Vector3" value="98.3034286 11.2029781 127.093605" />
 			</attribute>
 			<component type="GpuInstancedMesh" id="643">
 				<attribute name="Model" value="Model;Models/Fry.mdl" />
@@ -8450,8 +8451,8 @@
 			<attribute name="Rotation" value="1 0 0 0" />
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables">
-				<variant hash="485850885" type="Vector3" value="-66.3284378 -15.8619728 -11.2301168" />
-				<variant hash="485326103" type="Vector3" value="14.3642578 0.397793055 115.841774" />
+				<variant hash="485850885" type="Vector3" value="-68.2769928 -17.8254681 -13.1519928" />
+				<variant hash="485326103" type="Vector3" value="16.3020306 2.35511732 117.645584" />
 			</attribute>
 			<component type="GpuInstancedMesh" id="644">
 				<attribute name="Model" value="Model;Models/Drift.mdl" />
@@ -8695,7 +8696,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="655">
 				<attribute name="Model" value="Model;Models/Caisson.mdl" />
-				<attribute name="Material" value="Material;Materials/Slate.xml;Materials/Emerald.xml;Materials/Copper.xml;Materials/Beam.xml;Materials/Steel.xml;Materials/Gold.xml;Materials/Ivory.xml;Materials/Gunmetal.xml" />
+				<attribute name="Material" value="Material;Materials/Slate.xml;Materials/Emerald.xml;Materials/Copper.xml;Materials/Beam.xml;Materials/Steel.xml;Materials/Gold.xml;Materials/Ivory.xml;Materials/Gunmetal.xml;Materials/Saltplate.xml;Materials/TideBronze.xml;Materials/Seedlight.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="98" />
 				<attribute name="Shadow Distance" value="72" />
@@ -8723,7 +8724,7 @@
 				<attribute name="Variables" />
 				<component type="StaticModel" id="656">
 					<attribute name="Model" value="Model;Models/Escapement.mdl" />
-					<attribute name="Material" value="Material;Materials/Copper.xml;Materials/Gold.xml;Materials/Beam.xml;Materials/Ivory.xml" />
+					<attribute name="Material" value="Material;Materials/Copper.xml;Materials/Gold.xml;Materials/Beam.xml;Materials/Ivory.xml;Materials/TideBronze.xml;Materials/Saltplate.xml;Materials/Seedlight.xml" />
 					<attribute name="Cast Shadows" value="true" />
 					<attribute name="Draw Distance" value="98" />
 					<attribute name="Shadow Distance" value="72" />
@@ -8748,7 +8749,7 @@
 			<attribute name="Variables" />
 			<component type="StaticModel" id="661">
 				<attribute name="Model" value="Model;Models/Caisson.mdl" />
-				<attribute name="Material" value="Material;Materials/Slate.xml;Materials/Emerald.xml;Materials/Copper.xml;Materials/Beam.xml;Materials/Steel.xml;Materials/Gold.xml;Materials/Ivory.xml;Materials/Gunmetal.xml" />
+				<attribute name="Material" value="Material;Materials/Slate.xml;Materials/Emerald.xml;Materials/Copper.xml;Materials/Beam.xml;Materials/Steel.xml;Materials/Gold.xml;Materials/Ivory.xml;Materials/Gunmetal.xml;Materials/Saltplate.xml;Materials/TideBronze.xml;Materials/Seedlight.xml" />
 				<attribute name="Cast Shadows" value="true" />
 				<attribute name="Draw Distance" value="98" />
 				<attribute name="Shadow Distance" value="72" />
@@ -8776,7 +8777,7 @@
 				<attribute name="Variables" />
 				<component type="StaticModel" id="662">
 					<attribute name="Model" value="Model;Models/Escapement.mdl" />
-					<attribute name="Material" value="Material;Materials/Copper.xml;Materials/Gold.xml;Materials/Beam.xml;Materials/Ivory.xml" />
+					<attribute name="Material" value="Material;Materials/Copper.xml;Materials/Gold.xml;Materials/Beam.xml;Materials/Ivory.xml;Materials/TideBronze.xml;Materials/Saltplate.xml;Materials/Seedlight.xml" />
 					<attribute name="Cast Shadows" value="true" />
 					<attribute name="Draw Distance" value="98" />
 					<attribute name="Shadow Distance" value="72" />
@@ -9572,15 +9573,15 @@
 			<attribute name="Scale" value="1 1 1" />
 			<attribute name="Variables" />
 			<component type="AnimatedModel" id="708">
-				<attribute name="Model" value="Model;Models/Strider.mdl" />
-				<attribute name="Material" value="Material;Materials/Carbon.xml;Materials/Alloy.xml;Materials/Nacre.xml;Materials/Zest.xml;Materials/Chrome.xml;Materials/Jet.xml;Materials/Cerulean.xml;Materials/Hose.xml;Materials/Oculus.xml;Materials/Strontium.xml" />
+				<attribute name="Model" value="Model;Models/Pursuer.mdl" />
+				<attribute name="Material" value="Material;Materials/Carbon.xml;Materials/Jet.xml;Materials/Alloy.xml;Materials/Zest.xml;Materials/Nacre.xml;Materials/Strontium.xml;Materials/Hose.xml;Materials/Chrome.xml;Materials/Oculus.xml;Materials/Cerulean.xml" />
 				<attribute name="Cast Shadows" value="true" />
 			</component>
 			<node id="16777241">
 				<attribute name="Is Enabled" value="true" />
 				<attribute name="Name" value="Hull" />
 				<attribute name="Tags" />
-				<attribute name="Position" value="0 1.49000001 0" />
+				<attribute name="Position" value="0 1.26999998 0" />
 				<attribute name="Rotation" value="1 0 0 0" />
 				<attribute name="Scale" value="1 1 1" />
 				<attribute name="Variables" />
@@ -9588,7 +9589,7 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Neck" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0 0.165000007 0.681999981" />
+					<attribute name="Position" value="0 0.0109999999 0.796000004" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
@@ -9596,7 +9597,7 @@
 						<attribute name="Is Enabled" value="true" />
 						<attribute name="Name" value="Skull" />
 						<attribute name="Tags" />
-						<attribute name="Position" value="0 0.630999982 0.49000001" />
+						<attribute name="Position" value="0 -0.0710000023 0.532000005" />
 						<attribute name="Rotation" value="1 0 0 0" />
 						<attribute name="Scale" value="1 1 1" />
 						<attribute name="Variables" />
@@ -9604,7 +9605,7 @@
 							<attribute name="Is Enabled" value="true" />
 							<attribute name="Name" value="PinnaL" />
 							<attribute name="Tags" />
-							<attribute name="Position" value="-0.184 0.0989999995 -0.0130000003" />
+							<attribute name="Position" value="-0.342000008 -0.101000004 0.181999996" />
 							<attribute name="Rotation" value="1 0 0 0" />
 							<attribute name="Scale" value="1 1 1" />
 							<attribute name="Variables" />
@@ -9613,7 +9614,7 @@
 							<attribute name="Is Enabled" value="true" />
 							<attribute name="Name" value="PinnaR" />
 							<attribute name="Tags" />
-							<attribute name="Position" value="0.184 0.0989999995 -0.0130000003" />
+							<attribute name="Position" value="0.342000008 -0.101000004 0.181999996" />
 							<attribute name="Rotation" value="1 0 0 0" />
 							<attribute name="Scale" value="1 1 1" />
 							<attribute name="Variables" />
@@ -9624,16 +9625,16 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Tail" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0 0.239999995 -0.947000027" />
+					<attribute name="Position" value="0 0.123000003 -0.967000008" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
 				</node>
 				<node id="16777247">
 					<attribute name="Is Enabled" value="true" />
-					<attribute name="Name" value="Saddle" />
+					<attribute name="Name" value="Crest" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0 0.444000006 -0.143999994" />
+					<attribute name="Position" value="0 0.547999978 0.39199999" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
@@ -9642,7 +9643,7 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Hip1" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="-0.368999988 0 0.640999973" />
+					<attribute name="Position" value="-0.483999997 0.0549999997 0.574000001" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
@@ -9650,7 +9651,7 @@
 						<attribute name="Is Enabled" value="true" />
 						<attribute name="Name" value="Knee1" />
 						<attribute name="Tags" />
-						<attribute name="Position" value="-0.0350000001 -0.656000018 0.222000003" />
+						<attribute name="Position" value="-0.0340000018 -0.560000002 0.317000002" />
 						<attribute name="Rotation" value="1 0 0 0" />
 						<attribute name="Scale" value="1 1 1" />
 						<attribute name="Variables" />
@@ -9658,7 +9659,7 @@
 							<attribute name="Is Enabled" value="true" />
 							<attribute name="Name" value="Hoof1" />
 							<attribute name="Tags" />
-							<attribute name="Position" value="-0.00800000038 -0.632000029 -0.228" />
+							<attribute name="Position" value="-0.0410000011 -0.56099999 -0.225999996" />
 							<attribute name="Rotation" value="1 0 0 0" />
 							<attribute name="Scale" value="1 1 1" />
 							<attribute name="Variables" />
@@ -9669,7 +9670,7 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Hip2" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0.368999988 0 0.640999973" />
+					<attribute name="Position" value="0.483999997 0.0549999997 0.574000001" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
@@ -9677,7 +9678,7 @@
 						<attribute name="Is Enabled" value="true" />
 						<attribute name="Name" value="Knee2" />
 						<attribute name="Tags" />
-						<attribute name="Position" value="0.0350000001 -0.656000018 0.222000003" />
+						<attribute name="Position" value="0.0340000018 -0.560000002 0.317000002" />
 						<attribute name="Rotation" value="1 0 0 0" />
 						<attribute name="Scale" value="1 1 1" />
 						<attribute name="Variables" />
@@ -9685,7 +9686,7 @@
 							<attribute name="Is Enabled" value="true" />
 							<attribute name="Name" value="Hoof2" />
 							<attribute name="Tags" />
-							<attribute name="Position" value="0.00800000038 -0.632000029 -0.228" />
+							<attribute name="Position" value="0.0410000011 -0.56099999 -0.225999996" />
 							<attribute name="Rotation" value="1 0 0 0" />
 							<attribute name="Scale" value="1 1 1" />
 							<attribute name="Variables" />
@@ -9696,7 +9697,7 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Hip3" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="-0.30399999 0.057 -0.730000019" />
+					<attribute name="Position" value="-0.354000002 -0.0350000001 -0.734000027" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
@@ -9704,7 +9705,7 @@
 						<attribute name="Is Enabled" value="true" />
 						<attribute name="Name" value="Knee3" />
 						<attribute name="Tags" />
-						<attribute name="Position" value="-0.0350000001 -0.649999976 -0.345999986" />
+						<attribute name="Position" value="-0.0340000018 -0.460000008 -0.368999988" />
 						<attribute name="Rotation" value="1 0 0 0" />
 						<attribute name="Scale" value="1 1 1" />
 						<attribute name="Variables" />
@@ -9712,7 +9713,7 @@
 							<attribute name="Is Enabled" value="true" />
 							<attribute name="Name" value="Hoof3" />
 							<attribute name="Tags" />
-							<attribute name="Position" value="-0.00800000038 -0.691999972 0.240999997" />
+							<attribute name="Position" value="-0.0410000011 -0.574000001 0.266000003" />
 							<attribute name="Rotation" value="1 0 0 0" />
 							<attribute name="Scale" value="1 1 1" />
 							<attribute name="Variables" />
@@ -9723,7 +9724,7 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Hip4" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0.30399999 0.057 -0.730000019" />
+					<attribute name="Position" value="0.354000002 -0.0350000001 -0.734000027" />
 					<attribute name="Rotation" value="1 0 0 0" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
@@ -9731,7 +9732,7 @@
 						<attribute name="Is Enabled" value="true" />
 						<attribute name="Name" value="Knee4" />
 						<attribute name="Tags" />
-						<attribute name="Position" value="0.0350000001 -0.649999976 -0.345999986" />
+						<attribute name="Position" value="0.0340000018 -0.460000008 -0.368999988" />
 						<attribute name="Rotation" value="1 0 0 0" />
 						<attribute name="Scale" value="1 1 1" />
 						<attribute name="Variables" />
@@ -9739,7 +9740,7 @@
 							<attribute name="Is Enabled" value="true" />
 							<attribute name="Name" value="Hoof4" />
 							<attribute name="Tags" />
-							<attribute name="Position" value="0.00800000038 -0.691999972 0.240999997" />
+							<attribute name="Position" value="0.0410000011 -0.574000001 0.266000003" />
 							<attribute name="Rotation" value="1 0 0 0" />
 							<attribute name="Scale" value="1 1 1" />
 							<attribute name="Variables" />
@@ -9750,8 +9751,8 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Tank1" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="-0.416999996 0.0780000016 -0.689999998" />
-					<attribute name="Rotation" value="0.561096 -0.158471 -0.812333 0.0131722" />
+					<attribute name="Position" value="-0.47299999 0.178000003 -0.639999986" />
+					<attribute name="Rotation" value="0.591071 -0.168959 -0.788271 -0.0267604" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
 				</node>
@@ -9759,8 +9760,8 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Plate1" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="-0.644438446 0.116851754 -0.781891048" />
-					<attribute name="Rotation" value="0.561096 -0.158471 -0.812333 0.0131722" />
+					<attribute name="Position" value="-0.718303919 0.242308632 -0.719703972" />
+					<attribute name="Rotation" value="0.591071 -0.168959 -0.788271 -0.0267604" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
 				</node>
@@ -9768,8 +9769,8 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Tank2" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0.416999996 0.0780000016 -0.689999998" />
-					<attribute name="Rotation" value="0.561096 -0.158471 0.812333 -0.0131722" />
+					<attribute name="Position" value="0.47299999 0.178000003 -0.639999986" />
+					<attribute name="Rotation" value="0.591071 -0.168959 0.788271 0.0267604" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
 				</node>
@@ -9777,8 +9778,8 @@
 					<attribute name="Is Enabled" value="true" />
 					<attribute name="Name" value="Plate2" />
 					<attribute name="Tags" />
-					<attribute name="Position" value="0.644438386 0.116851747 -0.781891108" />
-					<attribute name="Rotation" value="0.561096 -0.158471 0.812333 -0.0131722" />
+					<attribute name="Position" value="0.718303919 0.242308632 -0.719703972" />
+					<attribute name="Rotation" value="0.591071 -0.168959 0.788271 0.0267604" />
 					<attribute name="Scale" value="1 1 1" />
 					<attribute name="Variables" />
 				</node>
@@ -16623,6 +16624,1426 @@
 			<component type="RigidBody" id="1465">
 				<attribute name="Friction" value="0.83" />
 				<attribute name="Collision Mask" value="65487" />
+			</component>
+		</node>
+	</node>
+	<node id="508">
+		<attribute name="Is Enabled" value="true" />
+		<attribute name="Name" value="Chestnuts" />
+		<attribute name="Tags" />
+		<attribute name="Position" value="0 0 0" />
+		<attribute name="Rotation" value="1 0 0 0" />
+		<attribute name="Scale" value="1 1 1" />
+		<attribute name="Variables" />
+		<node id="509">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut1_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-28.8999996 -5.28999996 5.67000008" />
+			<attribute name="Rotation" value="0.348274 0 0.937393 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1466">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="510">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut1_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-28.2110519 -5.8267045 7.29933548" />
+			<attribute name="Rotation" value="0.474604 0 0.880199 0" />
+			<attribute name="Scale" value="0.860041797 0.860041797 0.860041797" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1467">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="511">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut1_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-29.7161732 -5.53490496 6.62354088" />
+			<attribute name="Rotation" value="-0.324113 0 0.946018 -0" />
+			<attribute name="Scale" value="1.00947142 1.00947142 1.00947142" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1468">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="512">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut1_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-27.5997505 -5.14120722 8.59320545" />
+			<attribute name="Rotation" value="-0.360646 0 0.932703 -0" />
+			<attribute name="Scale" value="0.912677407 0.912677407 0.912677407" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1469">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="513">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut1_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-30.3756886 -5.14739084 7.98858213" />
+			<attribute name="Rotation" value="-0.0487736 0 0.99881 -0" />
+			<attribute name="Scale" value="1.01176083 1.01176083 1.01176083" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1470">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="514">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut2_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-36.7999992 -8.43000031 10.3000002" />
+			<attribute name="Rotation" value="-0.0791033 0 0.996866 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1471">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="515">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut2_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-36.3891258 -8.32614517 11.9081144" />
+			<attribute name="Rotation" value="-0.0500754 0 0.998745 -0" />
+			<attribute name="Scale" value="0.9472211 0.9472211 0.9472211" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1472">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="516">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut2_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-37.3625183 -9.14807892 11.2255497" />
+			<attribute name="Rotation" value="-0.31447 0 0.949267 -0" />
+			<attribute name="Scale" value="1.01151788 1.01151788 1.01151788" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1473">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="517">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut2_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-34.4910851 -8.95408249 13.3270559" />
+			<attribute name="Rotation" value="-0.118325 0 0.992975 -0" />
+			<attribute name="Scale" value="0.798948824 0.798948824 0.798948824" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1474">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="518">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut2_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-38.8806 -8.14726162 12.591218" />
+			<attribute name="Rotation" value="-0.101695 0 0.994816 -0" />
+			<attribute name="Scale" value="0.7902565 0.7902565 0.7902565" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1475">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="519">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut2_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-36.1957817 -9.03774643 14.6234989" />
+			<attribute name="Rotation" value="-0.273129 0 0.961977 -0" />
+			<attribute name="Scale" value="1.05704796 1.05704796 1.05704796" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1476">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="520">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut3_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-21.3999996 -7.15999985 10.8400002" />
+			<attribute name="Rotation" value="0.178575 0 0.983926 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1477">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="521">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut3_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-20.5341625 -6.96545553 12.4784384" />
+			<attribute name="Rotation" value="0.424543 0 0.905408 0" />
+			<attribute name="Scale" value="0.710926235 0.710926235 0.710926235" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1478">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="522">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut3_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-22.2197933 -7.82943249 11.8584957" />
+			<attribute name="Rotation" value="0.464912 0 0.885357 0" />
+			<attribute name="Scale" value="1.05084813 1.05084813 1.05084813" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1479">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="523">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut3_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-19.5267925 -7.33914471 13.836113" />
+			<attribute name="Rotation" value="0.469966 0 0.882685 0" />
+			<attribute name="Scale" value="0.927210748 0.927210748 0.927210748" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1480">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="524">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut3_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-23.2498589 -6.52546501 13.1283264" />
+			<attribute name="Rotation" value="0.17774 0 0.984077 0" />
+			<attribute name="Scale" value="1.01664925 1.01664925 1.01664925" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1481">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="525">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut4_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-35.7000008 -7.23999977 18.1000004" />
+			<attribute name="Rotation" value="0.0253435 0 0.999679 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1482">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="526">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut4_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-34.12714 -6.54051542 19.7398643" />
+			<attribute name="Rotation" value="-0.361562 0 0.932348 -0" />
+			<attribute name="Scale" value="0.780623794 0.780623794 0.780623794" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1483">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="527">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut4_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-37.4103088 -6.76297235 19.0721817" />
+			<attribute name="Rotation" value="0.369294 0 0.929313 0" />
+			<attribute name="Scale" value="0.751712561 0.751712561 0.751712561" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1484">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="528">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut4_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-34.6422997 -7.06442499 21.0785751" />
+			<attribute name="Rotation" value="0.0965872 0 0.995324 0" />
+			<attribute name="Scale" value="0.966666102 0.966666102 0.966666102" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1485">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="529">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut4_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-36.6528969 -6.39902544 20.4349728" />
+			<attribute name="Rotation" value="0.237825 0 0.971308 0" />
+			<attribute name="Scale" value="1.05186975 1.05186975 1.05186975" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1486">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="530">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-29.8299999 -5.76000023 23.3999996" />
+			<attribute name="Rotation" value="-0.299669 0 0.954043 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1487">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="531">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-27.6447067 -5.3757534 25.0842285" />
+			<attribute name="Rotation" value="-0.308963 0 0.951074 -0" />
+			<attribute name="Scale" value="0.820266962 0.820266962 0.820266962" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1488">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="532">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-31.967823 -5.00509071 24.3636837" />
+			<attribute name="Rotation" value="-0.0478646 0 0.998854 -0" />
+			<attribute name="Scale" value="0.791720092 0.791720092 0.791720092" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1489">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="533">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-29.3744354 -5.0195322 26.3395557" />
+			<attribute name="Rotation" value="0.345011 0 0.938599 0" />
+			<attribute name="Scale" value="1.00671387 1.00671387 1.00671387" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1490">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="534">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-30.305439 -6.26856947 25.727375" />
+			<attribute name="Rotation" value="0.329843 0 0.944036 0" />
+			<attribute name="Scale" value="0.946642995 0.946642995 0.946642995" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1491">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="535">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-28.0836258 -5.67404318 27.6731739" />
+			<attribute name="Rotation" value="-0.1914 0 0.981512 -0" />
+			<attribute name="Scale" value="0.818579674 0.818579674 0.818579674" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1492">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="536">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut5_7" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-31.8130989 -6.19569826 27.0043755" />
+			<attribute name="Rotation" value="0.436675 0 0.899619 0" />
+			<attribute name="Scale" value="0.698723376 0.698723376 0.698723376" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1493">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="537">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut6_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-15.21 -6.46000004 25.6299992" />
+			<attribute name="Rotation" value="0.194418 0 0.980919 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1494">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="538">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut6_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-13.435256 -6.2952857 27.3069992" />
+			<attribute name="Rotation" value="0.42878 0 0.903409 0" />
+			<attribute name="Scale" value="0.991950214 0.991950214 0.991950214" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1495">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="539">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut6_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-16.6110668 -7.12277174 26.668169" />
+			<attribute name="Rotation" value="0.190791 0 0.981631 0" />
+			<attribute name="Scale" value="0.875665784 0.875665784 0.875665784" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1496">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="540">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut6_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-14.6148233 -6.53216267 28.5792503" />
+			<attribute name="Rotation" value="0.202749 0 0.979231 0" />
+			<attribute name="Scale" value="1.03578103 1.03578103 1.03578103" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1497">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="541">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut6_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-15.8717375 -7.19829845 27.9261646" />
+			<attribute name="Rotation" value="0.371065 0 0.928607 0" />
+			<attribute name="Scale" value="0.845157206 0.845157206 0.845157206" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1498">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="542">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut6_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-13.5227985 -6.83919477 29.8792133" />
+			<attribute name="Rotation" value="0.401644 0 0.915796 0" />
+			<attribute name="Scale" value="0.779222131 0.779222131 0.779222131" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1499">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="543">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut7_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-26.5499992 -13.8699999 16.8199997" />
+			<attribute name="Rotation" value="-0.113816 0 0.993502 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1500">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="544">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut7_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-25.7369041 -13.6605577 18.4327545" />
+			<attribute name="Rotation" value="-0.352742 0 0.935721 -0" />
+			<attribute name="Scale" value="0.934530377 0.934530377 0.934530377" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1501">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="545">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut7_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-27.4351768 -13.4008598 17.8212929" />
+			<attribute name="Rotation" value="-0.12833 0 0.991731 -0" />
+			<attribute name="Scale" value="0.75538069 0.75538069 0.75538069" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1502">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="546">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut7_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-25.0284863 -13.0831366 19.8438263" />
+			<attribute name="Rotation" value="-0.0705774 0 0.997506 -0" />
+			<attribute name="Scale" value="1.0243088 1.0243088 1.0243088" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1503">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="547">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut7_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-27.8255291 -13.0324125 19.1382275" />
+			<attribute name="Rotation" value="0.316589 0 0.948563 0" />
+			<attribute name="Scale" value="0.715809882 0.715809882 0.715809882" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1504">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="548">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut8_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-20.0300007 -8.43999958 35.4799995" />
+			<attribute name="Rotation" value="0.247237 0 0.968955 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1505">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="549">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut8_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-19.4731274 -8.13733959 37.1880264" />
+			<attribute name="Rotation" value="-0.355085 0 0.934834 -0" />
+			<attribute name="Scale" value="0.737523079 0.737523079 0.737523079" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1506">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="550">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut8_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-20.5343685 -8.57045841 36.4485588" />
+			<attribute name="Rotation" value="-0.316645 0 0.948544 -0" />
+			<attribute name="Scale" value="1.02824306 1.02824306 1.02824306" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1507">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="551">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut8_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-17.8688202 -7.68337393 38.4949341" />
+			<attribute name="Rotation" value="-0.321235 0 0.947 -0" />
+			<attribute name="Scale" value="1.0252614 1.0252614 1.0252614" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1508">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="552">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut9_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-40.4700012 -8.11999989 30.3600006" />
+			<attribute name="Rotation" value="0.141075 0 0.989999 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1509">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="553">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut9_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-39.8791962 -8.61923695 31.9511871" />
+			<attribute name="Rotation" value="-0.317113 0 0.948388 -0" />
+			<attribute name="Scale" value="0.851548135 0.851548135 0.851548135" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1510">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="554">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut9_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-41.0745888 -8.1496172 31.4024868" />
+			<attribute name="Rotation" value="0.0751779 0 0.99717 0" />
+			<attribute name="Scale" value="0.954869807 0.954869807 0.954869807" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1511">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="555">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut9_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-38.7861977 -8.60390186 33.2969704" />
+			<attribute name="Rotation" value="-0.382292 0 0.924041 -0" />
+			<attribute name="Scale" value="0.953294754 0.953294754 0.953294754" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1512">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="556">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut9_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-42.3316574 -8.62157822 32.6716614" />
+			<attribute name="Rotation" value="-0.345083 0 0.938572 -0" />
+			<attribute name="Scale" value="0.97520113 0.97520113 0.97520113" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1513">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="557">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut9_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-39.9393311 -8.40214825 34.6800423" />
+			<attribute name="Rotation" value="0.168478 0 0.985705 0" />
+			<attribute name="Scale" value="0.815487564 0.815487564 0.815487564" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1514">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="558">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut10_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-17.2800007 -8.27999973 69.6500015" />
+			<attribute name="Rotation" value="-0.126172 0 0.992008 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1515">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="559">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut10_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-16.0361748 -7.79959297 71.2576447" />
+			<attribute name="Rotation" value="-0.340577 0 0.940217 -0" />
+			<attribute name="Scale" value="1.00558543 1.00558543 1.00558543" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1516">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="560">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut10_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-18.7693424 -8.24223232 70.6255798" />
+			<attribute name="Rotation" value="0.352801 0 0.935698 0" />
+			<attribute name="Scale" value="0.859590709 0.859590709 0.859590709" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1517">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="561">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut10_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-16.1531105 -7.57604456 72.5890732" />
+			<attribute name="Rotation" value="0.263565 0 0.964642 0" />
+			<attribute name="Scale" value="0.863699973 0.863699973 0.863699973" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1518">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="562">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut10_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-18.6206226 -8.38523102 71.9341965" />
+			<attribute name="Rotation" value="0.357677 0 0.933845 0" />
+			<attribute name="Scale" value="0.72686255 0.72686255 0.72686255" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1519">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="563">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut10_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-16.1740837 -7.56456947 73.983551" />
+			<attribute name="Rotation" value="0.179064 0 0.983837 0" />
+			<attribute name="Scale" value="0.744616389 0.744616389 0.744616389" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1520">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="564">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut11_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-34.8499985 -7.19000006 72.5100021" />
+			<attribute name="Rotation" value="-0.345523 0 0.93841 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1521">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="565">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut11_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-32.7778015 -7.34832239 74.1812592" />
+			<attribute name="Rotation" value="0.145288 0 0.989389 0" />
+			<attribute name="Scale" value="0.88014251 0.88014251 0.88014251" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1522">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="566">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut11_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-36.9051704 -7.68912554 73.4816284" />
+			<attribute name="Rotation" value="-0.263851 0 0.964563 -0" />
+			<attribute name="Scale" value="0.935579717 0.935579717 0.935579717" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1523">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="567">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut11_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-34.3507576 -7.47374535 75.4263" />
+			<attribute name="Rotation" value="-0.267389 0 0.963589 -0" />
+			<attribute name="Scale" value="0.756631315 0.756631315 0.756631315" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1524">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="568">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut11_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-35.3983345 -7.22588205 74.8465271" />
+			<attribute name="Rotation" value="-0.0252886 0 0.99968 -0" />
+			<attribute name="Scale" value="0.920868456 0.920868456 0.920868456" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1525">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="569">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-16.3799992 -8.52000046 90.1699982" />
+			<attribute name="Rotation" value="-0.0984681 0 0.99514 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1526">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="570">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-14.7675371 -8.76968098 91.785553" />
+			<attribute name="Rotation" value="0.224638 0 0.974442 0" />
+			<attribute name="Scale" value="0.99369204 0.99369204 0.99369204" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1527">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="571">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-18.4384937 -7.78161383 91.1126938" />
+			<attribute name="Rotation" value="0.085553 0 0.996334 0" />
+			<attribute name="Scale" value="0.94128722 0.94128722 0.94128722" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1528">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="572">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-15.8259277 -9.06536484 93.1585236" />
+			<attribute name="Rotation" value="0.464852 0 0.885388 0" />
+			<attribute name="Scale" value="0.733714104 0.733714104 0.733714104" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1529">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="573">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-16.8689098 -7.68996239 92.5024719" />
+			<attribute name="Rotation" value="-0.0988339 0 0.995104 -0" />
+			<attribute name="Scale" value="1.00219536 1.00219536 1.00219536" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1530">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="574">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-14.1719704 -8.04885197 94.498703" />
+			<attribute name="Rotation" value="-0.292245 0 0.956343 -0" />
+			<attribute name="Scale" value="0.769784749 0.769784749 0.769784749" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1531">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="575">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut12_7" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-18.2674122 -7.76343107 93.8148346" />
+			<attribute name="Rotation" value="0.306919 0 0.951736 0" />
+			<attribute name="Scale" value="0.780372739 0.780372739 0.780372739" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1532">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="576">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut13_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-34.2099991 -8.22999954 91.6299973" />
+			<attribute name="Rotation" value="-0.0379896 0 0.999278 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1533">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="577">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut13_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-33.0610352 -8.51032352 93.287796" />
+			<attribute name="Rotation" value="0.314112 0 0.949386 0" />
+			<attribute name="Scale" value="0.728004992 0.728004992 0.728004992" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1534">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="578">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut13_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-35.1745567 -8.99697208 92.66642" />
+			<attribute name="Rotation" value="-0.339646 0 0.940553 -0" />
+			<attribute name="Scale" value="0.915620565 0.915620565 0.915620565" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1535">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="579">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut13_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-32.9218216 -8.69382477 94.6584473" />
+			<attribute name="Rotation" value="-0.0912025 0 0.995832 -0" />
+			<attribute name="Scale" value="0.697486222 0.697486222 0.697486222" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1536">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="580">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut13_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-35.1039772 -7.35262299 94.0004196" />
+			<attribute name="Rotation" value="-0.33473 0 0.942314 -0" />
+			<attribute name="Scale" value="0.758425534 0.758425534 0.758425534" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1537">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="581">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut13_6" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-32.8013039 -7.95397854 95.8868179" />
+			<attribute name="Rotation" value="-0.225616 0 0.974216 -0" />
+			<attribute name="Scale" value="0.735628664 0.735628664 0.735628664" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1538">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="582">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut14_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-23.3899994 -8.51000023 110.309998" />
+			<attribute name="Rotation" value="0.0140344 0 0.999901 0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1539">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="583">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut14_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-22.951498 -8.07528496 111.899864" />
+			<attribute name="Rotation" value="0.176069 0 0.984378 0" />
+			<attribute name="Scale" value="0.738714278 0.738714278 0.738714278" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1540">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="584">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut14_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-24.0057011 -8.86515331 111.251083" />
+			<attribute name="Rotation" value="0.281935 0 0.959433 0" />
+			<attribute name="Scale" value="0.74939847 0.74939847 0.74939847" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1541">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="585">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut14_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-21.8692741 -8.76990891 113.231674" />
+			<attribute name="Rotation" value="0.38351 0 0.923536 0" />
+			<attribute name="Scale" value="0.749665856 0.749665856 0.749665856" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1542">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="586">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut14_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-25.1032562 -8.1493721 112.632668" />
+			<attribute name="Rotation" value="-0.230856 0 0.972988 -0" />
+			<attribute name="Scale" value="0.930282891 0.930282891 0.930282891" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1543">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="587">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut15_1" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-25.3099995 -8.31000042 132.179993" />
+			<attribute name="Rotation" value="-0.206803 0 0.978383 -0" />
+			<attribute name="Scale" value="1.22000003 1.22000003 1.22000003" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1544">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="588">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut15_2" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-24.6912136 -7.98411751 133.851654" />
+			<attribute name="Rotation" value="-0.0981231 0 0.995174 -0" />
+			<attribute name="Scale" value="0.818992794 0.818992794 0.818992794" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1545">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="589">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut15_3" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-25.9612465 -8.76840115 133.129898" />
+			<attribute name="Rotation" value="0.152573 0 0.988292 0" />
+			<attribute name="Scale" value="0.988143146 0.988143146 0.988143146" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1546">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="590">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut15_4" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-23.1335926 -8.72222805 135.187454" />
+			<attribute name="Rotation" value="-0.0340978 0 0.999418 -0" />
+			<attribute name="Scale" value="0.844777465 0.844777465 0.844777465" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1547">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
+			</component>
+		</node>
+		<node id="591">
+			<attribute name="Is Enabled" value="true" />
+			<attribute name="Name" value="Nut15_5" />
+			<attribute name="Tags" />
+			<attribute name="Position" value="-27.2063351 -7.80964279 134.499832" />
+			<attribute name="Rotation" value="-0.256443 0 0.966559 -0" />
+			<attribute name="Scale" value="0.875064015 0.875064015 0.875064015" />
+			<attribute name="Variables" />
+			<component type="StaticModel" id="1548">
+				<attribute name="Model" value="Model;Models/Puffer.mdl" />
+				<attribute name="Material" value="Material;Materials/Puffer.xml" />
+				<attribute name="Cast Shadows" value="true" />
+				<attribute name="Draw Distance" value="63" />
+				<attribute name="Shadow Distance" value="34" />
+				<attribute name="View Mask" value="1" />
 			</component>
 		</node>
 	</node>

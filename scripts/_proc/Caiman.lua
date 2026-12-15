@@ -14,22 +14,24 @@ local function skull(b)
     fair(b,"Nacre",V(0,.25,.686),1.62,.216,1.261,nil,-.209,-.221,.76,32)
     fair(b,"Zest",V(0,.301,.778),.241,.142,1.147,nil,.29,-.21)
     for s=-1,1,2 do
-        local r=Q(-8,26*s,0)
+        local r=Q(-14,19*s,0)
         hub(b,V(s*.556,-.039,.148),s,.252,.219,true)
         for t=0,2 do
             local c=V((.61+t*.016)*s,.09,.22+.101*t)
             sheet(b,"Nacre",c,.162,.038,.31,Q(29,-s*19,-s*78),-.24,.029,.014)
             box(b,"Cerulean",c+V(.047*s,-.06,.011),.069,.213,.025,.012,Q(-27,s*4,0))
         end
-        local side=V(.432*s,.224,.616)
-        fair(b,"Carbon",side,.38,.423,.661,Q(-13,4*s,0),.114,.023)
-        lens(b,side+V(.065*s,.071,.287),.149,r)
-        vane(b,"Nacre",V(.398*s,.472,.977),side+V(.059*s,.267,-.494),.174,.094,.42,13*s)
-        M.cowl(b,"Zest",side+V(.118*s,.17,-.282),side+V(.084*s,.151,.252),.207,.135,.379,-.09)
-        vane(b,"Nacre",V(.566*s,.435,.52),V(.401*s,.481,1.14),.229,.097,.396,17*s)
-        vane(b,"Zest",V(.616*s,.391,.497),V(.339*s,.449,1.146),.071,.071,.254,22*s)
+        local side=V(.462*s,.347,.783)
+        fair(b,"Nacre",side,.488,.412,.863,r,.028,.015,.74,24,M.vermilion)
+        local pupil=side+r*V(0,0,.418)
+        lens(b,pupil,.171,r)
+        K.ring(b,"Zest",pupil,.226,.024,32,r*V.FORWARD)
+        local hood=pupil+r*V(-s*.057,.164,-.214)
+        fair(b,"Nacre",hood,.651,.151,.72,r*Q(0,0,s*16),-.219,.231,.649,24)
+        vane(b,"Jet",side+V(.029*s,.231,.22),side+V(.249*s,.173,-.731),.321,.101,.67,13*s)
+        M.cowl(b,"Zest",side+V(.193*s,.126,-.351),side+V(.211*s,.141,.27),.067,.072,.379,-.09)
         M.valve(b,V(s*.54,.17,.38),V(s*1.47,.011,1.82),V(s*.15,.13,.069),
-            V.UP,.311,"Nacre","Cerulean")
+            V.UP,.311,"Nacre","Cerulean",M.vermilion)
         M.valve(b,V(s*.711,.1,.88),V(s*.59,.358,2.008),V(s*.18,-.03,0),
             V(-s,.66,0),.173,"Jet","Zest")
         for j=0,8 do
@@ -60,6 +62,9 @@ local function torso(b)
         fair(b,"Alloy",o+V(0,-.244,0),width*.712,.556,1.397)
         for t=0,3 do
             local p=o+V(0,-.43,.52-t*.341)
+            local ridge=p+V(0,.827-.059*j,0)
+            fair(b,"Nacre",ridge,width*.759,.198,.448,Q(-16,0,0),-.113,-.095,.58,16,t==1 and M.vermilion or nil)
+            sheet(b,"Zest",ridge+V(0,.105,.065),.154,.049,.325,Q(-16,0,0),.29,.016)
             sheet(b,t%2==0 and "Nacre" or "Alloy",p,width*.733,.137,.345,Q(-11,0,0),.12,.018,.038)
             for s=-1,1,2 do
                 local a=p+V(width*.465*s,.399,0)
@@ -87,10 +92,11 @@ local function paddle(b,i)
     local fore=i<3
     local size=fore and 1. or .59
     for k=0,5 do
-        local tip=V(s*(2.558-.365*k),.396-.133*k,.617-.476*k)*size
+        local tip=V(s*(2.83-.393*k),.422-.129*k,.657-.551*k)*size
         local camber=V(.213*s,.236-.052*k,.18)*size
         M.valve(b,V(0,0,-.057*k),tip,camber,V.UP,(.34-.015*k)*size,
-            k%3==1 and "Jet" or "Nacre",k%2==0 and "Cerulean" or "Zest")
+            k%3==1 and "Jet" or "Nacre",k%2==0 and "Cerulean" or "Zest",
+            k%3==0 and M.vermilion or (k%3==1 and Color(.038,.44,.709) or nil))
         -- Countermarks on the underside remain visible above a swimmer.
         for j=1,3 do
             local t=.518+j*.107

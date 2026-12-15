@@ -81,7 +81,7 @@ function M.prepare()
     end
     atlas:Add("Impact",768,768,scorch,{distress=.163,roughness=.94})
     atlas:Bake()
-    for _,key in ipairs({"Strider","Caiman","Keeper","K1","K2","K3","Impact"}) do
+    for _,key in ipairs({"Strider","Caiman","Keeper","Pursuer","K1","K2","K3","Impact"}) do
         meshes[key]=atlas:MapUV(atlas:Plane(key,1),key):ToModel()
     end
     M.ink=atlas:CreateSharedMaterial()

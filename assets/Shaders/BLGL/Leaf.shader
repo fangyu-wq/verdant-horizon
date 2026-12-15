@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
 #include "Crown.shaderinc"
+#include "Brush.shaderinc"
 uniform sampler2D leaf_map : source_color,filter_linear_mipmap,repeat_disable;
 uniform sampler2D folds : filter_linear_mipmap, repeat_disable;
 uniform vec3 tint=vec3(.72,.87,.71);
@@ -27,6 +28,7 @@ void vertex() {
     vec2 wind=vec2(.85,-.53)*(.54+.67*sin(gust));
     VERTEX.xz+=bend*vec2(dot(axis,wind),dot(vec2(-axis.y,axis.x),wind));
     VERTEX.y+=bend*(.35*sin(f)+.19*cos(2.77*f+gust));
+    if(canopy<.5) brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,crown.y,.74);
 }
 void fragment() {
     float single=step(1.5,UV.x);

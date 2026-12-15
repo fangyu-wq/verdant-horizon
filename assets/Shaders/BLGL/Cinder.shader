@@ -29,13 +29,16 @@ void fragment(){
     float a=vort(t);
     float b=vort(t*2.36+vec2(-.73*a,a*1.36));
     float c=vort(t*4.16+b);
-    float vortices=.53*a+.34*b+.13*c;
-    float h=(1.0-length(p*vec2(1.18-.18*p.y,1.081)))+vortices-.62;
-    float flux=smoothstep(-.25,.559,h-dissolution*.81);
+    vec2 curl=t+vec2(b-.5,a-.5)*.62;
+    float fine=vort(curl*8.75+vec2(c,a))*.66+vort(curl*19.1-c)*.34;
+    float vortices=.39*a+.31*b+.18*c+.12*fine;
+    float h=1.-length(p*vec2(1.18-.18*p.y,1.081))+1.42*vortices-.929;
+    float flux=smoothstep(.045,.39,h-dissolution*.72);
     float ragged=1.0-smoothstep(.76,.971,length(p));
-    float edge=1.0-smoothstep(.016,.24,abs(h-dissolution*.782));
-    vec3 col=mix(vec3(.37,.014,.001),vec3(1.26,.277,.015),smoothstep(.019,.376,h));
-    col=mix(col,vec3(1.8,1.044,.296),smoothstep(.445,.791,h));
-    ALBEDO=col*COLOR.rgb*(.41+.932*flux+edge*.42);
-    ALPHA=ragged*flux*COLOR.a*zfade;
+    float heat=h+.24*fine-.65*dissolution;
+    vec3 col=mix(vec3(.52,.018,.002),vec3(2.18,.32,.012),smoothstep(.13,.61,heat));
+    col=mix(col,vec3(2.73,1.53,.45),smoothstep(.59,.91,heat));
+    float flame=ragged*flux*COLOR.a*zfade;
+    ALBEDO=col*COLOR.rgb*(.42+fine)*flame;
+    ALPHA=clamp(flame*2.,0.,1.);
 }

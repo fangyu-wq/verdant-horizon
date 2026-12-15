@@ -31,10 +31,19 @@ function Q.run(controller,g,c)
         c.menu=at(.28) or at(2.91) or at(4.73)
         if at(.79) then
             assert(s.menu and not g.player.physics.updateEnabled)
+            press("newrun")
+            press("quit")
+            assert(s.menu and not g.exiting,"First click must not restart or quit")
+            press("index-3")
+        end
+        if at(1.04) then
+            assert(not UI.FindById("journal-1"):IsVisible())
             press("index-2")
+        end
+        if at(1.16) then
             press("journal-4")
         end
-        if at(1.21) then c.z=1. end
+        if at(1.32) then c.z=1. end
         if at(1.52) then press("journal-1") end
         if at(1.84) then c.x=1. end
         if at(2.26) then press("guide") end

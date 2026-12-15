@@ -16,10 +16,10 @@ local function family(key,slots,range,thin,step,scale,casts,radius)
     populations[#populations+1]={name=key,slots=slots,scale=scale,
         range=range,thin=thin,step=step,casts=casts,radius=radius}
 end
-family("Kelp",{"Ribbon"},103,39,3,Vector4(1,1,.145,0),true,.86)
-family("Fans",{"Anthozoa"},83,33,3,Vector4(1,1,.37,0),false,1.11)
-family("Fry",{"Shoal"},78,40,2,Vector4(1,1,.03,0),false,11)
-family("Drift",{"Zooid"},46,25,2,Vector4(1,1,0,0),false,14)
+family("Kelp",{"Ribbon"},103,39,3,Vector4(1,1,.145,0),true,1.27)
+family("Fans",{"Anthozoa"},83,33,3,Vector4(1,1,.37,0),true,1.86)
+family("Fry",{"Shoal"},78,40,2,Vector4(1,1,.03,0),false,23)
+family("Drift",{"Zooid"},46,25,2,Vector4(1,1,0,0),false,44)
 
 family("Ridge",{"Gneiss"},565,320,2,Vector4(1.21,1.01,.29,0),true,1.21)
 family("Scree",{"Basalt"},226,111,2,Vector4(1.17,.97,.48,1),true,1.06)

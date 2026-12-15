@@ -63,18 +63,30 @@ return function()
             end
             return true
         elseif step==7 and n==14 then
-            assert(g.herd[3].defeated and j.coreReady)
+            local keeper=g.herd[3]
+            assert(keeper.defeated and j.coreReady and keeper.wreck)
+            local sleeves=0
+            for _,part in ipairs(g.damage.shards) do
+                local name=part.node.name
+                if (name=="Sleeve" or name=="Port") and part.rigid.mass>0 then sleeves=sleeves+1 end
+            end
+            assert(sleeves==4*keeper.damage,"each cell must leave four physical shell pieces")
+            local crown=keeper.bone.RuffL
+            assert((crown.position-keeper.mesh.skeleton:GetBone("RuffL").initialPosition).length>.1,"crown still attached")
             return done(g,"protocol-read")
         elseif step==8 then
             if repair() then
                 assert(n==12 and not j.coreReady and d.received[3] and j.key and j.warp==0.)
                 assert(not g.herd[3].defeated and p.physics.updateEnabled)
+                assert(not g.herd[3].wreck and #g.damage.shards==0 and #g.damage.failures==0)
+                local crown=g.herd[3].mesh.skeleton:GetBone("RuffL")
+                assert((crown.node.position-crown.initialPosition).length<.001,"detached crown after repair")
                 c.reset=true
                 return done(g,"keeper-restored")
             end
             return true
         elseif step==9 and n==16 then
-            assert(g.network.count==100 and j.coreReady and j.key and g.herd[3].damage==3)
+            assert(g.network.count==100 and j.coreReady and j.key and g.herd[3].damage==3 and g.herd[3].wreck)
             c.reset=true
             return done(g,"recenter")
         elseif step==10 then

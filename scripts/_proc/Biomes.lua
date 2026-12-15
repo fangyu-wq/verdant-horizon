@@ -5,7 +5,8 @@ local V=Vector3
 local min,max,sqrt,abs=math.min,math.max,math.sqrt,math.abs
 local Beam=require "Game.SurveyLight"
 local function channel(a,b) return math.floor(a*255+.5)*256+math.floor(b*255+.5) end
-local wind={Kelp=.39,Fans=.07,Fry=10.2,Drift=12.2,Banyan=.43,Sago=.33,Ginger=.31,Eveningstar=.31,Skipper=15.6,Tidegrass=1.25}
+-- Fry: up to 1.5 m orbit and 1.48 m escape, even at the smallest scale (.147).
+local wind={Kelp=.39,Fans=.94,Fry=21.,Drift=43.,Banyan=.43,Sago=.33,Ginger=.31,Eveningstar=.31,Skipper=15.6,Tidegrass=1.25}
 -- ScatterCS applies scale, then tilt about X, then arbitrary yaw. Use a
 -- vertical cylinder to contain all rotations and all three mesh LODs.
 -- Displacements are bounded in object space by each material's vertex code.

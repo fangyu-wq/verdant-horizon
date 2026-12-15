@@ -11,11 +11,9 @@ local function clamp(x,a,b) return min(b,max(a,x)) end
 -- horizontally so a moving beast doesn't jump at the edge of the title.
 ---@param g ArkSession
 local function cleared(g,x,y,w,pad)
-    local extra=g.flowers.index~=0
-    local left=clamp(((extra and 532 or 472)-x)/80.,0.,1.)
-    local center=clamp((232-abs(x-w*.5))/56.,0.,1.)
-    local crest=g.journey.step==12 and 121 or 62
-    return max(y,pad+max((extra and 165 or 135)*left,crest*center))
+    local left=clamp((492-x)/80.,0.,1.)
+    local center=clamp((247-abs(x-w*.5))/56.,0.,1.)
+    return max(y,pad+max(196*left,(g.journey.visible>0 and 148 or 72)*center))
 end
 
 ---@param camera Camera
@@ -33,94 +31,97 @@ end
 ---@param g ArkSession
 local function herb(v,g,w,h)
     local f=g.flowers
-    if f.index==0 or (g.journey.interactive and not f.ready) or g.player.aiming or g.journey.edge then return false end
+    if f.index==0 or g.journey.detour or g.player.aiming or g.journey.edge then return end
     local i=f.index
     local t=g.age
     local ink=P.aqua
-    local near=f.dist<12. or g.focus.pulse>0 and f.dist<39.
-    if near or f.track then
+    if f.close or g.focus.pulse>0 and f.dist<39. then
         local p=f.flower[i].worldPosition
         local x,y,inView=project(g.orbit.camera,p+V.UP*(f.close and 1.026 or .634),w,h)
         local label=f.name.."   "..string.format("%d m",max(1,floor(f.dist+.5)))
         if f.close then label=f.ready and "E   采集花粉" or "F   唤醒花朵" end
-        if not inView then
-            local dx,dy=x-w*.5,y-h*.5
-            local u=1/max(1.,abs(dx)/(w*.417),abs(dy)/(h*.284))
-            x,y=w*.5+u*dx,h*.5+u*dy
-            if not f.track and not f.close then return false end
-        end
+        if not inView then return end
         x=clamp(x,78,w-78)
         y=cleared(g,x,y-22+2.8*sin(3.*t),w,49)
         P.dot(v,x,y,13,P.ocean,185)
-        for k=1,5 do
-            local a=(k*.4-.1)*pi
-            P.arc(v,x+5.*cos(a),y+5.*sin(a),3.46,a-1.98,a+1.98,ink,251,1.61)
-        end
+        P.floret(v,x,y,11,ink)
         P.gleam(v,x,y,1.78,ink,1.3)
         local width=P.width(v,label,14,.35,true)+20
         P.band(v,x-width*.5,y-45,width,24,P.cove,171,5.)
         P.label(v,x,y-33,label,14,P.ice,P.mid,251,.35,true)
     end
-    return f.track or f.close
 end
 
 ---@param g ArkSession
 local function beacon(v,g,w,h)
     local j=g.journey
     if j.up or (g.player.aiming and not j.edge) or j.step==12 then return end
-    local q=j.point
-    local d=(q-g.player:point()).length
+    local f=g.flowers
+    local q=j.detour and f.flower[f.index].worldPosition+V.UP*.75 or j.point
+    local d=j.detour and f.dist or (q-g.player:point()).length
+    local touch=j.detour and f.ready or not j.detour and j.interactive
+    if j.step==1 and not j.detour and not j.edge and (j.button=="C" or j.button=="") then return end
     local x,y,visible=project(g.orbit.camera,q,w,h)
-    local c=j.edge and P.coral or j.interactive and P.aqua or P.amber
-    y=y-24
+    local c=j.edge and P.coral or (touch or j.detour) and P.aqua or P.amber
+    y=y-46
     local t=g.age
     if not visible then
-        local ax,ay=w*.46,h*.346
+        local ax,ay=w*.442,h*.333
         local dx,dy=x-w*.5,y-h*.5
         local t0=1/max(1.,abs(dx)/ax,abs(dy)/ay)
         x,y=w*.5+dx*t0,h*.5+dy*t0
-        y=cleared(g,x,y,w,42)
+        y=cleared(g,x,y,w,65)
         nvgSave(v)
         nvgTranslate(v,x,y)
         nvgRotate(v,math.atan(dy,dx))
-        P.line(v,11,-6,17,0,P.ink,160,4)
-        P.line(v,17,0,11,6,P.ink,160,4)
-        P.line(v,11,-6,17,0,c,246,1.8)
-        P.line(v,17,0,11,6,c,246,1.8)
+        for i=-1,1,2 do
+            P.line(v,26,9*i,35,0,P.ink,202,5)
+            P.line(v,26,9*i,35,0,c,255,2.7)
+        end
         nvgRestore(v)
     end
-    if visible then y=cleared(g,x,y,w,j.interactive and 24 or 42) end
-    if d<5 and j.step==4 then return end
-    if j.interactive then
-        P.kite(v,x,y,16,18,P.cove,231)
-        P.kite(v,x,y,16,18,c,240,1.71)
-        P.label(v,x,y-1,"E",17,c,P.mid,255,0,true)
-        P.gleam(v,x,y+19,2,c,1.8)
-    else
-        y=y+2.63*sin(3.15*t)
-        P.kite(v,x,y,8.1,10.2,P.ink,137,4.26)
-        P.kite(v,x,y,8.1,10.2,c,248,1.75)
-        P.gleam(v,x,y,2.11,c,1.49)
-        local dist=string.format("%d m",max(1,floor(d+.5)))
-        local width=P.width(v,dist,14,.4,true)+14
-        P.band(v,x-width*.5,y-35,width,22,P.ocean,155,4.)
-        P.label(v,x,y-24,dist,14,P.foam,P.mid,248,.4,true)
+    if d<5 and j.step==4 and g.player.riding then return end
+    if visible then
+        y=cleared(g,x,y+2.5*sin(2.74*t),w,65)
+        P.line(v,x,y+16,x,y+39,P.ink,175,3)
+        P.line(v,x,y+16,x,y+39,c,242,1.4)
+        P.kite(v,x,y+39,3.6,6,c)
     end
+    P.dot(v,x,y,19,P.ocean,222)
+    P.arc(v,x,y,17,0,pi*2,c,235,1.45)
+    local saddle=not j.edge and not j.detour and j.step>=2 and j.step<=4 and not g.player.riding
+    if saddle and visible and g.focus.pulse>0 and g.focus.study[1]>0 and not g.focus.studied[1] then
+        P.arc(v,x,y,22,0,pi*2,P.ocean,221,4)
+        P.arc(v,x,y,22,-pi*.5,pi*(2*g.focus.study[1]-.5),P.aqua,255,2.6)
+    else
+        local wave=(t*.71)%1
+        P.arc(v,x,y,19+wave*11,0,pi*2,c,153*(1-wave)^2,1.4)
+    end
+    if touch then
+        P.label(v,x,y,"E",19,c,P.mid,255,0,true)
+    else
+        if j.detour then P.floret(v,x,y,13,c) else P.crest(v,x,y,23,c) end
+        local dist=string.format("%d m",max(1,floor(d+.5)))
+        local width=P.width(v,dist,16,.4,true)+19
+        P.band(v,x-width*.5,y-51,width,25,P.ocean,202,3)
+        P.label(v,x,y-39,dist,16,P.foam,P.mid,255,.4,true)
+    end
+    return saddle
 end
 
 ---@param g ArkSession
-local function signals(v,g,w,h)
+local function signals(v,g,w,h,saddle)
     local camera=g.orbit.camera
     local p=g.player:point()
     local t=g.age
     for _,watch in ipairs(g.watchers) do
         local a=watch.animal
         local q=a.node.worldPosition
-        if not a.rider and not a.defeated and (p-q).length<51 then
+        if not (saddle and watch.id==1) and not a.rider and not a.defeated and (p-q).length<51 then
             local d=a.alert
             local marked=watch.mark>0 and g.weather.scanFX
             local c=d==2 and P.coral or d==1 and P.amber or P.aqua
-            local top=q+V(0,a.kind=="Keeper" and 5.69 or a.kind=="Strider" and 3.07 or 1.64,0)
+            local top=q+V(0,a.kind=="Keeper" and 5.69 or a.kind=="Strider" and 3.07 or a.spec.height,0)
             local x,y,visible=project(camera,top,w,h)
             local reading=visible and marked and watch.id<=3 and g.focus.pulse>0 and not g.focus.studied[watch.id]
             if visible then
@@ -212,8 +213,14 @@ end
 ---@param g ArkSession
 function R.draw(v,g,w,h)
     if not g.player.active or g.journey.up or g.hp<=0 then return end
-    if not herb(v,g,w,h) then beacon(v,g,w,h) end
-    signals(v,g,w,h)
+    if g.arrival then
+        nvgSave(v)
+        nvgGlobalAlpha(v,P.ease((g.arrival.reveal-.51)/.2))
+    end
+    herb(v,g,w,h)
+    local saddle=beacon(v,g,w,h)
+    signals(v,g,w,h,saddle)
     sight(v,g,w*.5,h*.5)
+    if g.arrival then nvgRestore(v) end
 end
 return R

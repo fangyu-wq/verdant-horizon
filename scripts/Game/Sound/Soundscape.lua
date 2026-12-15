@@ -119,8 +119,14 @@ function M:play(kind,point,id)
     elseif kind=="alarm" then
         local a=self.g.herd[id]
         if a and a.alert>0 then self:emit("signal",point,.721,a.alert==2 and .89 or 1.) end
-    elseif kind=="windup" then self:emit("call",point,1.18,id==3 and .764 or 1.)
-    elseif kind=="strike" and id~=3 then self:emit("hoof",point,.83,.853)
+    elseif kind=="windup" then
+        if id==2 then self:emit("sounding",point,.62)
+        elseif id==4 then self:emit("ratchet",point,.93)
+        else self:emit("call",point,1.18,id==3 and .764 or 1.28) end
+    elseif kind=="strike" then
+        if id==1 then self:emit("hoof",point,.83,.853)
+        elseif id==2 then self:emit("stroke",point,.83,.656)
+        elseif id==4 then self:emit("clang",point,.791,.745,.12) end
     elseif kind=="splash" then self:emit("plunge",point,.992)
     elseif kind=="damage" then self:emit("hoof",nil,.62,.57)
     elseif kind=="land" or kind=="jump" or kind=="dismount" then self:emit("wood",point,.423,.89)

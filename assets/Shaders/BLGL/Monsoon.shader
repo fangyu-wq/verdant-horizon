@@ -5,12 +5,39 @@ uniform sampler2D refraction : filter_linear,repeat_enable;
 uniform sampler2D understory : filter_linear_mipmap, repeat_disable;
 uniform float wetness=0.0;
 uniform float rainfall=0.0;
+uniform vec2 slope=vec2(.0,.64);
+uniform float transmission=0.;
 void fragment() {
     // Fine contact and colour coverage outlive the last individually resolvable
     // blades. The height channel prevents colour from staining the deck or animals.
     vec2 site=vec2(.5)+VERTEX.xz*vec2(.0009765625,-.0009765625);
     vec2 dx=dFdx(VERTEX.xz),dy=dFdy(VERTEX.xz);
     float far2=dot(CAMERA_POSITION_WORLD-VERTEX,CAMERA_POSITION_WORLD-VERTEX);
+    if(transmission>.001 && VERTEX.y<0. && VERTEX.z<103.) {
+        // Integrate only to the visible receiver. The vault roof cuts off skylight.
+        vec3 ray=VERTEX-CAMERA_POSITION_WORLD;
+        float distance_m=sqrt(far2);
+        float reach=min(38.,distance_m);
+        ray/=max(.01,distance_m);
+        float shaft=0.;
+        for(int i=0;i<32;i++) {
+            float step_m=(float(i)+.5)*reach/32.;
+            vec3 p=CAMERA_POSITION_WORLD+ray*step_m;
+            vec2 sun=p.xz-p.y*slope;
+            float caustic=textureLod(refraction,sun*.042,0.).a;
+            float bars=textureLod(refraction,sun.yx*vec2(.116,.083),0.).a;
+            float open=1.-smoothstep(31.,40.,p.z)*(1.-smoothstep(9.,15.,abs(p.x+26.)));
+            shaft+=open*caustic*(.36+1.42*bars)*exp(.122*p.y-.039*step_m);
+        }
+        float fwd=pow(max(0.,dot(ray,normalize(vec3(slope.x,1.,slope.y)))),3.);
+        vec2 q=(VERTEX.xz-VERTEX.y*slope)*.078;
+        vec4 wave=textureLod(refraction,q,0.);
+        float light=wave.r+.31*textureLod(refraction,q.yx*1.72,0.).r;
+        float sunlit=smoothstep(-.15,.64,dot(NORMAL,normalize(vec3(slope.x,1.,slope.y))));
+        float vent=1.-smoothstep(31.,40.,VERTEX.z)*(1.-smoothstep(9.,15.,abs(VERTEX.x+26.)));
+        vec3 bounce=ALBEDO*vec3(.52,1.04,1.19)*sunlit*vent*(.08+1.31*light+.24*wave.a);
+        EMISSION+=transmission*(bounce+vec3(.043,.34,.59)*shaft*reach/32.*(.26+1.68*fwd));
+    }
     bool meadow=abs(VERTEX.x+26.)<18. && abs(VERTEX.z+218.)<93.;
     if(SHADING_MODEL==SHADING_MODEL_PBR && (far2>1681. || meadow) && METALLIC<.19 &&
        VERTEX.y>.13 && VERTEX.y<166. && max(abs(site.x-.5),abs(site.y-.5))<.5) {

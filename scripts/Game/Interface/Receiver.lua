@@ -63,8 +63,11 @@ local function metal(v,d)
     local cap=50.
     P.arc(v,0,0,cap,0,tau,P.aqua,96,1)
     P.arc(v,0,0,cap,theta(.0),theta(12*d:matched()/#d.target),P.aqua,249,2.4)
-    P.capsule(v,0,0,61,P.aqua)
-    for i=1,#d.value do dial(v,d,i,38+i*58) end
+    P.crest(v,0,0,60,P.aqua,P.ease(d.clock*2))
+    for i=1,#d.value do
+        local k=P.ease((d.clock-.05*i)*3.5)
+        dial(v,d,i,38+i*58+19*(1-k))
+    end
 end
 
 local function key(v,x,y,button,desc,width)
@@ -76,47 +79,47 @@ end
 
 ---@param d SignalDial
 return function(v,d,w,h)
-    local rx=math.floor(w*.643)
+    local rx=math.floor(w*.5+235)
     local y=math.floor(h*.5)
-    local x=rx-637
+    local x=rx-753-23*(1-P.ease(d.clock*3.1))
     local step=d:distance(d.cursor)
     local done=d:matched()==#d.value
     nvgSave(v)
     nvgGlobalAlpha(v,min(1,d.clock*6.81))
-    P.band(v,0,0,w,h,P.ink,116)
-    P.fade(v,0,0,w*.675,h,P.ocean,231,0)
+    P.band(v,0,0,w,h,P.ink,151)
+    P.fade(v,0,0,w*.75,h,P.ocean,242,0)
     P.fade(v,0,h-143,w,144,P.ink,0,152,true)
     P.fade(v,0,0,w,137,P.ink,148,0,true)
-    P.capsule(v,x+17,y-192,32,P.amber)
-    P.label(v,x+49,y-192,"种源信号    /    "..d.letter[1],15,P.amber,P.left,255,1.34,true)
-    P.label(v,x,y-132,d.letter[2],31,P.foam,P.left,255,2.6,true)
-    P.fade(v,x,y-96,279,1,P.ice,161,0)
-    for i=3,5 do P.label(v,x,y-55+(i-3)*35,d.letter[i],17,P.ice,P.left,241,.71) end
-    P.label(v,x,y+96,"调谐进度   "..d:matched().." / "..#d.value,14,P.aqua,P.left,250,.97,true)
+    P.crest(v,x+17,y-218,38,P.amber)
+    P.label(v,x+53,y-218,"方舟收讯    /    "..d.letter[1],16,P.amber,P.left,255,1.34,true)
+    P.title(v,x,y-143,d.letter[2],42,P.foam)
+    P.fade(v,x,y-96,344,1,P.amber,220,0)
+    for i=3,5 do P.label(v,x,y-55+(i-3)*37,d.letter[i],20,P.ice,P.left,248*P.ease((d.clock-.064*i)*3),.71) end
+    P.label(v,x,y+98,"已对齐   "..d:matched().." / "..#d.value,16,P.aqua,P.left,250,.97,true)
     for i=1,#d.value do
         local xx=x+66*(i-1)
         local c=d:distance(i)==0 and P.aqua or i==d.cursor and P.amber or P.muted
         P.band(v,xx,y+124,57,4,c,218,2)
         if d.cursor==i then P.kite(v,xx+28,y+126,5,7,c) end
     end
-    local cue="将实心游标转入金色菱形槽"
-    if done then cue="信号吻合，按 E 写入"
-    elseif d.error>0 then cue="还有信号没有对齐"
+    local button,cue="A  D","转动亮起的圆环，让实心菱形入槽"
+    if done then button,cue="E","信号吻合，写入手记"
+    elseif step==0 then button,cue="W  S","这一环已对齐，切换到下一环"
     elseif d.hint>0 then
-        cue=step==0 and "此环已对齐，用 W / S 换环" or
-            (step>0 and "向右按 D    " or "向左按 A    ")..math.floor(abs(step)).." 格"
+        button=step>0 and "D" or "A"
+        cue=(step>0 and "向右转 " or "向左转 ")..math.floor(abs(step)).." 格"
     end
-    P.label(v,x,y+175,cue,17,done and P.aqua or P.amber,P.left,255,.55,true)
+    local offset=P.key(v,x,y+182,button,done and P.aqua or P.amber)
+    P.label(v,x+offset+13,y+182,cue,18,P.foam,P.left,255,.36,true)
+    if d.error>0 then P.label(v,x,y+226,"尚未对齐，已选中需要调整的圆环",16,P.coral) end
     nvgSave(v)
     nvgTranslate(v,rx,y)
     nvgScale(v,1.09,1.09)
     metal(v,d)
     nvgRestore(v)
-    local ox=w*.5-363
+    local ox=w*.5-243
     key(v,ox,h-63,"W  S","切换环",62)
-    key(v,ox+163,h-63,"A  D","转动",62)
-    key(v,ox+311,h-63,"F","显示方向",34)
-    key(v,ox+471,h-63,"E","写入",34)
-    key(v,ox+596,h-63,"Esc","断开",49)
+    key(v,ox+182,h-63,"F","显示方向",34)
+    key(v,ox+358,h-63,"Esc","断开",49)
     nvgRestore(v)
 end
