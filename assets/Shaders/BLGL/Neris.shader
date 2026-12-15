@@ -2,9 +2,9 @@
 // Dermis / hair / weave are dielectrics. Only the pale shell gets a top coat.
 shader_type spatial;
 render_mode shading_model_clearcoat, cull_back;
-uniform sampler2D pigment : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_disable;
-uniform sampler2D finish_map : filter_linear_mipmap, repeat_disable;
+uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D finish_map : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float brocade = 0.;
 uniform float fibre_response = .32;
 uniform float bump_response = .92;

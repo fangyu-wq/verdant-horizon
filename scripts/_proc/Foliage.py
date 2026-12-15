@@ -68,7 +68,8 @@ def export(name):
         a,b=lamina(name=='Kentia',0),lamina(name=='Kentia',1)
         r=np.hstack((r,a[0],b[0]))
         detail=np.hstack((detail,a[1],b[1]))
-    Image.fromarray(detail).save(folder/(name+'Folds.png'))
+    # Zamia has no roughness plane, but still needs RGBA for Vulkan mip generation.
+    Image.fromarray(detail).convert('RGBA').save(folder/(name+'Folds.png'))
     (folder/(name+'Folds.xml')).write_bytes((folder.parent/'Habitat/Cuticle.xml').read_bytes())
     Image.fromarray(r).save(folder/(name+'.png'),compress_level=6)
     (folder/(name+'.xml')).write_text('<texture>\n  <srgb enable="true"/>\n  <mipmap enable="true"/>\n'
