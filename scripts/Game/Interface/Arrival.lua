@@ -2,7 +2,7 @@
 -- crossing. A shader combination dump alone cannot prepare Vulkan pipelines.
 local P=require "Game.Interface.Pen"
 local Book=require "Game.Journal"
-local min,cos,sin=math.min,math.cos,math.sin
+local min=math.min
 local V=Vector3
 ---@class Arrival
 ---@field position Vector3
@@ -66,66 +66,40 @@ end
 
 function A:draw(v,w,h)
     local t=self.tick
-    local x,y=w*.253,h*.414
+    local x,y=w*.246,h*.46
     local f=min(1.,self.reveal/.71)
     local a=1.-f*f*(3.-2.*f)
     if a<=0 then return end
     nvgSave(v)
     nvgGlobalAlpha(v,a)
-    local span=math.max(w,h*16/9)*(1+.041*P.ease(t*.53))
-    P.print(v,"Estuary.jpg",(w-span)*.54,(h-span*9/16)*.48,span,span*9/16)
-    for i=1,90 do
-        local depth=(i*.71)%1
-        local px=((i*.61803+t*.008*depth)%1)*w
-        local py=((i*.3824+cos(i*31)-t*(.011+.038*depth))%1)*h
-        P.dot(v,px,py,.6+depth^4*2.1,P.sand,100+86*sin(i*2.9+3*t))
+    local span=math.max(w,min(h*16/9,w*1.21))*(1+.036*P.ease(t*.64))
+    local height=span*9/16
+    local top=(h-height)*.38
+    P.band(v,0,0,w,h,P.oil)
+    P.painting(v,"Lamplight.jpg",(w-span)*.89,top,span)
+    if top>0 then
+        P.fade(v,0,top,w,64,P.oil,255,0,true)
+        P.fade(v,0,top+height-84,w,84,P.oil,0,255,true)
     end
-    local k=P.ease(t*2.8)
-    local cy=y-120
-    P.seal(v,x,cy,36)
-    for i=0,31 do
-        local u=i*math.pi/16
-        local r=i%4==0 and 55 or 47
-        P.line(v,x+42*cos(u),cy+42*sin(u),x+r*cos(u),cy+r*sin(u),P.amber,206*k,1.6)
-    end
-    for i=-1,1,2 do
-        P.line(v,x+54*i,cy,x+(54+122*k)*i,cy,P.amber,173)
-        P.kite(v,x+69*i,cy,9,3,P.amber)
-        P.kite(v,x+(54+122*k)*i,cy,3,5,P.amber)
-    end
-    P.title(v,x+7,y+4+13*(1-k),Book.title,94,P.earth,P.mid,14+10*(1-k),255*k)
-    P.title(v,x+7,y+13*(1-k),Book.title,94,P.foam,P.mid,14+10*(1-k),255*k)
-    P.title(v,x+5,y+82,Book.wordmark,23,P.amber,P.mid,11,255*k)
-    local boatX=(w-span)*.54+span*(.55+.03*k)
-    local boatY=(h-span*9/16)*.48+span*.383+2*sin(t*3)
-    nvgSave(v)
-    nvgTranslate(v,boatX,boatY)
-    nvgScale(v,span/1510,span/1510)
-    for i=1,12 do
-        local u=sin(i*48+t*2.1)
-        P.line(v,-27+14*u,i*3,12+16*u,i*3,i%3==0 and P.sun or P.wax,183-i*11,2)
-    end
-    P.line(v,0,-94,0,-5,P.sand,230,1.4)
+    P.fade(v,0,0,w*.52,h,P.oil,116,0)
+    P.motes(v,w,h,t)
+    local k=P.ease(t*3.)
+    local size=min(574,w*.391)
+    P.rose(v,x,y-131,106)
+    P.print(v,"WakeTitle.png",x-size*.5,y-size*.1125+10*(1-k),size,size*.225,.5+.5*k)
+    P.title(v,x+6,y+96,Book.wordmark,23,P.sand,P.mid,12,255*k)
     for sign=-1,1,2 do
-        nvgBeginPath(v)
-        nvgMoveTo(v,sign*3,sign==1 and -88 or -72)
-        nvgBezierTo(v,sign*24,-59,sign*39,-41,sign*43,-17)
-        nvgLineTo(v,sign*3,-12)
-        nvgFillColorRGBA(v,239,67,40,255)
-        nvgFill(v)
-        P.line(v,sign*3,-33,sign*33,-37,P.sand,245,6)
+        P.line(v,x+sign*129,y+97,x+sign*(129+96*k),y+97,P.gold,162)
+        P.kite(v,x+sign*129,y+97,7,2,P.amber)
     end
-    P.line(v,-39,-5,39,-5,P.ink,255,9)
-    P.line(v,-47,-10,46,-10,P.sun,255,2)
-    P.gleam(v,0,-94,2.1,P.amber,2.)
-    nvgRestore(v)
     local progress=min(1,self.count/18)
-    P.fade(v,0,h-145,w,145,P.ink,0,191,true)
-    P.text(v,w*.5,h-79,"春汛之夜，海峡最后一盏灯熄灭了。",16,P.foam,P.mid,238,1.64)
-    P.line(v,w*.5-168,h-47,w*.5+168,h-47,P.sand,84)
-    local endX=w*.5-168+336*progress
-    P.line(v,w*.5-168,h-47,endX,h-47,P.amber,245,1.4)
-    P.kite(v,endX,h-47,6,4,P.sand)
+    P.fade(v,0,h-175,w,175,P.oil,0,209,true)
+    P.label(v,x,h-105,"春汛之夜，海峡最后一盏灯熄灭了。",18,P.paper,P.mid,241,1.7)
+    P.line(v,x-171,h-74,x+171,h-74,P.sand,84)
+    local endX=x-171+342*progress
+    P.line(v,x-171,h-74,endX,h-74,P.amber,245,1.4)
+    P.kite(v,endX,h-74,7,3,P.sand)
+    P.gleam(v,endX,h-74,2.43,P.amber,1.53)
     nvgRestore(v)
 end
 

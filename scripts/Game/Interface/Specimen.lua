@@ -141,7 +141,7 @@ function B:update(dt)
     if self.mode==2 and self.index~=1 and phase>=2.3 and phase-dt<2.3 then a.strike=0. end
     a:pose(dt)
     local offset=({1.86,.046,3.39})[self.index]
-    local radius=({7.82,11.48,15.98})[self.index]
+    local radius=({7.82,13.64,15.98})[self.index]
     local z=self.zoom
     if self.mode==2 then z=z*(self.index==3 and .935 or .867) end
     local aim=V(0,offset,0)

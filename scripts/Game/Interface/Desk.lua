@@ -26,9 +26,8 @@ function D.dials(s,parent)
     parent:AddChild(x)
     local w=s.g.weather
     art(x,0,0,380,749,function(v,r,h)
-        C.back(v,r,h,P.aqua)
-        C.heading(v,"TIDE   /   01","渲染检视台",P.aqua)
-        P.capsule(v,r-47,49,44,P.aqua)
+        C.back(v,r,h,P.gold,0)
+        C.heading(v,"TIDE   /   01","渲染检视台",P.gold)
         P.text(v,24,119,"岛屿时间",15,P.ice,P.left,255,.45,true)
         P.text(v,r-24,119,clock(w.hour),19,P.aqua,P.right,255,1.,true)
         for i=0,8 do
@@ -81,9 +80,9 @@ function D.journal(s,parent)
         if not s.book then return end
         local b=s.book --[[@as FieldDisplay]]
         local a=b.a
-        C.back(v,w,h,P.amber)
+        C.back(v,w,h,P.amber,1)
         C.heading(v,"FIELD   /   02","方舟机巧图鉴",P.amber)
-        P.text(v,w-24,61,a.spec.code,14,P.amber,P.right,240,2.3,true)
+        P.label(v,w-24,61,a.spec.code,14,P.sand,P.right,240,2.3,true)
         P.text(v,w*.5,470,"左右拖动旋转     /     滚轮缩放",13,P.note,P.mid,255,.4)
         P.text(v,24,565,a.spec.title,21,P.foam,P.left,255,1.,true)
         P.text(v,w-24,565,habitats[b.index],14,P.aqua,P.right,255,.44,true)
@@ -136,34 +135,22 @@ function D.pause(s)
     local layer=UI.Panel{width="100%",height="100%",position="absolute",top=0,left=0,
         flexDirection="row",alignItems="center",justifyContent="center"}
     art(layer,0,0,"100%","100%",function(v,w,h)
-        -- Keep the printed horizon at the foot of the stems on wide and tall displays.
-        local horizon=h*.5+228
-        local height=horizon/.77
-        P.band(v,0,0,w,h,P.paper)
-        P.print(v,"Dusk.jpg",0,0,max(w,height*1.55),height,.76)
-        P.fade(v,0,horizon+38,w,height-horizon-38,P.paper,0,255,true)
-        nvgSave(v)
-        nvgIntersectScissor(v,0,0,w,8)
-        for i=0,math.ceil(w/41) do
-            local c=i%2==0 and P.wax or P.lagoon
-            P.line(v,i*41-12,18,i*41+16,-10,c,224,16)
-        end
-        nvgRestore(v)
+        s.journal.background(v,w,h)
     end)
     local panel=UI.Panel{width=1240,height=794}
     layer:AddChild(panel)
     local pending,untilTime="",0.
     art(panel,0,0,1240,794,function(v,w,h)
         local j=s.g.journey
-        P.seal(v,28,39,26)
-        P.title(v,74,28,"远征手记",26,P.carbon,P.left,4)
-        P.text(v,75,57,Book.wordmark,11,P.oxide,P.left,255,4.8,true)
-        P.line(v,0,85,w,85,P.lagoon,91)
+        P.rose(v,29,39,72)
+        P.title(v,76,29,"远征手记",27,P.foam,P.left,4)
+        P.title(v,78,58,Book.wordmark,12,P.gold,P.left,5)
+        P.line(v,0,85,w,85,P.gold,97)
         local goal=j.detour and ("野外花谱    /    "..s.g.flowers.name) or Book.acts[j.act].."    /    "..j.title
-        P.text(v,w,26,goal,15,P.carbon,P.right,255,1.3,true)
-        P.text(v,w,53,j.label,15,P.graphite,P.right,255,.4)
-        P.line(v,0,724,w,724,P.graphite,88)
-        P.text(v,620,764,"W / S   分类       A / D   翻页       Tab   检视台       F9   自由相机",15,P.graphite,P.mid,255,.51)
+        P.label(v,w,26,goal,15,P.gold,P.right,255,1.2,true)
+        P.label(v,w,53,j.label,16,P.paper,P.right,255,.4)
+        P.line(v,0,724,w,724,P.gold,94)
+        P.text(v,620,764,"W / S   分类       A / D   翻页       Tab   检视台       F9   自由相机",15,P.mist,P.mid,255,.51)
     end)
     key(panel,"resume",0,738,150,54,"resume","继续旅程",function() s:panels(false,false) end)
     key(panel,"restore",180,738,160,54,"menu",function()

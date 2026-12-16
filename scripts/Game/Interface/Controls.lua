@@ -19,50 +19,38 @@ function W:Render(v)
     local hot=p.over==true
     local text=p.caption
     if type(text)=="function" then text=text() end
-    local ink=p.accent or P.aqua
+    local ink=p.accent or P.gold
     local c=selected and ink or (hot and P.foam or P.ice)
     local half=x+w*.5
     local k=y+h*.5
     if kind=="menu" or kind=="resume" then
         local key=kind=="resume" and "Esc" or p.id=="restore" and "R"
-        local color=hot and P.oxide or P.graphite
+        local color=selected and P.coral or hot and P.sand or kind=="resume" and P.gold or P.mist
+        if hot then P.fade(v,x,y,w,h,color,0,29,true) end
         if key then
-            if kind=="resume" then
-                P.band(v,x,k-22,w,44,hot and P.oxide or P.lagoon,255,5)
-                x=x+12
-                color=P.foam
-            end
-            local width=key=="Esc" and 44 or 30
-            P.box(v,x,k-13,width,26,color,189,1.2,3)
-            P.text(v,x+width*.5,k-1,key,15,color,P.mid,255,.6,true)
-            P.text(v,x+width+10,k-1,text,17,color,P.left,255,.7)
+            local width=P.key(v,x+1,k,key,color)
+            P.text(v,x+width+12,k-1,text,17,color,P.left,255,.7)
         else
-            if selected then P.band(v,x+2,k-21,w-4,42,P.oxide,239,4) end
-            P.text(v,half,k-1,text,16,selected and P.foam or color,P.mid,255,1.25)
+            if selected then P.line(v,x+8,k+19,x+w-8,k+19,P.coral,235,1.4) end
+            P.text(v,half,k-1,text,16,color,P.mid,255,1.25,selected)
         end
     elseif kind=="section" then
-        local color=selected and P.foam or hot and P.oxide or P.carbon
+        local color=selected and P.oil or hot and P.sand or P.paper
         if selected then
-            P.band(v,x,k-25,w,50,P.lagoon,255,3)
-            P.band(v,x,k+22,w,3,P.sun)
-            P.kite(v,half,k+25,8,6,P.sun)
-        elseif hot then P.band(v,x,k-25,w,50,P.lagoon,19,3) end
-        local glyph=selected and P.amber or color
-        if p.id=="index-1" then P.floret(v,x+21,k,11,glyph)
-        elseif p.id=="index-2" then P.envelope(v,x+21,k,20,glyph,false)
-        else P.crest(v,x+38,k,25,glyph) end
-        P.text(v,half+14,k,text,16,color,P.mid,255,.62,selected)
+            P.print(v,"LeafStroke.png",x-18,k-31,w+36,62)
+            P.kite(v,half,k+44,8,3,P.sand)
+        elseif hot then P.print(v,"LeafStroke.png",x-14,k-30,w+28,60,.15) end
+        P.text(v,half,k,text,18,color,P.mid,255,1.1,selected)
     elseif kind=="track" then
-        local color=hot and P.oxide or P.lagoon
-        P.band(v,x,k-25,w,50,color,255,4)
-        P.band(v,x+11,k-15,32,30,P.sand,255,4)
-        P.text(v,x+27,k-1,"Q",17,P.ink,P.mid,255,0,true)
-        P.text(v,x+57,k-1,text,18,P.foam,P.left,255,1.5,true)
-        local tip=x+w-(hot and 12 or 21)
-        P.line(v,x+174,k,tip,k,P.sand,238,1.5)
-        P.line(v,tip-10,k-7,tip,k,P.sand,238,1.5)
+        local color=hot and P.foam or P.amber
+        P.print(v,"LeafStroke.png",x-19,k-34,w+26,68,hot and .25 or .091)
+        P.key(v,x+4,k,"Q",color)
+        P.text(v,x+52,k-1,text,19,color,P.left,255,1.4,true)
+        local tip=x+w-(hot and 14 or 24)
+        P.line(v,x+177,k,tip,k,color,210,1)
+        P.kite(v,tip,k,7,3,color)
     elseif kind=="switch" then
-        P.band(v,x,y,w,h,hot and P.slate or P.ice,hot and 238 or 13,3)
+        P.fade(v,x,y,w,h,ink,hot and 49 or 14,0)
         P.text(v,x+13,k-.3,text,15,c,P.left,255)
         local b=x+w-24
         P.band(v,b-15,k-7,30,14,selected and ink or P.muted,selected and 73 or 125,8)
@@ -75,11 +63,11 @@ function W:Render(v)
         P.band(v,x,y+h-2,w,selected and 2 or 1,selected and ink or P.note,selected and 237 or 104)
         if selected then P.kite(v,half,y+h-1,6,3.5,ink) end
     elseif kind=="major" then
-        P.band(v,x,y,w,h,hot and P.sand or ink,hot and 255 or 236,2)
-        P.text(v,half,k-.6,text,16,P.ocean,P.mid,255,1.4,true)
+        P.print(v,"LeafStroke.png",x-12,y-6,w+24,h+12,hot and 1 or .84)
+        P.text(v,half,k-.6,text,16,P.oil,P.mid,255,1.4,true)
     else
-        P.band(v,x,y,w,h,hot and ink or P.cove,hot and 51 or 139,2)
-        P.box(v,x+.5,y+.5,w-1,h-1,hot and ink or P.muted,hot and 254 or 166)
+        if hot then P.fade(v,x,y,w,h,ink,32,0,true) end
+        P.line(v,x,y+h,x+w,y+h,hot and ink or P.mist,hot and 238 or 81)
         P.text(v,half,k-.6,text,15,hot and ink or c,P.mid,253,.31)
     end
 end
@@ -108,15 +96,16 @@ function M.key(container,id,x,y,w,h,kind,text,click,active,accent)
     container:AddChild(button)
     return button
 end
-function M.back(v,w,h,c)
-    P.band(v,0,0,w,h,P.ocean,239)
+function M.back(v,w,h,c,row)
+    P.band(v,0,0,w,h,P.oil,240)
     nvgSave(v)
-    nvgIntersectScissor(v,0,0,w,193)
-    P.print(v,"Estuary.jpg",-w*.72,-76,w*1.96,w*1.1025,.25)
-    P.fade(v,0,0,w,193,P.ocean,62,255,true)
+    nvgIntersectScissor(v,0,0,w,143)
+    P.print(v,"Frontispiece.jpg",0,-143*row,w,286,.65)
+    P.fade(v,0,0,w,143,P.oil,151,0)
+    P.fade(v,0,0,w,143,P.oil,0,255,true)
     nvgRestore(v)
-    P.box(v,6,6,w-12,h-12,c,98,1,0)
-    P.line(v,24,89,w-24,89,c,147,1)
+    P.fade(v,0,0,w,2,c,246,0)
+    P.fade(v,24,89,w-48,1,c,201,0)
     P.kite(v,28,89,6,3,c)
 end
 function M.heading(v,tag,line,color)
