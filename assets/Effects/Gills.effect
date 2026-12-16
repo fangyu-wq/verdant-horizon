@@ -3,7 +3,7 @@
   <Emitter emitterName="Oxygen">
     <Required material="Materials/Vesicle.xml" emitterDuration="2.23" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
-      <Rate type="Constant" constant="16" />
+      <Rate type="Constant" constant="26" />
     </Spawn>
     <Modules>
       <Module type="Lifetime_Seeded">
@@ -11,11 +11,11 @@
         <RandomSeedInfo randomSeeds="396691" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
-        <StartSize type="Uniform" min=".031 .032 .019" max=".086 .078 .08" />
+        <StartSize type="Uniform" min=".033 .033 .019" max=".104 .097 .08" />
         <RandomSeedInfo randomSeeds="396873" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Location_Seeded">
-        <StartLocation type="Uniform" min="-.15 -.1 -.14" max=".15 .1 .14" />
+        <StartLocation type="Uniform" min="-.066 -.04 -.067" max=".066 .036 .064" />
         <RandomSeedInfo randomSeeds="397055" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Velocity_Seeded">
@@ -57,7 +57,7 @@
   <Emitter emitterName="Fizz">
     <Required material="Materials/Vesicle.xml" emitterDuration="1.24" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
-      <Rate type="Constant" constant="56" />
+      <Rate type="Constant" constant="74" />
     </Spawn>
     <Modules>
       <Module type="Lifetime_Seeded">
@@ -69,7 +69,7 @@
         <RandomSeedInfo randomSeeds="274950" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Location_Seeded">
-        <StartLocation type="Uniform" min="-.3 -.21 -.23" max=".3 .21 .24" />
+        <StartLocation type="Uniform" min="-.09 -.051 -.105" max=".09 .053 .104" />
         <RandomSeedInfo randomSeeds="275132" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Velocity_Seeded">

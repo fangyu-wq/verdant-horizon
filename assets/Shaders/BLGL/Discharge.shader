@@ -34,8 +34,11 @@ void fragment(){
     float d=abs(p.x-h);
     float filaments=min(abs(p.x-fork)+.058*(1.-smoothstep(-.29,-.18,p.y)),
                         abs(p.x-spur)+.058*smoothstep(.16,.27,p.y));
-    float line=exp(-d*144.)+.114*exp(-d*19.)+.45*exp(-filaments*183.);
+    float width=clamp(.46*fwidth(p.x),.004,.086);
+    float line=exp(-d/width)*(.007/width)+.16*exp(-d*21.);
+    float branches=exp(-filaments/width)*(.004/width);
+    float ion=exp(-abs(p.y+.84-3.7*dissolution)*14.);
     float alpha=(1.-smoothstep(.35,.951,abs(p.y)))*(1.-smoothstep(.59,.92,abs(p.x)));
-    ALBEDO=COLOR.rgb*(.58+.58*c);
-    ALPHA=COLOR.a*alpha*line*(1.-smoothstep(.25,.78,dissolution))*zfade;
+    ALBEDO=mix(COLOR.rgb,vec3(4.8,6.8,8.1),.49*ion)*(.45+.47*c);
+    ALPHA=COLOR.a*alpha*(line+branches+ion*line)*(1.-smoothstep(.25,.78,dissolution))*zfade;
 }

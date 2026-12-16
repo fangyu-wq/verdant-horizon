@@ -61,6 +61,20 @@ local function partMaterial(mesh,name)
     end
     error("missing optical circuit "..name)
 end
+
+-- LoadXML can leave a light on the baked copy of a joint. Move its whole
+-- assembly to the animated joint once, retaining the authored local offset.
+---@param body Node
+---@param bones table<string,Node>
+---@return Light|nil
+local function mountLight(body,bones,name)
+    local socket=body:GetChild(name,true)
+    if not socket then return nil end -- the field journal loads just the mesh
+    local joint=bones[socket.parent.name]
+    if socket.parent~=joint then joint:AddChild(socket) end
+    return socket:GetComponent("Light")
+end
+
 ---@param n Node
 ---@param land WorldTerrain
 ---@return WildMachine
@@ -71,6 +85,7 @@ function A.new(n,kind,land,slot)
     mesh.drawDistance=kind=="Keeper" and 146 or 175
     mesh.shadowDistance=134
     mesh.viewMask=0x200000
+    ---@type table<string,Node>
     local bones={}
     for i=0,skeleton.numBones-1 do
         local bone=skeleton:GetBone(i)
@@ -83,8 +98,10 @@ function A.new(n,kind,land,slot)
         listen=0.,brace=0.,strike=1.,recoil=1.,side=0.,crank=0.,
         unclad={},spent={},feet={},gait=0.0,lean=0.0,nod=0.0,damage=0.0},A)
     if kind=="Caiman" then
-        local cone=n:GetChild("SurveyBeam",true)
-        if cone then a.beam=cone:GetComponent("Light") end
+        a.beam=mountLight(n,bones,"SurveyBeam")
+        mountLight(n,bones,"Coolant")
+    elseif kind=="Keeper" then
+        mountLight(n,bones,"FurnaceLeak")
     end
     M.clad(n,kind)
     return a

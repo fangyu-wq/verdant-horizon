@@ -1,0 +1,104 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParticleSystem version="2" maxPoolSize="14">
+  <Emitter emitterName="Vortex">
+    <Required material="Materials/NacreTrail.xml" emitterDuration="1.6" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="54" />
+    </Spawn>
+    <TypeDataRibbon maxParticleInTrailCount="72" renderAxis="CameraUp" distanceTessellationStepSize=".061" spawnInitialParticle="true" deadTrailsOnDeactivate="true" />
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.54" max="0.54" />
+        <RandomSeedInfo randomSeeds="336043" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min="0.179 0.179 0.179" max="0.179 0.179 0.179" />
+        <RandomSeedInfo randomSeeds="336225" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="0 0 0" max="0 .17 0" />
+        <RandomSeedInfo randomSeeds="337681" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.34 0.34 0.34" />
+          <Point inVal="0.23" outVal="0.76 0.76 0.76" />
+          <Point inVal="0.62" outVal="1.0 1.0 1.0" />
+          <Point inVal="1" outVal="0.21 0.21 0.21" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.06 .91 .65" />
+          <Point inVal="0.54" outVal="1.43 1.24 .86" />
+          <Point inVal="1" outVal=".73 .624 .47" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.079" outVal="0.49" />
+          <Point inVal="0.36" outVal="0.4263" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Chaff">
+    <Required material="Materials/Glume.xml" emitterDuration="1.43" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="0" />
+    </Spawn>
+    <Modules>
+      <Module type="SpawnPerUnit" unitScalar="1" movementTolerance=".001" maxFrameDistance="1.5">
+        <SpawnPerUnit type="Constant" constant="4" />
+      </Module>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.24" max="0.73" />
+        <RandomSeedInfo randomSeeds="264052" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".019 .014 .018" max=".067 .11 .064" />
+        <RandomSeedInfo randomSeeds="264234" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.94 -.63 -.37" max=".91 .97 .27" />
+        <RandomSeedInfo randomSeeds="265690" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="CurlNoiseForce" noiseFrequency="1.5" inWorldSpace="true" panNoiseField=".21 .48 -.12">
+        <NoiseStrength type="Constant" constant="2.31" />
+      </Module>
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="1.06" />
+      </Module>
+      <Module type="Rotation_Seeded">
+        <StartRotation type="Uniform" min="-147" max="147" />
+        <RandomSeedInfo randomSeeds="265144" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="RotationRate_Seeded">
+        <StartRotationRate type="Uniform" min="-116.277" max="116.277" />
+        <RandomSeedInfo randomSeeds="265235" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.06 .91 .65" />
+          <Point inVal="0.54" outVal="1.43 1.24 .86" />
+          <Point inVal="1" outVal=".73 .624 .47" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.079" outVal="0.71" />
+          <Point inVal="0.22" outVal="0.6176999999999999" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+      <Module type="ParameterDynamic_Seeded">
+        <DynamicParam index="0" paramName="Bend" spawnTimeOnly="true">
+          <ParamValue type="Uniform" min="-1" max="1" />
+        </DynamicParam>
+        <DynamicParam index="1" paramName="Plume" spawnTimeOnly="true">
+          <ParamValue type="Uniform" min=".52" max="1" />
+        </DynamicParam>
+        <RandomSeedInfo randomSeeds="265963" resetSeedOnEmitterLooping="false" />
+      </Module>
+    </Modules>
+  </Emitter>
+</ParticleSystem>

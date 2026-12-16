@@ -203,6 +203,7 @@ function G:after(dt)
         self.fx:motion(a,at,dt)
     end
     p:settle()
+    self.fx:footfalls(self.hero,self.pressure)
     self.pressure:update(self,dt)
     Meadow.brush(dt,self.hero,self.herd)
     if p.active and self.test and (self.age>=self.traceTime or p.event~="") then

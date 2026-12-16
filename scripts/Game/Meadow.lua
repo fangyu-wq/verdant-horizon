@@ -192,6 +192,7 @@ function M.brush(dt,hero,herd)
     local actor,b=hero.actor,hero.bones
     local p=actor.worldPosition
     local walking=actor.enabled and hero.state~="Saddle" and hero.state~="Dive"
+    local diver=Vector4.ZERO
     local pass=walking and p or herd[1].node.worldPosition
     skipper:SetShaderParameter("pathfinder",Variant(Vector4(pass.x,pass.y,pass.z,.792)))
     trample(0,p,walking and .68 or 0.)
@@ -202,11 +203,14 @@ function M.brush(dt,hero,herd)
         bank:touch("left",b.AnkleL.worldPosition,.49,.47,.74)
         bank:touch("right",b.AnkleR.worldPosition,.49,.47,.74)
     elseif actor.enabled and hero.state=="Dive" then
-        reef:touch("swimmer",actor:LocalToWorld(Vector3(0,.918,.032)),1.96,1.06,2.54)
+        local waist=actor:LocalToWorld(Vector3(0,.918,.032))
+        diver=Vector4(waist.x,waist.y,waist.z,1.)
+        reef:touch("swimmer",waist,1.96,1.06,2.54)
         reef:touch("left",b.HandL.worldPosition,1.13,.39,1.36)
         reef:touch("right",b.HandR.worldPosition,1.13,.39,1.36)
         reef:touch("kick",(b.AnkleL.worldPosition+b.AnkleR.worldPosition)*.5,1.22,.43,1.75)
     end
+    reef.materials[1]:SetShaderParameter("diver",Variant(diver))
     for _,a in ipairs(herd) do
         local moving=a.node.enabled and not a.defeated and not a.wreck
         if a.kind=="Strider" or a.kind=="Pursuer" then

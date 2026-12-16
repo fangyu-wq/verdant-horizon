@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Glume.shader" />
+    <parameter name="soil" value="1" />
+</material>

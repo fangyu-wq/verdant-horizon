@@ -22,6 +22,7 @@ end
 ---@field opened boolean
 ---@field lift number
 ---@field badge Node|nil
+---@field flood number|nil
 
 ---@class TidePlate
 ---@field at Vector3
@@ -43,6 +44,7 @@ end
 ---@field pending integer
 ---@field lead integer
 ---@field last Vector3|nil
+---@field wetPass Material
 local B={}
 B.__index=B
 B.names=names
@@ -66,6 +68,7 @@ end
 ---@param g ArkSession
 function B:prime(g)
     if #self.valves>0 then return end
+    self.wetPass=g.weather.wetPass
     self.lead=g.dial.first==2 and 3 or 2
     local spec=assert(cache:GetResource("XMLFile","Prefabs/Capstan.prefab"))
     for i,center in ipairs(sites) do
@@ -125,7 +128,8 @@ function B:signal(keeper,i)
 end
 
 function B:clear()
-    for _,v in ipairs(self.valves) do
+    for i,v in ipairs(self.valves) do
+        self.wetPass:SetShaderParameter("spill"..i,Variant(Vector4(0,0,0,0)))
         v.base:Remove()
         if v.badge then v.badge:Remove() end
     end
@@ -222,9 +226,10 @@ function B:discharge(g)
     local i=self.pending
     local v=self.valves[i]
     self.pending,self.contact=0,nil
+    v.flood=0.
     local at=v.center+V.UP*.37
     g.fx:burst("Relief",at,1.)
-    g.fx:flash(at+V.UP*.8,false,8,11,.49)
+    g.fx:flash(at+V.UP*.8,false,7.2,8.9,.61)
     g.fx:disc(v.center+V.UP*.046,V(.17,.84,1.24),B.radius/.88,.76)
     if g.sound then
         g.sound:emit("plunge",at,1.13,.72)
@@ -284,9 +289,16 @@ function B:update(g,dt)
         v.wheel.rotation=Q(760*v.lift,V.UP)
         v.lamp.enabled=v.opened or i==self:nextValve()
         v.lamp.brightness=v.opened and 1.35 or active and 2.8+charge*1.76 or 1.62+.88*cos(g.age*4.37)
+        if v.flood then
+            local t=v.flood+dt
+            local at=v.center
+            self.wetPass:SetShaderParameter("spill"..i,Variant(Vector4(at.x,at.y,at.z,min(12.,t))))
+            v.flood=t<12. and t or nil
+        end
     end
     for i,n in ipairs(self.wakes) do
         n.enabled=phase>0 and phase<1
+        local contact=V.ZERO
         if n.enabled then
             local side=i==1 and -1 or 1
             local source,dest
@@ -294,19 +306,22 @@ function B:update(g,dt)
                 source=w.animal.bone.Hull:LocalToWorld(V(1.39*side,.014,2.01))
                 local wheel=self.valves[self.pending].wheel
                 dest=wheel.worldPosition+V.UP*1.22+w.animal.node.worldRight*(.62*side)
+                contact=dest
             else
                 local sail=g.herd[1].bone[i==1 and "PinnaL" or "PinnaR"]
-                local tip=sail:LocalToWorld(V(side*1.039,1.723,-.376))
+                local tip=sail:LocalToWorld(g.herd[1].spec.sailTip(side))
                 if j.step==3 then source,dest=g.hero.bones.HandR.worldPosition,tip
                 else source,dest=tip,g.damage.lock:LocalToWorld(V(0,2.65,-1.24)) end
             end
             n.position=source
             local ink=n:GetComponent("StaticModel").material
             ink:SetShaderParameter("span",Variant(dest-source))
+            ink:SetShaderParameter("clock_s",Variant(g.age))
             ink:SetShaderParameter("phase",Variant(phase))
             ink:SetShaderParameter("hydraulic",Variant(pumping and 1. or 0.))
             ink:SetShaderParameter("hoist",Variant(j.gust>0 and 1. or 0.))
         end
+        g.fx:loop("Wheel"..i,contact,pumping and charge>.376 and charge<1.,"Backwash")
     end
 end
 return B

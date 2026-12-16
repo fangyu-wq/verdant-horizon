@@ -6,13 +6,15 @@ uniform sampler2D veil : repeat_enable,filter_linear_mipmap;
 uniform float gain = 3.0;
 void fragment() {
     vec2 coord=UV*vec2(.31,.103);
-    vec4 oxide=texture(veil,coord+vec2(.0,TIME*.094));
-    float h=texture(veil,coord*vec2(3.14,1.16)+oxide.rb*.17+vec2(.01,TIME*.26)).g;
-    float current=smoothstep(.18,.72,h+oxide.r*.33);
+    vec4 oxide=texture(veil,coord+vec2(.0,TIME*.1));
+    float h=texture(veil,coord*vec2(3.14,1.16)+oxide.rb*.17+vec2(.01,TIME*.25)).g;
+    float skin=texture(veil,coord*vec2(4.17,5.43)+oxide.gr*.084+vec2(-.1,.4)*TIME).r;
+    float current=smoothstep(.22,.81,.77*h+oxide.r*.31+skin*.21);
     float flare=pow(current,4.0);
-    vec3 spectrum=filament*(.32+current)+vec3(.82,.36,.056)*flare;
+    float seam=exp(-abs(.47-current)*23.);
+    vec3 spectrum=filament*(.12+current+.22*seam)+vec3(.56,.28,.053)*flare;
     ALBEDO=filament*.21;
-    ROUGHNESS=.16;
-    METALLIC=.18;
+    ROUGHNESS=.43-.28*current;
+    METALLIC=.38-.21*current;
     EMISSION=spectrum*gain;
 }

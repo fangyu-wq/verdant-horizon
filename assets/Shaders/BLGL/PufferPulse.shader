@@ -17,7 +17,7 @@ void fragment() {
     float rim=exp(-edge*edge*62.);
     float swell=sin(7.*a+6.*t)+.53*cos(13.*a-9.*t)+.19*sin(35.*a-18.*t);
     float latitude=abs(n.y-.009*swell);
-    float foam=.56+.44*sin(a*19.+n.y*53.+11.*t);
+    float foam=.56+.44*sin(a*19.+n.y*53.+11.*t+1.7*swell);
     float shimmer=.1+.9*smoothstep(-.65,1.,swell+foam*.33);
     float light=0.;
     float pearls=0.;
@@ -25,16 +25,18 @@ void fragment() {
         float inward=abs(latitude-.74*(1.-t*t));
         float braid=exp(-inward*127.)+.06*exp(-inward*24.);
         float dial=exp(-latitude*138.)+.1*exp(-latitude*35.);
-        float teeth=smoothstep(.72,.94,cos(36.*a))*exp(-abs(latitude-.045)*89.);
+        float teeth=smoothstep(.79,.94,cos(12.*a+2.*swell))*exp(-abs(latitude-.045)*89.);
         float gather=smoothstep(0.,.13,t)*(.63+.56*t);
-        light=(.16*rim*shimmer+.48*braid*shimmer+.43*dial+.34*teeth)*gather;
+        light=(.16*rim*shimmer+.56*braid*shimmer+.18*dial+.17*teeth)*gather;
         // Pairs of bright rivets meet when the two valves close.
         pearls=exp(-inward*inward*2400.-15.*(1.-cos(12.*a+3.6*t)))*gather;
     } else {
         float fold=edge-.27-.061*swell;
         float wake=exp(-abs(fold)*53.)+.49*exp(-abs(fold-.1)*64.);
         float comb=exp(-latitude*54.)*foam;
-        light=(.89*rim+.74*wake+.43*comb)*(.22+.73*shimmer);
+        float lobe=edge-.41+.16*sin(a*8.+9.*t)+swell*.064;
+        float bore=exp(-lobe*lobe*137.)*smoothstep(.16,.87,foam);
+        light=(.74*rim+.56*wake+.28*comb+.33*bore)*(.22+.73*shimmer);
         pearls=pow(foam,11.)*rim*shimmer;
     }
     // Leave the sentry's eyes and the swimmer visible through the near hemisphere.

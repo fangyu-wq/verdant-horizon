@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ParticleSystem version="2" maxPoolSize="14">
   <Emitter emitterName="Squall">
-    <Required material="Materials/Slipstream.xml" emitterDuration="2.37" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Downpour.xml" emitterDuration="2.37" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
-      <Rate type="Constant" constant="1536" />
+      <Rate type="Constant" constant="1632" />
     </Spawn>
     <Modules>
       <Module type="Lifetime_Seeded">
@@ -11,7 +11,7 @@
         <RandomSeedInfo randomSeeds="334447" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
-        <StartSize type="Uniform" min=".011 .38 .028" max=".032 .98 .059" />
+        <StartSize type="Uniform" min=".016 .31 .028" max=".042 .73 .059" />
         <RandomSeedInfo randomSeeds="334629" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Location_Seeded">
@@ -30,17 +30,17 @@
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
           <Point inVal="0" outVal="0" />
-          <Point inVal="0.079" outVal="0.29" />
-          <Point inVal="0.7" outVal="0.25229999999999997" />
+          <Point inVal="0.079" outVal="0.46" />
+          <Point inVal="0.7" outVal="0.4002" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>
     </Modules>
   </Emitter>
   <Emitter emitterName="Curtain">
-    <Required material="Materials/Slipstream.xml" emitterDuration="1.917" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Downpour.xml" emitterDuration="1.917" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
-      <Rate type="Constant" constant="965" />
+      <Rate type="Constant" constant="1382" />
     </Spawn>
     <Modules>
       <Module type="Lifetime_Seeded">
@@ -48,7 +48,7 @@
         <RandomSeedInfo randomSeeds="401365" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
-        <StartSize type="Uniform" min=".018 .614 .047" max=".046 1.114 .091" />
+        <StartSize type="Uniform" min=".029 .49 .047" max=".067 1.034 .091" />
         <RandomSeedInfo randomSeeds="401547" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Location_Seeded">
@@ -67,8 +67,8 @@
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
           <Point inVal="0" outVal="0" />
-          <Point inVal="0.079" outVal="0.18" />
-          <Point inVal="0.716" outVal="0.1566" />
+          <Point inVal="0.079" outVal="0.32" />
+          <Point inVal="0.716" outVal="0.2784" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>

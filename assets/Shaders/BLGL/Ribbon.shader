@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode shading_model_pbr, cull_disabled;
 #include "Brush.shaderinc"
 uniform sampler2D fibres : filter_linear_mipmap, repeat_disable;
+uniform vec4 diver=vec4(0.);
 varying vec4 bio;
 void vertex() {
     vec3 root=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
@@ -45,4 +46,18 @@ void fragment() {
     SPECULAR=.34;
     float glint=smoothstep(.49,.91,skin.g+.25*skin.a)*(.056+.49*edge+.34*rib);
     EMISSION=tissue*(.046+.21*bio.x*bio.x+.16*edge)+vec3(.043,.47,.36)*glint*bio.w;
+
+    // The wake parts the plants physically. Only veil what still crosses
+    // the sightline to the swimmer, never the cast shadow or the far bed.
+    vec3 line=diver.xyz-CAMERA_POSITION_WORLD;
+    vec3 delta=VERTEX-CAMERA_POSITION_WORLD;
+    float span=length(line);
+    float depth=dot(delta,line)/max(.001,span);
+    float radius=length(delta-line*(depth/max(.001,span)));
+    float nearLens=1.-smoothstep(.67,1.53,length(delta));
+    float across=1.-smoothstep(.45,.9,radius-.037*depth);
+    float front=1.-smoothstep(span-.66,span+.02,depth);
+    float follow=diver.w*(1.-smoothstep(4.9,6.,span));
+    ALPHA=IN_SHADOW_PASS ? 1. : 1.-max(nearLens,across*front)*follow;
+    ALPHA_HASH_SCALE=1.;
 }

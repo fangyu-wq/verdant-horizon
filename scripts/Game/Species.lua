@@ -5,6 +5,7 @@ S.names={"Strider","Caiman","Keeper","Pursuer"}
 S.Strider={
     title="掠风",serial="A 17",code="WINDCUTTER",span=4.61,height=3.97,
     root=V(0,1.49,0),seat=V(0,.444,-.144),
+    sailTip=function(s) return V(s*1.039,1.723,-.376) end,
     plates={
         {"Hull",V(-.417,.078,-.69),Q(-9,-112,16),.583},
         {"Hull",V(.417,.078,-.69),Q(-9,112,-16),.583},

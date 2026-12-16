@@ -187,12 +187,29 @@ function W:passes(dt,t)
     self.pulseTime=self.pulseTime+dt
     self.energy=1-smooth(1.65,2.5,self.pulseTime)
     self.radius=self.pulseTime*37
+    local origin=self.origin
+    local listening=self.scanFX and origin.y<-.18 and self.energy>0
+    set(self.snow,"echo",Vector4(origin.x,origin.y,origin.z,listening and self.pulseTime or 0.))
     if self.energy>0 then
         set(self.pulse,"origin",self.origin)
         set(self.pulse,"radius",self.radius)
         set(self.pulse,"charge",self.energy)
+        set(self.pulse,"rain",self.storm)
     end
     self.zone:SetGBufferPostProcessEnabled(self.pulseId,self.scanFX and self.energy>0)
+end
+
+-- Sample after the jaw and gimbal have moved, so the waterline and suspended
+-- plankton use the transform that the beam mesh renders this frame.
+function W:lantern()
+    local lamp=self.surveyLamp
+    local p,d=lamp.node.worldPosition,lamp.node.worldDirection
+    local source=Vector4(p.x,p.y,p.z,lamp.enabledEffective and lamp.range or 0.)
+    set(self.water,"survey_lamp",source)
+    set(self.water,"survey_axis",d)
+    set(self.water,"survey_right",lamp.node.worldRight)
+    set(self.snow,"lamp",source)
+    set(self.snow,"cone",Vector4(d.x,d.y,d.z,math.tan(rad(lamp.outerConeAngle))))
 end
 
 function W:update(dt)
@@ -216,6 +233,10 @@ function W:update(dt)
     local bolt=1+(math.floor(t/8.6)+(pulse>4 and 1 or 0))%3
     for i,n in ipairs(self.arcs) do n.enabled=flash>.033 and i==bolt end
     set(self.lightning,"intensity",flash^.64)
+    set(self.lightning,"stroke",pulse-(pulse>4 and 6.26 or pulse>1.76 and 1.86 or 1.64))
+    local strike=self.arcs[bolt].worldPosition
+    set(self.clouds,"arc_origin",strike)
+    set(self.sky,"discharge_axis",(strike+V.UP*328.-self.camera.node.worldPosition):Normalized())
     local alt=rad(lerp(4+57*math.max(0,daylight),25,night))
     local az=rad(lerp(-32+(17.12-hour)*17,69,night))
     local dir=V(sin(az)*cos(alt),sin(alt),cos(az)*cos(alt))
@@ -235,11 +256,7 @@ function W:update(dt)
     set(self.wetPass,"slope",slope)
     set(self.wetPass,"transmission",transmission)
     if eye.y<0 then
-        local lamp=self.surveyLamp
-        local p,d=lamp.node.worldPosition,lamp.node.worldDirection
         set(self.snow,"sun_path",V(slope.x,slope.y,transmission))
-        set(self.snow,"lamp",Vector4(p.x,p.y,p.z,lamp.enabledEffective and lamp.range or 0.))
-        set(self.snow,"cone",Vector4(d.x,d.y,d.z,math.tan(rad(lamp.outerConeAngle))))
     end
     sun.brightness=lerp(7.7+.6*dusk,1.14,night)*(1-.71*st)*(1.+.78*bay)+2.65*flash
     sun.volumetricFogIntensity=.95+st*.73

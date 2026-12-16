@@ -6,6 +6,7 @@ uniform float darkness = 0.0;
 uniform float storm = 0.0;
 uniform float calendar = 0.0;
 uniform float lightning = 0.0;
+uniform vec3 discharge_axis = vec3(0.,1.,0.);
 uniform vec3 moon_axis = vec3(0.085,0.257,1.0);
 
 vec3 satellite(vec3 sky_col, vec3 dir, vec3 axis, vec3 tint, float radius, bool is_probe) {
@@ -81,6 +82,10 @@ void sky() {
     background=mix(background,ice*ap.a+ap.rgb,cirrus*.32*(1.0-darkness*.91)*(1.0-storm*.64));
     if (!AT_CUBEMAP_PASS) {
         background+=ATMOSPHERE_LIGHT0_DISK_LUMINANCE*(1.0-darkness)*pow(1.0-storm,4.0);
+        vec3 strike=d-discharge_axis;
+        float radial=dot(strike,strike);
+        float scatter=.62*exp(-19.*radial)+1.13*exp(-76.*radial);
+        background+=lightning*vec3(.59,1.06,2.27)*scatter*(.23+.89*thin+.46*far_noise.g);
     }
     COLOR=background+lightning*vec3(.079,.166,.27)*pow(a,3.0);
 }
