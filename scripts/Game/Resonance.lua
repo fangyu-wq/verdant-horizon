@@ -11,6 +11,7 @@ local letters={
 local bank=V(-14,-5.15,32)
 local across=V(math.cos(.58),0,math.sin(.58))
 local fans={V(-34.81,-17.94,19.19),V(-26.59,-16.18,23.12),V(-17.44,-15.76,22.03)}
+local pitch={.81,1.0125,1.215}
 local function ease(v)
     local u=min(1.,max(0.,v))
     return u*u*(3.-2.*u)
@@ -29,6 +30,12 @@ end
 ---@field lift number
 ---@field passage string
 ---@field notes boolean[]
+---@field tune integer[]
+---@field sparks Node[]
+---@field paths Node[][]
+---@field chime number
+---@field breath number
+---@field surge number
 ---@field supported boolean
 ---@field fast boolean
 local D={}
@@ -37,7 +44,7 @@ D.channels={"西站借泡","东站借光"}
 
 ---@param scene Scene
 function D.new(scene)
-    local self=setmetatable({buoy={},lamps={},ribs={}},D)
+    local self=setmetatable({buoy={},lamps={},ribs={},sparks={},paths={}},D)
     for i=1,2 do
         local n=scene:GetChild("TidalSurvey"):GetChild("Bell"..i):GetChild("Resonator")
         self.buoy[i]=n
@@ -65,17 +72,75 @@ end
 -- A recovery interrupts motion, never a letter, impression or lit rib.
 function D:release()
     self.pause,self.lift,self.supported,self.fast=0.,0.,false,false
+    self.breath,self.surge,self.chime=0.,0.,0.
 end
 
 function D:clear()
     self:release()
     self.selected,self.first,self.lit=1,0,0
-    self.passage,self.notes="",{}
+    self.passage,self.notes,self.tune="",{},{}
+    for _,spark in ipairs(self.sparks) do spark.enabled=false end
+    for _,row in pairs(self.paths) do
+        for _,spark in ipairs(row) do spark.enabled=false end
+    end
     self.received={false,false,false}
     for _,lamp in ipairs(self.ribs) do lamp.enabled=false end
     for i=1,2 do
         self.lamps[i].color=Color(1,.416,.102)
         self.buoy[i]:GetComponent("StaticModel").enabled=true
+    end
+end
+
+---@param q Vector3
+function D:atFork(q)
+    return abs(q.x+26)<4. and abs(q.z-61)<5.5
+end
+
+-- A missing signal runs back down its own row of cabinets. Both rows then feed
+-- the lens, and fan out around the chart as soon as it leaves the pedestal.
+---@param g ArkSession
+---@param q Vector3
+function D:gallery(g,q)
+    local j=g.journey
+    local n=j.step
+    local near=q.z>31 and q.z<85 and abs(q.x+26)<18 and g.player.submerged
+    local lens=j.seed.worldPosition
+    local eye=g.orbit.camera.node.worldPosition
+    for i=1,2 do
+        local side=i==1 and -1 or 1
+        local row=self.paths[i]
+        local active=near and (n~=7 or not self.received[i]) and (n~=10 or (q.x+26)*side> -4.)
+        if active then
+            if not row then
+                row={}
+                self.paths[i]=row
+                for k=1,5 do row[k]=g.network:spark() end
+                local lamp=row[1]:CreateComponent("Light",LOCAL)
+                lamp.lightType=LIGHT_POINT
+                lamp.color=Color(.09,.82,1.)
+                lamp.range,lamp.radius,lamp.volumetricFogIntensity=4.2,.31,.18
+            end
+            local exit=n==10
+            local bend=V(-26+side*(exit and 7.68 or 6.93),-8.64,exit and 63.1 or 58.)
+            local endPoint=V(bend.x,-8.33,exit and 79.7 or 37.)
+            local start=n==7 and V(-26,-7.55,66.97) or lens
+            local phase=exit and j.timer/3.12 or g.age/3.83
+            for k,spark in ipairs(row) do
+                local u=(phase-.036*(k-1))%1
+                if n==8 or n==9 then u=1.-u end
+                local at=u<.32 and start:Lerp(bend,u/.32) or bend:Lerp(endPoint,(u-.32)/.68)
+                at=at+V.UP*(.36*sin(u*21))
+                local fade=ease(u*11)*ease((1.-u)*11)*ease(((at-eye).length-.5)/2.6)
+                spark.enabled=fade>.01
+                local turn=side*ease((.41-u)*6.)
+                local bank=Q(16*sin(21*u),-36*turn,26*turn+11*sin(u*17))
+                spark:SetWorldTransform(at,bank,max(.001,(.226-.031*k)*fade))
+                if k==1 then spark:GetComponent("Light").brightness=12.*fade end
+            end
+        elseif row then
+            for _,spark in ipairs(row) do spark.enabled=false end
+        end
+        if row then g.fx:loop("Gallery"..i,row[1].worldPosition,row[1].enabled,"Relay") end
     end
 end
 
@@ -187,14 +252,74 @@ function D:crossing(g,q)
         if abs(q.x-at.x)<2.47 and abs(q.z-at.z)<8.2 then
             if not self.notes[i] then
                 self.notes[i]=true
+                self.chime=.9
+                local k=#self.tune+1
+                self.tune[k]=i
+                self.sparks[k]=self.sparks[k] or g.network:spark()
+                self.sparks[k]:SetWorldTransform(at,Q.IDENTITY,.15)
+                self.sparks[k].enabled=true
                 g.fx:burst("Sounding",at,1.17)
                 g.fx:flash(at,false,7.,17.,1.47)
-                if g.sound then g.sound:emit("sounding",nil,.43,({.81,1.0125,1.215})[i]) end
+                if g.sound then g.sound:emit("sounding",nil,.43,pitch[i]) end
                 g.report("VH/REEF note="..i)
             end
-        else self.notes[i]=false end
+        end
     end
     return 1.
+end
+
+-- Each distinct coral contributes one voice. An incomplete phrase can still
+-- answer all three flashes, with the usual bell filling the missing beats.
+---@param g ArkSession
+function D:play(g,reply)
+    for k=1,reply and 3 or #self.tune do
+        local note=self.tune[k]
+        if g.sound then
+            local delay=reply and .68*(k-1) or .24*k
+            if note then g.sound:emit("sounding",nil,.52,pitch[note],delay)
+            else g.sound:emit("spring",nil,.44,.8+.13*k,delay) end
+        end
+        if not reply then self.sparks[k].enabled=false end
+    end
+    g.report("VH/MELODY "..(reply and "reply=" or "lens=")..table.concat(self.tune,","))
+end
+
+---@param g ArkSession
+---@param q Vector3
+function D:carry(g,q,dt)
+    self.chime=max(0.,self.chime-dt)
+    local lens=g.journey.seed.worldPosition
+    local approach=ease((9.-(lens-q).length)/5.4)
+    for k,i in ipairs(self.tune) do
+        local a=g.age*2.2+k*2.094
+        local at=q+V(1.03*math.cos(a),.36+.31*sin(a*1.5),sin(a))
+        if k==#self.tune and self.chime>0 then at=at:Lerp(fans[i],ease(self.chime/.9)) end
+        local orbit=lens+V(.95*math.cos(a),.95*sin(a),-.23)
+        self.sparks[k]:SetWorldTransform(at:Lerp(orbit,approach),Q(57*sin(a),0,32),.19+.06*sin(a))
+    end
+end
+
+---@param g ArkSession
+---@param q Vector3
+function D:relay(g,q,still,stroke,dt)
+    if self.breath==1 and stroke then
+        self.surge=1.76
+        g.fx:burst("Sounding",q-V.UP*.81,.55)
+        if g.sound then g.sound:emit("stroke",q,.49,1.18) end
+        g.report("VH/RELAY launch="..q:ToString())
+    end
+    if still and g.puffers.alongside then
+        if self.breath<1 then
+            self.breath=min(1.,self.breath+dt/.61)
+            if self.breath==1 then
+                g.fx:flash(q-V.UP,false,4.,6.,.4)
+                if g.sound then g.sound:emit("spring",nil,.39,1.23) end
+                g.report("VH/RELAY ready="..q:ToString())
+            end
+        end
+    else self.breath=0. end
+    self.surge=stroke and max(0.,self.surge-dt) or 0.
+    g.player.tow=1.+1.14*ease(self.surge/1.76)
 end
 
 -- No steering override. A current amplifies a stroke, never idle drift, and
@@ -205,16 +330,23 @@ function D:swim(g,c,dt)
     local p,n=g.player,g.journey.step
     p.tow,p.updraft=1.,false
     self.fast=false
+    if n>=7 and n<=10 then self:gallery(g,p.root.position) end
     if not p.submerged or g.hp<=0 then return end
     local q=p.root.position
     local stroke=c.x~=0 or c.z~=0
     local still=not stroke and not c.up and not c.boost
+    if n>=7 and n<=9 and #self.tune>0 then self:carry(g,q,dt) end
     if n==7 then
         if self.first~=0 and q.x> -38 and q.x< -14.8 and q.z>12 and q.z<34 and q.y< -3. then
             p.tow=self:crossing(g,q)
             self.fast=p.tow>1.
         end
+        if self.first~=0 and g.journey.line<=0 and #self.tune==3 and self.chime>.8 then
+            g.journey.subtitle,g.journey.line="这三声，能带回灯塔吗？",3.
+        end
         return self:listen(g,q,still,stroke,dt)
+    elseif n==10 then
+        self:relay(g,q,still,stroke,dt)
     elseif n==11 then
         local wheels=g.network.impellers
         local inlet,split,outlet=wheels[1].worldPosition,wheels[2].worldPosition,wheels[3].worldPosition

@@ -51,6 +51,48 @@ local function valves(scene)
     save(base)
 end
 
+-- The outer flange is the actual tread radius, including the shoulder of the bezel.
+local function sounder(scene)
+    local b=K.new()
+    K.pipe(b,"TideGlass",V.UP*.007,V.UP*.028,.872,96)
+    K.lathe(b,"Alloy",{{.866,-.067},{1.,-.067},{1.,.004},{.972,.022},{.907,.035},
+        {.884,.043},{.866,.037},{.866,-.067}},V.ZERO,96)
+    K.ring(b,"Zest",V.UP*.037,.882,.011,96)
+    K.ring(b,"Zest",V.UP*.019,.977,.007,96)
+    for j=0,23 do
+        local rot=Q(15*j,V.UP)
+        local p=rot*V(0,.029,.933)
+        if j%2==0 then
+            K.pipe(b,"Chrome",p-V.UP*.011,p+V.UP*.009,.019,6)
+            K.box(b,"Jet",p+V.UP*.009,.02,.003,.005,.001,rot)
+        else
+            K.box(b,"Zest",p,.012,.013,.064,.003,rot)
+        end
+    end
+    save(K.place(scene,b,"Sounder"))
+end
+
+-- Red is the glass capsule, green the folding wings, blue the two streamers.
+local function mote(scene)
+    local b=K.new()
+    local shell=SphereGeometry(1,24,16)
+    shell:Deform(function(x,y,z)
+        local r=.337*(1.-.41*y)
+        return x*r,y*.54,z*r
+    end)
+    K.add(b,"TideMote",shell:ComputeVertexNormals(),V.ZERO,nil,Color(1,0,0))
+    for s=-1,1,2 do
+        K.add(b,"TideMote",PlaneGeometry(.71,1,16,6),V(s*.545,0,0),nil,Color(0,1,0))
+        K.add(b,"TideMote",PlaneGeometry(1,.72,4,14),V(s*.15,-.66,0),Q(90,V.UP),Color(0,0,1))
+    end
+    local n=K.place(scene,b,"TideMote")
+    local mesh=n:GetComponent("StaticModel")
+    mesh.castShadows=false
+    mesh.drawDistance=36
+    n.enabled=false
+    save(n)
+end
+
 local function gust(scene)
     local strips={}
     for i=0,23 do
@@ -82,6 +124,8 @@ local function build()
     local scene=Scene()
     valves(scene)
     gust(scene)
+    sounder(scene)
+    mote(scene)
     log:Write(LOG_INFO,"VH/DRYDOCK models="..K.count)
 end
 

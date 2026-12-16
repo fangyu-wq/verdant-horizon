@@ -1,0 +1,5 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/TideGlass.shader" />
+    <surfacetexture name="salt" texture="Textures/Sky/Starlace.png" />
+    <surfacetexture name="ripples" texture="Textures/Water/DetailNormal.ktx" />
+</material>

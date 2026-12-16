@@ -299,10 +299,12 @@ function Pane:Render(v)
                 P.fade(v,w*.81,0,w*.19,h,P.coral,0,147*g.hurt)
             end
             P.fade(v,0,h-135,w,135,P.ink,0,133,true)
-            if not g.journey.up and g.hp>0 and g.player.active then
-                objective(v,g,w)
+            local j=g.journey
+            if not j.up and g.hp>0 and g.player.active then
+                local sketch=j.visible>0 and (j.plate==3 or j.plate==4) and not j.edge
+                if not sketch then objective(v,g,w) end
                 vitality(v,g,w,h)
-                R.draw(v,g,w,h)
+                if not sketch then R.draw(v,g,w,h) end
             end
             dialogue(v,g,w,h)
         end

@@ -11,6 +11,7 @@ local function get(n,part) return assert(n:GetChild(part,true),part) end
 
 ---@class SignalNetwork
 ---@field stage Node
+---@field pilot XMLFile
 ---@field light Node[]
 ---@field shafts Node[]
 ---@field scale Vector3[]
@@ -48,6 +49,7 @@ function M.new(scene,weather)
     local primary=get(stage,"Spindle")
     local flares=get(stage,"Dispersal")
     local self=setmetatable({stage=stage,light={},shafts={},scale={},gears={},impellers={},lift=lift,
+        pilot=assert(cache:GetResource("XMLFile","Prefabs/TideMote.prefab")),
         start=lift.worldPosition,pad=lift:GetComponent("RigidBody"),clock=0.,phase=0.,network=-1.,
         flares=flares,trails=flares:GetComponent("StaticModel").material,
         corona=get(stage,"Corona"):GetComponent("Light"),primary=primary,height=0.,count=0,delta=0.,eye=V.ZERO,aim=V.ZERO,signed=false,
@@ -70,6 +72,10 @@ function M.new(scene,weather)
         CascadeParticle.SpawnEmitterAtLocation(scene,sparks,cup.worldPosition-V.UP*.38,Q.IDENTITY,V.ONE)
     end
     return self
+end
+
+function M:spark()
+    return self.stage.scene:InstantiateXML(self.pilot:GetRoot(),V.ZERO,Q.IDENTITY,LOCAL)
 end
 
 function M:turn(t,activation)

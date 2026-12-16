@@ -1,0 +1,5 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/TideMote.shader" />
+    <surfacetexture name="nacre" texture="Textures/Sky/Starlace.png" />
+    <cull value="none" />
+</material>

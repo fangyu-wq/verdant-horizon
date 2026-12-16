@@ -110,7 +110,6 @@ function J:stage(g,n,quiet)
         p.checkpoint=V(-28,-9.41,48)
     elseif n==10 then
         p.checkpoint=V(-26,-8.847,61.6)
-        self:notify("灯芯亮了  ·  带鱼群穿过暗河")
     elseif n==11 then
         g.dial:release()
         p.checkpoint=V(-26,-10.5,108.6)
@@ -172,7 +171,8 @@ end
 -- Return to the last safe pad only when the gate would close on the traveller.
 ---@param g ArkSession
 function J:restored(g)
-    g.pressure.pending,self.gust=0,0.
+    g.pressure:cancel()
+    self.gust=0.
     if self.step==6 then
         local at=g.damage.door:WorldToLocal(g.player:point())
         if at.z<1.48 then
@@ -194,7 +194,8 @@ function J:recover(g)
     self.breakTime=0.
     self.edge=false
     g.hurt,g.bruise,self.survive,self.bay=0.,1.35,0.,0.
-    g.pressure.pending,g.pressure.last,self.gust=0,nil,0.
+    g.pressure:cancel()
+    g.pressure.last,self.gust=nil,0.
     g.focus:clear()
     g.puffers:reset()
     g.dial:release()
@@ -292,6 +293,8 @@ function J:guide(g,position)
         local gap=(target-at).length
         if p.dryBoost then text="先松开冲刺键，在浪里停稳"
         elseif at.y> -3. then key,text="Shift","下潜到银鱼群旁，松开悬停"
+        elseif q.z>40 and abs(q.x+26)<13 then
+            text=d.first==0 and "跟展柜的光游回去，两站都有信" or "跟展柜的光回去，找另一封信"
         elseif d.selected==1 and (d.lift>0 or d:byBell(at)) then
             if d.first==0 then self.line=0. end
             text=d.lift>0 and "气泡正托起记录器" or "松开移动键，陪蜜栗豚停一拍"
@@ -316,13 +319,19 @@ function J:guide(g,position)
         else key,text="W","游向航图前闪光的铜环" end
     elseif n==10 then
         local aisle=q.x< -25.9 and -32.87 or -18.47
-        if q.z<64. and abs(q.x+26)<6.29 then target=V(aisle,-9.15,62.99)
+        if q.z<68. and abs(q.x+26)<6.29 then target=V(aisle,-9.15,62.99)
         elseif q.z<72.23 then target=V(aisle,-9.04,74.33)
         elseif q.z<81.4 then target=V(aisle,-9.52,83.85)
         elseif q.z<95.4 then target=V(q.x< -25.9 and -33.91 or -15.42,-9.62,98.34)
         elseif abs(q.x+26)>1.65 then target=V(-26,-9.56,103)
         else target=V(-26,-9.76,107) end
         key,text="W",q.z<72.23 and "绕过巨屏，游入侧廊" or "朝海蚀洞的蓝灯游去"
+        if g.dial:atFork(q) and self.timer<6 then key,text="","跟着展柜的光，两边都能走"
+        elseif g.dial.breath==1 then text="选好方向，划水借力"
+        elseif g.dial.surge>0 then text="顺着气泡游，松手减速"
+        elseif g.puffers.alongside and q.z<85 then
+            key,text="","鱼群跟上了，停一拍可借力"
+        end
     elseif n==11 then
         local pumps=g.network.impellers
         local split=pumps[2].worldPosition
@@ -344,6 +353,13 @@ function J:guide(g,position)
             target=center
             if pressure:outside(q) then text="已到安全处，等待排汽"
             else key,text="S","慢慢退到刻度圈外" end
+        elseif i~=1 then
+            local plate,gap=pressure:nextPlate(i,q)
+            target=plate.at+V.UP*.78
+            if i==3 then
+                key,text="W","踩过东舷的三盏灯  "..pressure.steps.." / 3"
+            elseif gap>plate.radius then key,text="W","走上西舷的大圆灯"
+            else text=plate.charge>0 and "正在蓄水，再站一会儿" or "像借泡那样，松手停一拍" end
         else
             target=center+V.UP*1.39
             if (center-q).length>3.1 then key,text="W","靠近"..pressure.names[i]
@@ -383,8 +399,8 @@ function J:guide(g,position)
         local delta=destination-q
         local bearing=math.deg(math.atan(delta.x,delta.z))
         local angle=(bearing-g.orbit.yaw+180)%360-180
-        if n==7 and not self.detour and g.dial.selected==2 and (destination-q).length<5.5 then
-            -- In the shoal the next glint may be beside or behind the camera.
+        if not self.detour and (n==7 and g.dial.selected==2 or n==12 and pressure.count>0) and delta.length<5.5 then
+            -- The next light may be beside or behind the camera.
             if abs(angle)>135 then key="S"
             elseif abs(angle)>45 then key=angle>0 and "D" or "A" end
         elseif abs(angle)>59 and delta.x^2+delta.z^2>16 then
@@ -417,10 +433,9 @@ function J:update(g,c,dt,answer)
     if self.up then
         if self.step==16 and c.use and self.timer>1.6 and not self.reply then
             self.reply=self.timer
+            self.label="已回灯，留下看星空"
             self.subtitle,self.line="三闪。爸，顺着灯光回家吧。",4.4
-            if g.sound then
-                for i=0,2 do g.sound:emit("spring",nil,.44,.93+.13*i,.68*i) end
-            end
+            g.dial:play(g,true)
             g.report("VH/REPLY "..g.dial.passage)
         end
         self:ascend(g)
@@ -477,17 +492,18 @@ function J:update(g,c,dt,answer)
         self.mail=answer
         self.subtitle=answer==1 and "你父亲的船每次进港，都会隔着雾鸣三声短笛。" or "涅里斯，我把灯芯封在旧航图前。"
         self.line=5.84
-    elseif n==8 and q.z>43 then self:stage(g,9)
+    elseif n==8 and q.z>43 and abs(q.x+26)<15 then self:stage(g,9)
     elseif n==9 and c.use and (q+V.UP*.94-self.seed.worldPosition).length<3.67 then
         self.key=true
         self.seed.enabled=false
+        g.dial:play(g,false)
         g:effect("remember",self.seed.worldPosition,V.UP,1)
         self:stage(g,10)
     elseif n==10 and q.z>104 then self:stage(g,11)
     elseif n==11 and not p.submerged and q.z>169 then self:stage(g,12)
     elseif n==12 then
         if g.pressure.count==3 then self:stage(g,13)
-        elseif c.use then g.pressure:primeStroke(g) end
+        else g.pressure:operate(g,c,dt) end
     elseif n==13 and c.use and self.key and (q+V.UP-self.core).length<3.26 then
         g.dial.received[3]=true
         self.coreReady=true

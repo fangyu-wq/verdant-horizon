@@ -2,11 +2,16 @@
 -- without removing the plant. Every recovered species grows on the outbound lift.
 local V,Q=Vector3,Quaternion
 local sin,min,max=math.sin,math.min,math.max
+-- Each trail turns around the end of a solid wall, not through it.
+local inlets={
+    [3]={V(-46.5,-8.8,13.4),V(-62,-10.3,13.5)},
+    [4]={V(-15.5,-8.2,80.8),V(-9.8,-7.6,81.5)}
+}
 local journal={
     {"眠春兰","太阳要落山了。它还以为现在是春天。"},
     {"向风葵","你看，山脊上每一朵花，都朝着那座穹顶。"},
-    {"潮汐灯","海风把种子带到了这里。根在海底，花却追着月亮。"},
-    {"紫星珊","每当航图的光扫过来，它也跟着亮一下。"},
+    {"潮汐灯","帆尖也缺了一角。爸的船，小时候我画过好多遍。"},
+    {"紫星珊","原来站在海底，也能看见两个月亮。"},
     {"烬心莲","在炉火里也能开花。原来它们早就走出了方舟。"}
 }
 local function active(i,n)
@@ -29,6 +34,9 @@ end
 ---@field strength number[]
 ---@field saved boolean[]
 ---@field pollinated boolean[]
+---@field seeds Node[]
+---@field bloom number
+---@field bearing Quaternion
 ---@field count integer
 ---@field index integer
 ---@field dist number
@@ -44,7 +52,7 @@ H.__index=H
 function H.new(scene)
     local root=scene:GetChild("Herbarium")
     local lift=scene:GetChild("Lift",true)
-    local self=setmetatable({flower={},gift={},lamps={},pigment={},radius={},open={},strength={},
+    local self=setmetatable({flower={},gift={},lamps={},pigment={},radius={},open={},strength={},seeds={},
         saved={},pollinated={},count=0,index=0,dist=0.,name="",track=false,pin=0,close=false,ready=false},H)
     for i=1,5 do
         local n=root:GetChild("Plant"..i):GetChild("Petals")
@@ -75,6 +83,8 @@ end
 
 function H:clear()
     self.pin=0
+    self.bloom=0.
+    for _,seed in ipairs(self.seeds) do seed.enabled=false end
     self.count,self.index,self.track,self.ready,self.close,self.aquatic=0,0,false,false,false,false
     for i=1,5 do
         self.saved[i],self.pollinated[i],self.open[i]=false,false,0.
@@ -82,6 +92,63 @@ function H:clear()
         self.flower[i].scale=V(.57,1.19,.57)*self.radius[i] --[[@as Vector3]]
         self.lamps[i].brightness=self.strength[i]*.57
         self.pigment[i]:SetShaderParameter("afterglow",Variant(.0))
+    end
+end
+
+-- The same lights that drift off the main route gather beside the flower.
+-- Fix the figure's orientation at discovery so the swimmer can circle it.
+local sail={
+    {-1.3,-.46},{-1,-.8},{-.5,-.87},{0,-.9},{.5,-.87},{.99,-.75},{1.3,-.46},
+    {.84,-.45},{.41,-.45},{-.02,-.45},{-.47,-.45},{-.89,-.45},
+    {.12,-.08},{.12,.32},{.12,.72},{.12,1.12},{-.22,.77},{-.53,.38},{-.84,-.05},{-.38,-.04}
+}
+local function constellation(i,k)
+    if i==3 then
+        local p=sail[k+1]
+        return V(p[1],p[2],0)
+    end
+    local a=k*math.pi*.2
+    if k<10 then return V(-.66+.78*math.cos(a),.78*sin(a),0) end
+    return V(.93+.47*math.cos(a),.42+.47*sin(a),-.23)
+end
+
+---@param g ArkSession
+function H:drift(g,i)
+    local path=inlets[i]
+    local age=g.age-self.bloom
+    if not path or self.saved[i] and age>4.6 then
+        if self.seeds[1] and self.seeds[1].enabled then
+            for _,seed in ipairs(self.seeds) do seed.enabled=false end
+        end
+        return
+    end
+    local center=self.flower[i].worldPosition
+    local eye=g.orbit.camera.node.worldPosition
+    for k=0,19 do
+        local seed=self.seeds[k+1]
+        if not seed then
+            seed=g.network:spark()
+            self.seeds[k+1]=seed
+        end
+        local beat=2.6*g.age-1.48*k
+        local size=.13+.032*sin(beat)
+        local point
+        if self.saved[i] then
+            local u=rise((age-.014*k)/.8)
+            local fade=rise((age-3.6)/1.)
+            local sketch=constellation(i,k)*(u+fade)+V(2.64*u,.76*u+1.37*fade+.033*sin(beat),-.42*u)
+            point=center+self.bearing*sketch
+            size=size*(1.-fade)
+        else
+            local u=(k*.05+g.age*.046)%1
+            local bend=i==3 and .31 or .19
+            local at=u<bend and path[1]:Lerp(path[2],u/bend) or path[2]:Lerp(center,(u-bend)/(1.-bend))
+            point=at+V(.22*sin(beat),.33*sin(beat*.71),.37*math.cos(beat))
+            size=size*rise(u*13)*rise((1.-u)*10)
+        end
+        size=size*rise(((point-eye).length-.52)/3.2)
+        seed.enabled=true
+        seed:SetWorldTransform(point,Q(0,beat*60,21*sin(beat)),max(.001,size))
     end
 end
 
@@ -150,6 +217,12 @@ function H:attend(g,c,dt)
     if self.ready and (self.aquatic or c.use) and g.hp>0 and not p.locked then
         if not self.aquatic then c.use=false end
         self.saved[pick]=true
+        if self.aquatic then
+            self.bloom,self.bearing=g.age,Q(g.orbit.yaw,V.UP)
+            if g.sound then
+                for k=1,3 do g.sound:emit("spring",nil,.28,.69+.17*(pick==3 and k or 4-k),k*.24) end
+            end
+        end
         if self.pin~=0 or pick>2 or (self.saved[1] and self.saved[2]) then self.pin,self.track=0,false end
         self.count=self.count+1
         g.hp=min(100.,g.hp+16.)
@@ -166,5 +239,6 @@ function H:attend(g,c,dt)
             j:notify(p.riding and "先下鞍，再追踪花谱" or self.count==5 and "五种花粉都已带回" or "附近没有未采集的花粉")
         end
     end
+    self:drift(g,p.submerged and (j.step==10 and 4 or (j.step==7 or j.step==8) and 3) or 0)
 end
 return H

@@ -4,6 +4,7 @@ local click=require("_proc.SurveyTest").press
 return function()
     local step,elapsed,guard=1,0.,0.
     local held=0.
+    local recalled=false
     local flashes,bright=0,false
     local function done(g,event)
         g.report("VH/REVISIT "..event)
@@ -80,8 +81,18 @@ return function()
             held=held+dt
             if held>=3.5 then g.report("VH/REVISIT protected-inside-ring") end
             return true
+        elseif step==7 and n==12 and g.pressure.pending==3 and not recalled then
+            assert(g.pressure.steps==3 and g.pressure.count==1)
+            recalled,c.reset=true,true
+            return true
+        elseif step==7 and n==12 and recalled and g.pressure.count==1 and g.pressure.pending==0 then
+            local lit=0
+            for _,pad in ipairs(g.pressure.plates[3]) do if pad.charge==1 then lit=lit+1 end end
+            assert(lit==2 and g.pressure.steps==2 and not g.pressure.contact)
         elseif step==7 and n==14 then
             local keeper=g.herd[3]
+            assert(recalled and g.pressure.steps==3)
+            g.report("VH/REVISIT east-recall-two-preserved")
             assert(held>=3.5 and g.pressure.count==3 and j.coreReady and g.hp==100)
             assert(d.first==2 and g.pressure.lead==3)
             assert(not keeper.defeated and not keeper.wreck and keeper.damage==0 and keeper.alert==-1)
@@ -141,6 +152,9 @@ return function()
             assert(n==1 and not j.up and not j.key and not j.coreReady and j.warp==0.)
             assert(j.seed.enabled and not j.lantern.enabled)
             assert(not j.reply and d.lit==0 and d.passage=="" and not d.supported)
+            assert(#d.tune==0 and d.surge==0 and d.breath==0 and not g.puffers.alongside)
+            for _,seed in ipairs(g.flowers.seeds) do assert(not seed.enabled) end
+            assert(g.pressure.steps==0 and not next(g.pressure.plates) and not g.pressure.contact)
             for _,lamp in ipairs(d.ribs) do assert(not lamp.enabled) end
             assert(not d.received[1] and not d.received[2] and not d.received[3])
             assert(not g.boarded and g.network.count==0 and g.network.height==0.)

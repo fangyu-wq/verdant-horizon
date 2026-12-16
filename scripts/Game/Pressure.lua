@@ -4,6 +4,9 @@ local cos,min,max=math.cos,math.min,math.max
 local Meadow=require "Game.Meadow"
 local sites={V(-26,2.09,185),V(-36,2.09,196),V(-16,2.09,202)}
 local names={"主进水阀","西舷阀","东舷阀"}
+-- Put both echoes on the dry side of the steam perimeter, within sight of the wheel.
+local west=V(-32,2.031,190.2)
+local east={V(-22.3,2.031,195.8),V(-18.1,2.031,194.2),V(-13.9,2.031,195.8)}
 local amber,cyan=Color(1,.366,.061),Color(.094,.84,1.)
 local function ease(x)
     local t=min(1,max(0,x))
@@ -20,9 +23,21 @@ end
 ---@field lift number
 ---@field badge Node|nil
 
+---@class TidePlate
+---@field at Vector3
+---@field radius number
+---@field glass StaticModel
+---@field seed Node
+---@field light Light
+---@field charge number
+---@field flight number
+
 ---@class Pressure
 ---@field valves DockValve[]
 ---@field wakes Node[]
+---@field plates TidePlate[][]
+---@field contact TidePlate|nil
+---@field steps integer
 ---@field wind number
 ---@field count integer
 ---@field pending integer
@@ -35,7 +50,7 @@ B.radius=4.6
 
 ---@param scene Scene
 function B.new(scene)
-    local self=setmetatable({wakes={},valves={},wind=0.,count=0,pending=0,lead=2},B)
+    local self=setmetatable({wakes={},valves={},plates={},steps=0,wind=0.,count=0,pending=0,lead=2},B)
     local wake=assert(cache:GetResource("XMLFile","Prefabs/Breakwind.prefab"))
     for i=1,2 do
         local n=scene:InstantiateXML(wake:GetRoot(),V.ZERO,Q.IDENTITY,LOCAL)
@@ -73,6 +88,27 @@ function B:prime(g)
         lamp.volumetricFogIntensity=.16
         self.valves[i]={center=center,base=base,wheel=wheel,indicator=indicator,lamp=lamp,opened=false,lift=0.}
     end
+    local sounder=assert(cache:GetResource("XMLFile","Prefabs/Sounder.prefab"))
+    for i=2,3 do
+        local valve=self.valves[i]
+        local radius=i==2 and 2.03 or 1.71
+        self.plates[i]={}
+        for k,at in ipairs(i==2 and {west} or east) do
+            local lid=g.scene:InstantiateXML(sounder:GetRoot(),at,Q.IDENTITY,LOCAL)
+            valve.base:AddChild(lid)
+            lid.name="Tread"..k
+            -- The radial floor lights rise 75 mm above the slab. Keep the glass above them.
+            lid:SetWorldTransform(at+V.UP*.027,Q.IDENTITY,V(radius,1.,radius))
+            local seed=g.network:spark()
+            valve.base:AddChild(seed)
+            seed.name="Drop"..i..k
+            local light=seed:CreateComponent("Light",LOCAL)
+            light.lightType=LIGHT_POINT
+            light.range,light.radius,light.volumetricFogIntensity=3.4,.24,.18
+            self.plates[i][k]={at=at,radius=radius,glass=lid:GetComponent("StaticModel"),
+                seed=seed,light=light,charge=0.,flight=0.}
+        end
+    end
 end
 
 ---@param keeper WildMachine
@@ -94,6 +130,7 @@ function B:clear()
         if v.badge then v.badge:Remove() end
     end
     for _,wake in ipairs(self.wakes) do wake.enabled=false end
+    self.plates,self.steps,self.contact={},0,nil
     self.valves,self.last,self.pending,self.count,self.wind={},nil,0,0,0.
 end
 
@@ -119,12 +156,45 @@ function B:nextValve()
     return self.count==1 and self.lead or 5-self.lead
 end
 
+---@param q Vector3
+function B:nextPlate(i,q)
+    local pick,dist=1,math.huge
+    for k,plate in ipairs(self.plates[i]) do
+        local gap=(plate.at-q).length
+        if plate.charge<1 and gap<dist then pick,dist=k,gap end
+    end
+    return self.plates[i][pick],dist
+end
+
 ---@param g ArkSession
-function B:primeStroke(g)
+---@param c ArkCommand
+function B:operate(g,c,dt)
+    local p=g.player
+    if self.pending~=0 or p.submerged then return end
     local w=g.watchers[3]
     local i=self:nextValve()
-    local gap=(self.valves[i].center-g.player:point()).length
-    if self.pending~=0 or gap>3.1 or g.player.submerged then return end
+    local q=p:point()
+    local gap=(self.valves[i].center-q).length
+    if i==1 then
+        if not c.use or gap>3.1 then return end
+    else
+        local plate,dist=self:nextPlate(i,q)
+        if not p.walk.onGround or p.jumping or dist>plate.radius then return end
+        if i==2 then
+            if c.x~=0 or c.z~=0 or p.speed>.65 then return end
+            plate.charge=min(1.,plate.charge+dt/.94)
+            if plate.charge<1 then return end
+        else
+            plate.charge=1.
+            self.steps=self.steps+1
+        end
+        g.fx:disc(plate.at+V.UP*.09,V(.14,1.4,1.87),plate.radius*1.5,.6)
+        g.fx:flash(plate.at+V.UP*.74,false,4.6,7.2,.55)
+        if g.sound then g.sound:emit("spring",plate.at,.5,i==2 and .8 or .82+.18*self.steps) end
+        g.report("VH/TREAD side="..i.." at="..plate.at:ToString())
+        if i==3 and self.steps<3 then return end
+        self.contact=plate
+    end
     self.pending=i
     g.journey.visible=0.
     w.aimAt=self.valves[i].center
@@ -132,6 +202,13 @@ function B:primeStroke(g)
     w.winding,w.freeze=w.stage,0.
     g:effect("windup",w.animal.node.worldPosition,V.UP,3)
     g.report("VH/PRESSURE valve="..i.." gap="..gap)
+end
+
+-- Recalling during a stroke releases only its last contact. Lit neighbours stay lit.
+function B:cancel()
+    if self.contact then self.contact.charge=0. end
+    if self.pending==3 then self.steps=self.steps-1 end
+    self.pending,self.contact=0,nil
 end
 
 ---@param q Vector3
@@ -144,7 +221,7 @@ end
 function B:discharge(g)
     local i=self.pending
     local v=self.valves[i]
-    self.pending=0
+    self.pending,self.contact=0,nil
     local at=v.center+V.UP*.37
     g.fx:burst("Relief",at,1.)
     g.fx:flash(at+V.UP*.8,false,8,11,.49)
@@ -163,8 +240,39 @@ function B:discharge(g)
 end
 
 ---@param g ArkSession
+function B:deck(g,dt)
+    local t=g.age
+    for i=2,3 do
+        local v=self.valves[i]
+        local active=not v.opened and self:nextValve()==i
+        for k,pad in ipairs(self.plates[i]) do
+            local lit=pad.charge==1
+            pad.flight=lit and min(1.,pad.flight+dt/.74) or 0.
+            pad.glass:SetInstanceShaderParameter("tide",Vector4(t,i==2 and 0 or k,pad.charge,active and pad.flight or 1.))
+            pad.seed.enabled=active and pad.flight<1
+            if pad.seed.enabled then
+                local beat=cos(4.7*t-k*1.7)
+                local u=ease(pad.flight)
+                local a=pad.at+V.UP*(.72+beat*.13+pad.charge*.42)
+                if i==2 then
+                    local angle=66*t+240*pad.charge
+                    a=a+Q(angle,V.UP)*V.RIGHT*1.55
+                end
+                local pos=a:Lerp(v.center+V.UP*1.5,u)+V.UP*(u*(1-u)*7.2)
+                local bank=Q(8*beat+56*u,24*cos(t*2.3+k),13*beat+(v.center.x-a.x)*6*u)
+                pad.seed:SetWorldTransform(pos,bank,.21+.042*pad.charge+.018*beat)
+                pad.light.color=lit and cyan or amber
+                pad.light.brightness=2.4+.72*beat+2.46*pad.charge
+            end
+            g.fx:loop(pad.seed.name,pad.seed.worldPosition,pad.seed.enabled and (i==2 or lit),"Relay")
+        end
+    end
+end
+
+---@param g ArkSession
 function B:update(g,dt)
     local j,w=g.journey,g.watchers[3]
+    if j.step==12 or j.step==13 and j.timer==0 then self:deck(g,dt) end
     local pumping=self.pending~=0
     local charge=pumping and (1.-w.winding/w.stage) or 0.
     local phase=pumping and charge or j.step==3 and j.timer/1.54 or j.gust

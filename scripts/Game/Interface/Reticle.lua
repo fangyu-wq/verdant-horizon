@@ -58,6 +58,7 @@ local function beacon(v,g,w,h)
     -- Keep markers clear of the moving rig during each handoff.
     if not j.edge and not j.detour and ((j.step==3 and not j.interactive and j.timer<1.54)
         or (j.step==6 and g.player.riding) or (j.step==8 and j.timer<.95)
+        or (j.step==10 and j.timer<6 and g.dial:atFork(g.player:point()))
         or (j.step==14 and g.player.hold>0)) then return end
     local f=g.flowers
     local q=j.detour and f.flower[f.index].worldPosition+V.UP*.75 or j.point
@@ -96,7 +97,10 @@ local function beacon(v,g,w,h)
         nvgRestore(v)
     end
     if d<5 and j.step==4 and g.player.riding then return end
-    if visible and j.step==7 and not (j.edge or j.detour) and d<5 and j.idle<6 then return end
+    if visible and not (j.edge or j.detour) and j.idle<6 then
+        if j.step==7 and d<5 or j.step==12 and g.pressure.count>0 and d<8 then return end
+        if j.step==9 and d<12 or j.step==10 and (g.dial.breath>0 or g.dial.surge>0) then return end
+    end
     x=clamp(x,choice and 87 or 49,w-(choice and 87 or 49))
     if visible then
         y=cleared(g,x,y+2.5*sin(2.74*t),w,65)

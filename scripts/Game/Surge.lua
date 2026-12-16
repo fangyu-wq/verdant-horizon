@@ -77,7 +77,7 @@ function S.new(scene,w)
         births=0,heat=0.,waves=0.
     },S)
     for _,name in ipairs({"Blowout","Crack","Hiss","Spray","Rush","Wash","Gills","Noctiluca","Splice","Charge","Sand",
-        "Winnow","Relief","Sounding","Backwash","Scuff","Skid","Undertow"}) do
+        "Winnow","Relief","Sounding","Backwash","Scuff","Skid","Undertow","Relay"}) do
         self.effects[name]=assert(cache:GetResource("CascadeParticleSystem","Effects/"..name..".effect"),name)
     end
     return self
@@ -97,6 +97,11 @@ function S:loop(key,p,enabled,effect)
     if not enabled then
         if fx then fx:Deactivate() self.active[key]=nil end
         return
+    end
+    -- A recall/respawn must not draw a ribbon across the intervening scenery.
+    if fx and (fx.node.position-p).length>3. then
+        fx:Deactivate()
+        fx=nil
     end
     if fx then fx.node.position=p
     else
