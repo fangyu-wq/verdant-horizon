@@ -31,6 +31,9 @@ def emit(effect, tag, material, amount, life, size, velocity, color,
     add(start,"Rate",type="Constant",constant=str(amount))
     if burst:
         add(add(start,"BurstList"),"Burst",count=str(burst),time="0")
+    if material=="NacreTrail":
+        add(bank,"TypeDataRibbon",maxParticleInTrailCount="72",renderAxis="CameraUp",
+            distanceTessellationStepSize=".061",spawnInitialParticle="true",deadTrailsOnDeactivate="true")
     modules = add(bank, "Modules")
 
     def module(name):
@@ -235,6 +238,14 @@ emit("Sounding","Effervescence","Vesicle",172,(.47,1.59),(".015 .017 .01",".081 
      ("-2.57 -.47 -2.33","2.67 2.37 2.34"),white,burst=143,drag=1.41,gravity="0 2.1 0",curl=(2.65,3.7))
 emit("Sounding","Algae","Spindrift",42,(.52,2.14),(".029 .032 .03",".123 .123 .12"),
      ("-2.38 -.97 -1.75","2.61 1.93 2.18"),sea_glow,burst=103,drag=1.39,curl=(2.3,2.72),delay=.091,fade=.44)
+
+# A capillary filament follows a travelling lamp. A few gold beads fall free of it.
+emit("Relay","Filament","NacreTrail",63,(.44,.44),(".084 .084 .084",".084 .084 .084"),
+     ("0 -.18 0","0 -.09 0"),(".41 3.71 4.13",".11 1.83 2.32",".14 .48 .86"),
+     fade=.43,alpha=.78,duration=1.2,grow=[(0,.7),(.25,1.),(1,.06)])
+emit("Relay","Drops","Spindrift",0,(.21,.68),(".026 .026 .026",".092 .092 .092"),
+     ("-.31 -.18 -.29",".34 .48 .29"),("6.81 3.54 .93","3.79 1.42 .26",".69 .41 .16"),
+     per_metre=28,gravity="0 -3.21 0",curl=(2.1,1.06),drag=1.2,fade=.36,duration=1.32)
 
 if __name__=='__main__':
     ROOT.mkdir(parents=True,exist_ok=True)

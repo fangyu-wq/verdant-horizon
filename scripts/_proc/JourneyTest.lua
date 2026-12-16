@@ -118,6 +118,7 @@ function T:collect(g,c,dt)
             -- Take in the vista as the field journal reveals each new find.
             self.readTime=self.readTime+dt
             if self.readTime>.58 then self:proof(30+i) end
+            if (i==3 or i==4) and self.readTime>1.62 then self:proof(110+i) end
             local u=min(1.,self.readTime/4.75)
             local way=goals[self.field+1] or g.journey.point
             local nextPos=way --[[@as Vector3]]
@@ -128,7 +129,9 @@ function T:collect(g,c,dt)
             mouse(g,c,heading(aim)+delta(heading(aim),heading(nextPos-q))*u^2,-.7-11.3*sin(u*3.14),dt)
             if u>=1. then self.field=self.field+1 self.readTime,self.sampleTime=0.,0. end
         elseif gap>3.04 then
-            if g.player.submerged then dive(g,c,point-V.UP*.94,dt)
+            if g.player.submerged then
+                if gap<13 then self:proof(120+i) end
+                dive(g,c,point-V.UP*.94,dt)
             else steer(g,c,point,dt,5.3,1.61) end
             if not g.player.submerged and gap<8.12 and not f.pollinated[i] and g.weather.pulseTime>2.6 then c.scan=true end
         else
@@ -239,7 +242,10 @@ function T:read(g,dt)
         elseif t<wait+.21 then c.boost=false
         elseif m and t<9.4 then
             if t<6 then dive(g,c,V(-26,-8.9,10),dt)
-            else focus(g,c,g.herd[2].node.worldPosition,dt) end
+            else
+                focus(g,c,g.herd[2].node.worldPosition,dt)
+                if g.focus.study[2]>.56 then self:proof(115) end
+            end
         elseif east then
             if board.first==1 and q.x< -18.4 then
                 dive(g,c,V(-17.2,-12.7,23),dt)
@@ -255,6 +261,17 @@ function T:read(g,dt)
             else dive(g,c,V(-11.84,-6.48,33.45),dt) end
             if board.lit==1 then self:proof(22) end
             if board.lit==2 then self:proof(23) end
+        elseif self.revisit and not self.triggered then
+            -- Swim into the gallery one letter early, then follow the return current.
+            if q.z<37.5 then dive(g,c,V(-26,-7.48,38.3),dt)
+            elseif q.z<46 then dive(g,c,V(-26,-7.48,47),dt)
+            else
+                self.sampleTime=self.sampleTime+dt
+                assert(not j.key and not j.interactive and board.selected==1)
+                for _,spark in ipairs(board.paths[2]) do assert(not spark.enabled) end
+                if board.paths[1][1].enabled then self:proof(110) end
+                if self.sampleTime>1. then self.triggered=true end
+            end
         else
             if board.first==2 and q.x> -34. then dive(g,c,V(-35,-7.31,18.5),dt)
             elseif (q-V(-42.11,-9.58,13.28)).length>1.78 then dive(g,c,V(-42.11,-9.58,13.28),dt)
@@ -265,6 +282,7 @@ function T:read(g,dt)
     elseif n==8 then
         assert(board.lit==3 and board.received[1] and board.received[2])
         assert(board.passage==(self.revisit and "鳐翼纹" or "潮泡纹"))
+        assert(table.concat(board.tune)==(self.revisit and "" or "123"))
         if t>.39 then self:proof(71) end
         if t>wait then
             if q.z<38.3 then dive(g,c,V(-26,-9.56,38.9),dt)
@@ -278,15 +296,59 @@ function T:read(g,dt)
         else mouse(g,c,0,-1.86,dt) end
         if t>wait and j.interactive then c.use=true end
         if q.z>52 then self:proof(n) end
+        if j.interactive then self:proof(101) end
     elseif n==10 then
+        for _,spark in ipairs(board.sparks) do assert(not spark.enabled) end
+        if t>.51 and t<.83 then
+            assert(board.paths[1][1].enabled and board.paths[2][1].enabled)
+            self:proof(108)
+        end
+        if m and t>.84 then self:proof(111) end
+        if q.z>64 and q.z<66 then
+            local chosen=self.revisit and 1 or 2
+            for _,spark in ipairs(board.paths[3-chosen]) do assert(not spark.enabled) end
+            self:proof(109)
+        end
         if q.z>72 then self:proof(10) end
-        if t>wait then
-            if q.z<62.3 then dive(g,c,V(-18.47,-9.15,62.99),dt)
-            elseif q.z<80 then dive(g,c,V(-18.43,-9.04,82.33),dt)
-            elseif q.z<96.32 then dive(g,c,V(-15.86,-9.63,98),dt)
+        if not m and not self.revisit and q.z>71.5 and not self.triggered then
+            mouse(g,c,0,2,dt)
+            self.sampleTime=self.sampleTime+dt
+            assert(p.tow==1)
+            if self.sampleTime>1.19 then
+                assert(board.breath==1 and p.speed<.3)
+                self:proof(102)
+                self.triggered,self.sampleTime=true,0.
+            end
+        elseif not m and self.triggered and self.sampleTime<1. then
+            -- Measure the stroke and brake on the input clock, independent of
+            -- how far the swimmer coasted before the shoal arrived.
+            local before=self.sampleTime
+            self.sampleTime=before+dt
+            if before<.6 then c.z=1. end
+            if before<.6 and self.sampleTime>=.6 then
+                local speed=p.hull.linearVelocity.z
+                assert(p.tow>1.6 and speed>6.5 and p.speed>5.)
+                self.report(string.format("VH/RELAY stroke=%.2f",speed))
+                self:proof(103)
+            elseif self.sampleTime>=1. then
+                local speed=p.hull.linearVelocity.length
+                assert(p.tow==1 and board.surge==0 and speed<2.)
+                self.report(string.format("VH/RELAY coast=%.2f",speed))
+            end
+        elseif t>wait then
+            local x=self.revisit and -32.87 or -18.47
+            if q.z<62.3 then dive(g,c,V(x,-9.15,62.99),dt)
+            elseif q.z<80 then dive(g,c,V(x,-9.04,82.33),dt)
+            elseif q.z<96.32 then dive(g,c,V(self.revisit and -33.91 or -15.86,-9.63,98),dt)
             else dive(g,c,j.point,dt) end
+            if self.revisit then assert(p.tow==1) end
         end
     elseif n==11 then
+        if t<.1 then
+            for _,row in ipairs(board.paths) do
+                for _,spark in ipairs(row) do assert(not spark.enabled) end
+            end
+        end
         for _,wheel in ipairs(g.network.impellers) do
             local d=p.root.worldPosition-wheel.worldPosition
             if abs(d.z)<.64 then
@@ -319,11 +381,17 @@ function T:read(g,dt)
             assert(index==expected[pump.count+1])
             local d=pump.valves[index].center-q
             mouse(g,c,heading(d),14,dt)
-            if d.length<7.4 then c.z=-1. end
+            if index==1 and d.length<7.4 then c.z=-1. end
             if g.watchers[3].winding<1.24 then self:proof(60+index) end
         elseif pump.count>0 and g.watchers[3].retreat>0 then
             if g.watchers[3].retreat<.81 then self:proof(72+pump.count) end
             if g.watchers[3].retreat<.15 then self:proof(63+pump.count) end
+        elseif pump.count>0 then
+            assert(not j.interactive)
+            local side=pump:nextValve()
+            local gap=steer(g,c,j.point,dt,18.,.91)
+            if side==2 and pump.plates[2][1].charge>.37 then self:proof(104) end
+            if side==3 and gap<6.4 then self:proof(105+pump.steps) end
         else
             local gap=steer(g,c,j.point,dt,5.,1.95)
             c.use=gap<2.51
@@ -332,6 +400,7 @@ function T:read(g,dt)
             if p.speed>=5.4 and gap>7.5 and not self.triggered then c.crouch=true self.triggered=true end
         end
     elseif n==13 then
+        assert(g.pressure.steps==3 and g.pressure.plates[2][1].charge==1)
         if t>1.2 then self:proof(13) end
         if self.revisit and t>1.3 and t<4.15 then
             focus(g,c,g.herd[3].bone.Hull.worldPosition+V.UP*.77,dt)
@@ -350,10 +419,17 @@ function T:read(g,dt)
         assert(not j.seed.enabled and j.lantern.enabled and (j.lantern.worldPosition-j.core-V.UP*1.04).length<.01)
         if t>9.77 then self:proof(n) end
     elseif n==16 and t>wait+.4 then
-        assert(self.uses==7 and self.floated and not j.reply)
+        assert(self.uses==5 and self.floated and (m or not j.reply))
+        if m then
+            if not j.reply then c.use=true return c end
+            if t-j.reply<2.35 then
+                if g.network.corona.brightness>240 then self:proof(116) end
+                return c
+            end
+        end
         if self.leaf==0 then self.report("VH/CONTROLS main="..self.uses.." autoLift=true") end
         self:proof(n)
-        if self.cap~="" and self.story and self.leaf<10 then
+        if self.cap~="" and self.story and self.leaf<11 then
             -- The trace branch reopens all recovered entries at the final anchor
             -- with ordinary key edges. Do not charge photo review to timed runs.
             local s=assert(g.visor)
@@ -362,16 +438,16 @@ function T:read(g,dt)
                 self.leaf,self.changed=1,self.clock
             elseif self.clock-self.changed>.57 then
                 local page=self.leaf
-                if page<=8 then
+                if page<=9 then
                     assert(s.menu and g.suspended and not p.physics.updateEnabled)
                     self:proof(40+page)
-                    if page==3 then c.z=1.
-                    elseif page==8 then c.reset=true
+                    if page==3 or page==8 then c.z=1.
+                    elseif page==9 then c.reset=true
                     else c.x=-1. end
                 else
                     assert(not s.menu and p.physics.updateEnabled and j.up and g.flowers.count==5)
-                    self.report("VH/LOGBOOK letters=3 flowers=5 recenter=true resumed=true")
-                    self:proof(49)
+                    self.report("VH/LOGBOOK letters=3 flowers=5 controls=true recenter=true resumed=true")
+                    self:proof(112)
                 end
                 self.leaf,self.changed=page+1,self.clock
             end
@@ -386,7 +462,7 @@ function T:read(g,dt)
             assert(valve.badge and valve.badge.enabled and valve.badge.parent==g.herd[3].bone["Plate"..i])
         end
         for i,gift in ipairs(g.flowers.gift) do assert(gift.enabled==not not g.flowers.saved[i]) end
-        if m then self.finished=self.finished and g.flowers.count==5 end
+        if m then self.finished=self.finished and g.flowers.count==5 and g.focus.count==3 end
         self.report("VH/FIELDNOTES flowers="..g.flowers.count.." records="..g.focus.count)
         self.report(string.format("VH/JOURNEY finished=%s gallop=%s jump=%s slide=%s valves=%d seconds=%.3f",
             tostring(self.finished),tostring(self.gallop),tostring(self.jumped),tostring(self.strike),g.pressure.count,self.clock))

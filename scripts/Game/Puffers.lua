@@ -37,6 +37,7 @@ end
 ---@field age number
 ---@field rest number
 ---@field quiet number
+---@field alongside boolean
 ---@field spent boolean
 ---@field told boolean
 ---@field world PhysicsWorld
@@ -85,6 +86,7 @@ end
 function P:reset()
     self:stop(0.)
     self.quiet=0.
+    self.alongside=false
     for _,f in ipairs(self.fish) do
         f.heat,f.air=0.,0.
         f.guiding=false
@@ -290,12 +292,20 @@ local function escort(f,diver,g)
         local spot=g.dial.west+V(-.43+1.31*cos(k*2.4),-.62+.43*sin(k*3.83),1.49*sin(k*2.4))
         return spot,(diver-g.dial.west).length<8.5 and g.dial.lift==0.
     end
+    if i==7 and g.journey.step==7 and #g.dial.tune>0 and (diver-f.home).lengthSquared<11^2 then
+        return diver+V(1.8*cos(k*2.4),-1.3+.57*sin(k*2.4),1.9*sin(k*2.4)),g.dial.chime>.26
+    end
     if not g.journey.key or i<10 or k>4 then return end
     local distance=diver.z-f.home.z
     if distance< -6 or distance>(i==15 and 34 or 19) or math.abs(diver.x-f.home.x)>8 then return end
     local side=k%2==0 and -1 or 1
     local rising=i==15 and diver.z>g.network.impellers[3].worldPosition.z+2.
     local depth=rising and -.97-.18*k or -.43+.82*sin(k*2.1)
+    if i<14 and (g.dial.breath>0 or g.dial.surge>0) then
+        -- Swim abreast during the push rather than cutting back across the camera.
+        local aside=g.dial.surge>0 and 2.05 or 1.49
+        return diver+Q(g.player.yaw,V.UP)*V(side*(aside+.14*k),depth,1.34+.37*k),g.dial.breath>0
+    end
     local at=diver+V(side*(1.32+.33*cos(k)),depth,rising and .55*k or -.38-.32*k)
     if i>=14 then at=V(max(-27.92,min(-24.08,at.x)),at.y,at.z) end
     return at,false
@@ -317,6 +327,7 @@ function P:update(t,dt,diver,g)
         end
         self.quiet=4.
     end
+    self.alongside=false
     local helping=g and diver and ((g.journey.step>=7 and diver.z<48) or g.journey.key)
     local soothed=self.quiet>0 or helping
     if diver and not soothed then self:pressure(t,dt,diver,g)
@@ -334,6 +345,9 @@ function P:update(t,dt,diver,g)
         local turn=f.heading
         local spot,inflating
         if helping then spot,inflating=escort(f,diver,g) end
+        if spot and f.nursery>=10 and f.nursery<=13 and (diver-f.pos).lengthSquared<5^2 then
+            self.alongside=true
+        end
         if spot or f.guiding then
             local delta=(spot or f.home)-f.pos
             local length=delta.length
@@ -350,7 +364,10 @@ function P:update(t,dt,diver,g)
                 turn:FromLookRotation(delta:Normalized(),V.UP)
             end
             if inflating then
-                f.air=min(1.,previous+dt*1.8)
+                if f.nursery>=10 then
+                    turn=Q(g.player.yaw+(f.rank%2==0 and 130 or -130),V.UP)
+                end
+                f.air=min(f.nursery>=10 and .72 or 1.,previous+dt*1.8)
                 f.heat=f.air*.64
             elseif previous>=.5 and f.air<.5 then burst(f,self.relief) end
             if spot and g and g.dial.supported and f.nursery==15 and diver.y< -1.7 and (t+f.seed)%.76<dt then

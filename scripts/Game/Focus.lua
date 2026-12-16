@@ -104,7 +104,9 @@ function F:observe(g,dt)
         if not self.studied[i] and not a.rider and not a.defeated then
             local at=a.node.worldPosition+V.UP*(a.spec.height*.5)
             local d=at-eye
-            if g.player.aiming and d.length<32 and d.length>.01 and d:Normalized():DotProduct(cam.worldDirection)>.957 and watch:visible(eye,at) then
+            -- Pulling the camera back should not put a nearby subject out of range.
+            if g.player.aiming and (at-g.player:point()).lengthSquared<32^2 and d.length>.01
+                    and d:Normalized():DotProduct(cam.worldDirection)>.957 and watch:visible(eye,at) then
                 self.study[i]=math.min(1.,self.study[i]+dt*.61)
                 if self.study[i]>=1 then
                     self.studied[i]=true
