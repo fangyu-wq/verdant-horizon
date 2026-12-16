@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Brine.shader" />
+    <parameter name="shutter" value="1" />
+</material>

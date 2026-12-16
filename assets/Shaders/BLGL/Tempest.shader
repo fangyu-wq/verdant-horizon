@@ -8,6 +8,7 @@ uniform float coverage = -0.14;
 uniform float storm = 0.0;
 uniform float inversion = 0.0;
 uniform float lightning = 0.0;
+uniform vec3 arc_origin=vec3(0.);
 uniform float calendar = 0.0;
 uniform float darkness = 0.0;
 uniform float dusk = 1.0;
@@ -84,8 +85,10 @@ void cloud() {
         }
         den*=smoothstep(.013,.11,h)*(1.0-smoothstep(mix(.6,.81,inversion),.98,h));
         EXTINCTION=clamp(den*mix(.0052,.008,storm),0.0,.05);
-        vec2 cell=(WORLD_POSITION.xz-vec2(5650.0,4760.0))*.000236;
-        float arc=exp(-dot(cell,cell)*1.6)*lightning*(.25+detail.r);
+        vec2 cell=(WORLD_POSITION.xz-arc_origin.xz)*.00063;
+        float d2=dot(cell,cell);
+        float arc=(exp(-d2*2.9)+.17*exp(-d2*.23))*lightning*(.29+detail.r);
+        arc*=1.-smoothstep(.14,.69,h);
         vec3 edges=vec3(1.0,.41,.118)*(.098+.563*lace)*(dusk+.27*dusk*dusk)*(.97-h)*(1.0-darkness)*(1.-storm);
         EMISSION=(vec3(1.03,1.99,4.61)*arc+max(edges,vec3(0.0))+vec3(.006,.012,.031)*darkness)*EXTINCTION;
     }

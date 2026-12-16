@@ -1,0 +1,4 @@
+<material>
+    <surfaceshader name="Shaders/BLGL/Spume.shader" />
+    <surfacetexture name="eddies" type="Texture3D" texture="Textures/Sky/Westerly.dds" />
+</material>

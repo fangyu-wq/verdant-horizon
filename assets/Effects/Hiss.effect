@@ -37,4 +37,59 @@
       </Module>
     </Modules>
   </Emitter>
+  <Emitter emitterName="Flakes">
+    <Required material="Materials/Lamella.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="0" />
+      <BurstList>
+        <Burst count="6" time="0" />
+      </BurstList>
+    </Spawn>
+    <TypeDataMesh mesh="Models/Box.mdl" />
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.28" max="0.6896" />
+        <RandomSeedInfo randomSeeds="329203" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".021 .006 .046" max="0.0592 .023 0.11470000000000001" />
+        <RandomSeedInfo randomSeeds="329385" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-3.7 .32 -3.7" max="3.7 3.7 3.7" />
+        <RandomSeedInfo randomSeeds="330841" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 -13.7 0" alwaysInWorldSpace="true" />
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="0.82" />
+      </Module>
+      <Module type="MeshRotation">
+        <StartRotation type="Uniform" min="0 0 0" max="360 360 360" />
+      </Module>
+      <Module type="MeshRotationRate">
+        <StartRotationRate type="Uniform" min="-470 -720 -230" max="470 720 230" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.84 0.84 0.84" />
+          <Point inVal="0.21" outVal="1.0 1.0 1.0" />
+          <Point inVal="0.61" outVal="0.69 0.69 0.69" />
+          <Point inVal="1" outVal="0.013 0.013 0.013" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="8 3 .62" />
+          <Point inVal="0.54" outVal="4.76 .82 .052" />
+          <Point inVal="1" outVal=".97 .045 .003" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1" />
+          <Point inVal="0.079" outVal="1" />
+          <Point inVal="0.19" outVal="0.87" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
 </ParticleSystem>

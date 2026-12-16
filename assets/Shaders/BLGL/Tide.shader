@@ -3,12 +3,16 @@ shader_type spatial;
 render_mode shading_model_water, diffuse_lambert_wrap, cull_disabled, world_vertex_coords;
 #define OCEAN_CREST_SSS
 #define OCEAN_FOAM_BUBBLES
-// Optional additive foam scattering; disabled by default.
-//#define OCEAN_FOAM_FORWARD_SCATTER
+#define OCEAN_FOAM_FORWARD_SCATTER
 // Analytical caustics, written to WATER_COLOR_SCALE. Comment the line out to compare without them.
 #define OCEAN_CAUSTICS
 // Filter subpixel caustic peaks on both rendering paths. Comment out for an A/B comparison with the point-source area ratio.
 #define OCEAN_CAUSTICS_FILTERED
+
+#include "SurveyBeam.shaderinc"
+uniform vec4 survey_lamp=vec4(0.);
+uniform vec3 survey_axis=vec3(0.,0.,1.);
+uniform vec3 survey_right=vec3(1.,0.,0.);
 
 // Textures/Water/DetailNormal.ktx: RG detail normal XY, B foam lace density, A the normal XY variance that each mip
 // averages out (stored halved). Linear data: no color hint.
@@ -33,6 +37,7 @@ uniform float scroll_time = 0.0;
 uniform vec3 basin_a = vec3(0.0);
 uniform vec3 basin_b = vec3(0.0);
 uniform vec3 basin_c = vec3(0.0);
+uniform vec3 entry = vec3(0.,0.,-10.);
 uniform vec2 wind_direction = vec2(0.0, 1.0);
 uniform float wind_speed = 8.0;
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
@@ -228,17 +233,35 @@ void fragment() {
     // Foam lace: a fixed layer plus a layer in wind axes whose older foam stretches into streaks downwind.
     vec2 wind_xz = vec2(dot(world_xz, wind_direction), dot(world_xz, vec2(-wind_direction.y, wind_direction.x)));
     float streak = 1.0 + clamp(trailing * 0.8, 0.0, 1.0) * 2.2;
-    vec2 wind_uv = vec2(wind_xz.x / streak, wind_xz.y) / 25.9 + vec2(0.31, 0.77);
+    // Stretch around a local moving origin, not world zero. A change in the
+    // compression of a distant crest must not move its entire foam pattern.
+    vec2 wind_uv = (wind_xz-vec2(t*.19,0.))/vec2(37.,18.)+vec2(.31,.77);
+    wind_uv+=coarse*vec2(.016*streak,.037);
     float wind_lace = texture(detail_map, wind_uv).b;
-    float lace = texture(detail_map, world_xz / 7.0).b * 0.55 + wind_lace * 0.45;
+    float bubbles=texture(detail_map,rotated_xz*.46+coarse*.047+vec2(.05,.03)*t).b;
+    float lace=texture(detail_map,world_xz/7.+detail*.041).b*.43+wind_lace*.41+bubbles*.16;
     // water-test maps coverage through the lace density, including the solid coverage term. Only the onset
     // fades smoothly; the clamped density directly gives opacity, without an extra transparency multiplier.
     float density = (lace - (1.0 - cover)) * 2.5 + cover * cover * 0.6;
     float whitecap = clamp(density, 0.0, 1.0) * smoothstep(0.0, 0.05, cover);
-    float shore_foam = shore * smoothstep(0.25, 0.7, lace + shore * 0.35) * 0.85;
+    float wash=shore+.11*sin(13.*shore-2.76*t+wind_lace*7.3);
+    float fringe=exp(-abs(wash-.43)*14.)*smoothstep(.28,.78,bubbles);
+    float shore_foam=shore*smoothstep(.23,.72,lace+wash*.34)*.86+.21*fringe;
     // Fraction of the light the foam layer intercepts.
     vec4 wake = wake_field(VERTEX.xz);
-    float wake_foam = wake.z * smoothstep(0.18, 0.82, lace);
+    float wake_foam=wake.z*smoothstep(.094,.73,lace+.21*bubbles);
+    // Light the entry ring on the moving wave itself. A flat decal floats in troughs.
+    float elapsed=t-entry.z;
+    if(elapsed>=0. && elapsed<2.31){
+        vec2 delta=VERTEX.xz-entry.xy;
+        float r=length(delta);
+        float front=r-.39-2.82*elapsed-.32*(lace-.5);
+        float wave=exp(-abs(front)*6.2)+.38*exp(-abs(front+.54)*11.);
+        float churn=(1.-smoothstep(.38,1.76,r))*(1.-smoothstep(.24,1.56,elapsed));
+        float life=1.-smoothstep(.17,2.31,elapsed);
+        wake_foam=max(wake_foam,clamp((churn+wave)*life*(.32+lace*1.27),0.,1.));
+        wake.xy+=delta/max(.01,r)*(.41*wave*life*sin(front*12.));
+    }
     float jump=max(impact_foam(world_xz,basin_a,t,lace),max(impact_foam(world_xz,basin_b,t,lace),impact_foam(world_xz,basin_c,t,lace)));
     float foam = max(max(whitecap, shore_foam), max(jump, wake_foam)) * not_foreground;
     // Foam damps the detail ripples but follows the wave slope, keeping its lighting attached to the crest.
@@ -247,7 +270,7 @@ void fragment() {
 
     float slope_variance = water_wave_slope_variance(rest_position) + detail_variance;
     ROUGHNESS = composite_roughness(clamp(mix(roughness_base, 0.55, foam) + wake.w * 0.25, 0.0, 1.0), slope_variance);
-    ALBEDO = foam_color.rgb;
+    ALBEDO=foam_color.rgb*mix(vec3(.62,.81,.86),vec3(1.),smoothstep(.19,.69,bubbles+.24*breaking));
     SPECULAR = 0.25; // F0 0.02: water, IOR 1.33
     // Opacity of the foam layer; 0 keeps the medium transmission and scattering.
     ALPHA = foam;
@@ -292,8 +315,12 @@ void fragment() {
     float cos_scatter = dot(-view, sun_direction);
     float phase = 0.64 / (4.0 * 3.14159265 * pow(1.36 - 1.2 * cos_scatter, 1.5));
     float sun_cos = max(sun_direction.y, 0.0);
-    foam_glow = foam_color.rgb * sun_color *
+    foam_glow = .36*foam_color.rgb * sun_color *
         (foam * max(phase - 0.25 / 3.14159265, 0.0) * sun_cos / (sun_cos + max(view.y, 0.05)) * daylight);
 #endif
     EMISSION = emission * sss_strength * transmission + foam_glow;
+    if(CAMERA_POSITION_WORLD.y<0. && survey_lamp.w>0.) {
+        float path_m=length(VERTEX-CAMERA_POSITION_WORLD);
+        EMISSION+=survey_beam(CAMERA_POSITION_WORLD,-view,path_m,survey_lamp.xyz,survey_axis,survey_right,TIME);
+    }
 }

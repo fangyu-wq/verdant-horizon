@@ -347,4 +347,113 @@
       </Module>
     </Modules>
   </Emitter>
+  <Emitter emitterName="Flakes">
+    <Required material="Materials/Lamella.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="0" />
+      <BurstList>
+        <Burst count="49" time="0" />
+      </BurstList>
+    </Spawn>
+    <TypeDataMesh mesh="Models/Box.mdl" />
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.28" max="1.3268" />
+        <RandomSeedInfo randomSeeds="563986" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".021 .006 .046" max="0.1536 .023 0.2976" />
+        <RandomSeedInfo randomSeeds="564168" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-9.6 .32 -9.6" max="9.6 9.6 9.6" />
+        <RandomSeedInfo randomSeeds="565624" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 -13.7 0" alwaysInWorldSpace="true" />
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="0.82" />
+      </Module>
+      <Module type="MeshRotation">
+        <StartRotation type="Uniform" min="0 0 0" max="360 360 360" />
+      </Module>
+      <Module type="MeshRotationRate">
+        <StartRotationRate type="Uniform" min="-470 -720 -230" max="470 720 230" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.84 0.84 0.84" />
+          <Point inVal="0.21" outVal="1.0 1.0 1.0" />
+          <Point inVal="0.61" outVal="0.69 0.69 0.69" />
+          <Point inVal="1" outVal="0.013 0.013 0.013" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="8 3 .62" />
+          <Point inVal="0.54" outVal="4.76 .82 .052" />
+          <Point inVal="1" outVal=".97 .045 .003" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1" />
+          <Point inVal="0.079" outVal="1" />
+          <Point inVal="0.19" outVal="0.87" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Mirage">
+    <Required material="Materials/Mirage.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0.143" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="19" />
+      <BurstList>
+        <Burst count="6" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.47" max="1.37" />
+        <RandomSeedInfo randomSeeds="560452" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min="1.9 1.5 1.7" max="3.87 3.7 3.5" />
+        <RandomSeedInfo randomSeeds="560634" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-1.5 .51 -1.31" max="1.61 2.93 1.28" />
+        <RandomSeedInfo randomSeeds="562090" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="CurlNoiseForce" noiseFrequency="0.98" inWorldSpace="true" panNoiseField=".21 .48 -.12">
+        <NoiseStrength type="Constant" constant="2.16" />
+      </Module>
+      <Module type="Rotation_Seeded">
+        <StartRotation type="Uniform" min="-149" max="149" />
+        <RandomSeedInfo randomSeeds="561544" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="RotationRate_Seeded">
+        <StartRotationRate type="Uniform" min="-117.85900000000001" max="117.85900000000001" />
+        <RandomSeedInfo randomSeeds="561635" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.37 0.37 0.37" />
+          <Point inVal="0.32" outVal="1.11 1.11 1.11" />
+          <Point inVal="1" outVal="1.6 1.6 1.6" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0.41" />
+          <Point inVal="0.079" outVal="0.41" />
+          <Point inVal="0.42" outVal="0.35669999999999996" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
 </ParticleSystem>

@@ -185,7 +185,7 @@ def main():
     ap.add_argument('--shot', help="name of PNG in docs/captures/Mn or .cache/verdant")
     ap.add_argument('--frame',type=int,default=150)
     ap.add_argument('--camera',type=int,choices=range(1,9))
-    ap.add_argument('--milestone',choices=['M'+str(i) for i in range(7)]+['M5_Hero'])
+    ap.add_argument('--milestone',choices=['M'+str(i) for i in range(8)]+['M5_Hero'])
     ap.add_argument('--mode',default='')
     ap.add_argument('--tag',default='')
     ap.add_argument('--limit',type=int,default=0)

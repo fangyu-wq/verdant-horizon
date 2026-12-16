@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParticleSystem version="2" maxPoolSize="14">
+  <Emitter emitterName="Seam">
+    <Required material="Materials/Brine.xml" emitterDuration="1.43" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="16" />
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.23" max="0.52" />
+        <RandomSeedInfo randomSeeds="328690" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".017 .039 .015" max=".039 .092 .021" />
+        <RandomSeedInfo randomSeeds="328872" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Location_Seeded">
+        <StartLocation type="Uniform" min="-.213 -.04 -.091" max=".21 .029 .14" />
+        <RandomSeedInfo randomSeeds="329054" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.22 -.67 -.13" max=".28 .11 .18" />
+        <RandomSeedInfo randomSeeds="330328" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 -9.81 0" alwaysInWorldSpace="true" />
+      <Module type="AccelerationDrag">
+        <DragCoefficientRaw type="Constant" constant="0.31" />
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal=".64 .88 1.12" />
+          <Point inVal="0.54" outVal=".47 .68 .82" />
+          <Point inVal="1" outVal=".19 .32 .43" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.079" outVal="0.86" />
+          <Point inVal="0.74" outVal="0.7482" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Veil">
+    <Required material="Materials/Brine.xml" emitterDuration="1.39" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="0" />
+    </Spawn>
+    <Modules>
+      <Module type="SpawnPerUnit" unitScalar="1" movementTolerance=".001" maxFrameDistance="1.5">
+        <SpawnPerUnit type="Constant" constant="19" />
+      </Module>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.16" max="0.37" />
+        <RandomSeedInfo randomSeeds="330001" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".011 .016 .01" max=".034 .048 .023" />
+        <RandomSeedInfo randomSeeds="330183" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Location_Seeded">
+        <StartLocation type="Uniform" min="-.27 -.09 -.106" max=".29 .171 .104" />
+        <RandomSeedInfo randomSeeds="330365" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.69 -.17 -.44" max=".73 .37 .48" />
+        <RandomSeedInfo randomSeeds="331639" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 -8.74 0" alwaysInWorldSpace="true" />
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal=".64 .88 1.12" />
+          <Point inVal="0.54" outVal=".47 .68 .82" />
+          <Point inVal="1" outVal=".19 .32 .43" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.079" outVal="0.69" />
+          <Point inVal="0.39" outVal="0.6003" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+</ParticleSystem>

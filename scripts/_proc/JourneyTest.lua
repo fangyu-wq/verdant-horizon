@@ -158,6 +158,10 @@ function T:read(g,dt)
     local c=Command.neutral()
     if not p.active then return c end
     if self.clock==0. then
+        local ray,keeper=g.herd[2],g.herd[3]
+        assert(ray.beam and ray.beam.node.parent==ray.bone.Lantern,"Survey beam detached from moving lantern")
+        assert(ray.node:GetChild("Coolant",true).parent==ray.bone.Skull)
+        assert(keeper.node:GetChild("FurnaceLeak",true).parent==keeper.bone.Skull)
         local options=require "Game.Options"
         if options.riding then require("_proc.HeroStudy").ride(g,options) end
     end

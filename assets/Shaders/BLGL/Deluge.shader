@@ -8,7 +8,11 @@ void fragment(){
     float raw_depth=texture(depth_tex,SCREEN_UV).r;
     vec4 scene_view=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.0-1.0,raw_depth,1.0);
     float eye=abs((VIEW_MATRIX*vec4(VERTEX,1.0)).z);
-    float zfade=smoothstep(0.,.069,abs(scene_view.z/scene_view.w)-eye)*smoothstep(.46,1.93,eye);
+    float gap=abs(scene_view.z/scene_view.w)-eye;
+    float zfade=smoothstep(0.,.041,gap)*smoothstep(.46,1.93,eye);
+    // At a bridge edge the first visible surface may be the bay far below.
+    float slope=max(.12,(CAMERA_POSITION_WORLD.y-VERTEX.y)/max(eye,.1));
+    zfade*=1.-smoothstep(.124,.289,gap*slope);
     vec2 chart=UV*4.0;
     vec2 p=(fract(chart)*2.0-1.0)*vec2(1.0,-1.0);
     float age=(floor(chart.x)+floor(chart.y)*4.0+.5)/16.0;

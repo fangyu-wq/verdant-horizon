@@ -166,7 +166,8 @@ local function chambers(scene)
     K.box(passage,"Basalt",V(0,4,19),25,14,44,.3)
     K.box(passage,"Basalt",V(0,13,58),26,9,36,.39)
     K.box(passage,"Basalt",V(0,-6.758,55.342),15,1.6,24,.22,Quaternion(-43,0,0))
-    K.box(passage,"Basalt",V(0,1.2,70),12,1.6,13.084,.22)
+    -- Keep the wet landing 16 mm below the foundry disk where the two floors overlap.
+    K.box(passage,"Basalt",V(0,1.184,70),12,1.6,13.084,.22)
     for i=0,4 do
         for side=-1,1,2 do
             K.box(passage,"Beam",V(side*7.94,-9,i*9),.24,4,.27,.04)

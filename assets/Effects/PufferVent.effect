@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ParticleSystem version="2" maxPoolSize="14">
   <Emitter emitterName="Jets">
-    <Required material="Materials/Slipstream.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Brine.xml" emitterDuration="0.18" emitterLoops="1" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
       <Rate type="Constant" constant="0" />
       <BurstList>
-        <Burst count="28" time="0" />
+        <Burst count="36" time="0" />
       </BurstList>
     </Spawn>
     <Modules>
@@ -38,9 +38,9 @@
       </Module>
       <Module type="ColorOverLife">
         <ColorOverLife type="ConstantCurve">
-          <Point inVal="0" outVal="2.1 3.5 4.3" />
-          <Point inVal="0.54" outVal="1.1 2.2 2.6" />
-          <Point inVal="1" outVal=".42 1.17 1.36" />
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
           <Point inVal="0" outVal="1" />

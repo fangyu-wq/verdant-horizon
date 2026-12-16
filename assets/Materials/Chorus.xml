@@ -1,3 +1,4 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Chorus.shader" />
+    <surfacetexture name="eddies" type="Texture3D" texture="Textures/Sky/Westerly.dds" />
 </material>

@@ -18,7 +18,8 @@ void fragment(){
         float front=exp(-abs(r-radius)/spread);
         float wake=exp(-abs(r-radius+.081+.26*ratio)*48.);
         float wisps=smoothstep(-.67,.96,swell+.52*cos(23.*a+r*87.));
-        fade=energy*(.31*front+.087*wake)*(.17+.83*wisps)*(1.-smoothstep(.94,.995,r));
+        float lace=.5+.5*sin(46.*a+4.*sin(17.*a+9.*r)+38.*r-12.*ratio);
+        fade=energy*(.42*front+.14*wake)*(.11+.89*wisps)*(.25+.75*lace)*(1.-smoothstep(.94,.995,r));
     } else {
         // A fixed safety perimeter, with a twin sector gauge counting down inside.
         float aa=clamp(fwidth(r),.001,.028);
@@ -31,9 +32,10 @@ void fragment(){
         float dial=exp(-abs(r-.764)*86.)*smoothstep(ratio-.01,ratio+.01,angle);
         float steam=sin(a*11.+r*9.-ratio*12.)*.031+.017*sin(a*18.+r*15.);
         float advancing=exp(-abs(r-.18-.67*ratio-steam)*23.);
-        float spill=exp(-abs(r-.95)*54.)*.083;
+        float spill=exp(-abs(r-.95)*59.)*.051;
         tint=mix(vec3(2.72,1.22,.26),vec3(4.2,.23,.031),smoothstep(.37,.96,ratio));
-        fade=energy*(.56*rim+spill+.48*ticks+.19*dial+.047*advancing+.43*sweep*smoothstep(.63,.78,r));
+        float sectors=.31+.69*smoothstep(.14,.24,abs(fract(angle*6.)-.5));
+        fade=energy*(.43*rim+spill+(.14+.23*major)*ticks+.12*sectors*dial+.031*advancing+.44*sweep*smoothstep(.74,.88,r));
         fade*=1.-smoothstep(.961,1.,r);
     }
     ALBEDO=tint*fade;

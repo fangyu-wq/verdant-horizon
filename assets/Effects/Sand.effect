@@ -71,20 +71,20 @@
     </Modules>
   </Emitter>
   <Emitter emitterName="Grit">
-    <Required material="Materials/Slipstream.xml" emitterDuration="0.18" emitterLoops="0" emitterDelay="0" screenAlignment="Velocity" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Required material="Materials/Loam.xml" emitterDuration="0.18" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
     <Spawn>
       <Rate type="Constant" constant="0" />
     </Spawn>
     <Modules>
       <Module type="SpawnPerUnit" unitScalar="1" movementTolerance=".001" maxFrameDistance="1.5">
-        <SpawnPerUnit type="Constant" constant="9" />
+        <SpawnPerUnit type="Constant" constant="11" />
       </Module>
       <Module type="Lifetime_Seeded">
         <Lifetime type="Uniform" min="0.16" max="0.43" />
         <RandomSeedInfo randomSeeds="210415" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Size_Seeded">
-        <StartSize type="Uniform" min=".009 .028 .012" max=".038 .13 .042" />
+        <StartSize type="Uniform" min=".009 .015 .012" max=".038 .04 .042" />
         <RandomSeedInfo randomSeeds="210597" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="Velocity_Seeded">
@@ -92,16 +92,24 @@
         <RandomSeedInfo randomSeeds="212053" resetSeedOnEmitterLooping="false" />
       </Module>
       <Module type="AccelerationConstant" acceleration="0 -8.6 0" alwaysInWorldSpace="true" />
+      <Module type="Rotation_Seeded">
+        <StartRotation type="Uniform" min="-131" max="131" />
+        <RandomSeedInfo randomSeeds="211507" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="RotationRate_Seeded">
+        <StartRotationRate type="Uniform" min="-103.62100000000001" max="103.62100000000001" />
+        <RandomSeedInfo randomSeeds="211598" resetSeedOnEmitterLooping="false" />
+      </Module>
       <Module type="ColorOverLife">
         <ColorOverLife type="ConstantCurve">
-          <Point inVal="0" outVal="2.31 1.72 .71" />
-          <Point inVal="0.54" outVal="1.36 1.15 .71" />
-          <Point inVal="1" outVal=".81 .63 .47" />
+          <Point inVal="0" outVal=".314 .163 .057" />
+          <Point inVal="0.54" outVal=".45 .282 .132" />
+          <Point inVal="1" outVal=".65 .52 .36" />
         </ColorOverLife>
         <AlphaOverLife type="ConstantCurve">
           <Point inVal="0" outVal="0" />
-          <Point inVal="0.079" outVal="0.64" />
-          <Point inVal="0.22" outVal="0.5568" />
+          <Point inVal="0.079" outVal="0.84" />
+          <Point inVal="0.22" outVal="0.7308" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>

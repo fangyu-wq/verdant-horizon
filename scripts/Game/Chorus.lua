@@ -128,6 +128,9 @@ function M:illuminate(t,axis)
         self.column:SetShaderParameter("amplitude",Variant(1.62*ramp(-.05,.88,t)))
         self.column:SetShaderParameter("elapsed",Variant(t))
         self.beam:SetShaderParameter("elapsed",Variant(t))
+        self.column:SetShaderParameter("response",Variant(0.))
+        self.beam:SetShaderParameter("response",Variant(0.))
+        self.trails:SetShaderParameter("response",Variant(0.))
         for i=1,count do
             local u=ramp(i-1,i+9,t>4.37 and count+9 or count)
             local s=self.scale[i]
@@ -146,6 +149,9 @@ function M:answer(t,passage)
     if t>=2.04 then return end
     local wave=sin(math.pi*(t%.68)/.68)^2
     self.corona.brightness=self.corona.brightness+wave*156.
+    self.column:SetShaderParameter("response",Variant(wave))
+    self.beam:SetShaderParameter("response",Variant(wave))
+    self.trails:SetShaderParameter("response",Variant(passage=="鳐翼纹" and -wave or wave))
     for i,shaft in ipairs(self.shafts) do
         local s=shaft.scale
         local side=i%2==0 and -1 or 1

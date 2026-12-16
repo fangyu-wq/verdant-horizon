@@ -127,8 +127,8 @@ function Start()
         director_=Director.new(scene_,weather_,network_,hero_,animals_,film_,opt,report)
     elseif not opt.camera or opt.play or opt.route then
         game_=require("Game.Session").new(scene_,hero_,weather_,animals_,opt,report,network_)
-        SubscribeToEvent("PostUpdate","AfterMove")
     end
+    SubscribeToEvent("PostUpdate","AfterMove")
     if not game_ then shoals_=require("Game.Puffers").new(scene_) end
     if opt.meter and not director_ then meter_=require("_proc.FrameMeter").open(opt,report) end
     report("VH/READY view=S"..index.." "..graphics.width.."x"..graphics.height.." "..graphics.apiName..
@@ -143,6 +143,7 @@ function AfterMove(_,data)
         game_:after(data:GetFloat("TimeStep"))
         Meadow.cull(camera_)
     end
+    if camera_.node.worldPosition.y<0 then weather_:lantern() end
 end
 
 function ConformRig()

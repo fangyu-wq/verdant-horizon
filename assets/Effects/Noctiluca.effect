@@ -172,4 +172,46 @@
       </Module>
     </Modules>
   </Emitter>
+  <Emitter emitterName="Vortex">
+    <Required material="Materials/NacreTrail.xml" emitterDuration="1.6" emitterLoops="0" emitterDelay="0" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="54" />
+    </Spawn>
+    <TypeDataRibbon maxParticleInTrailCount="72" renderAxis="CameraUp" distanceTessellationStepSize=".061" spawnInitialParticle="true" deadTrailsOnDeactivate="true" />
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="0.49" max="0.49" />
+        <RandomSeedInfo randomSeeds="722959" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min="0.139 0.139 0.139" max="0.139 0.139 0.139" />
+        <RandomSeedInfo randomSeeds="723141" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="0 0 0" max="0 .17 0" />
+        <RandomSeedInfo randomSeeds="724597" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.34 0.34 0.34" />
+          <Point inVal="0.23" outVal="0.76 0.76 0.76" />
+          <Point inVal="0.62" outVal="1.0 1.0 1.0" />
+          <Point inVal="1" outVal="0.21 0.21 0.21" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal=".61 5.2 5.1" />
+          <Point inVal="0.54" outVal=".032 1.88 3.1" />
+          <Point inVal="1" outVal=".011 .24 1.19" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="0" />
+          <Point inVal="0.079" outVal="0.49" />
+          <Point inVal="0.36" outVal="0.4263" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
 </ParticleSystem>

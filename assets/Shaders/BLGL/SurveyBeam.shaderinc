@@ -1,0 +1,54 @@
+// The underwater pass draws the surface over transparent volumes. Integrate
+// the same light up to either receiver: a solid object or the moving sea.
+uniform sampler3D eddies : repeat_enable, filter_linear;
+
+// Clip a view ray to the positive half-space of each of three planes.
+vec2 beam_planes(vec3 side,vec3 rate) {
+    vec3 hit=-side/max(abs(rate),vec3(.000001));
+    vec3 entry=mix(vec3(-10000.),hit,step(vec3(0.),rate));
+    vec3 exit_m=mix(-hit,vec3(10000.),step(vec3(0.),rate));
+    return vec2(max(entry.x,max(entry.y,entry.z)),min(exit_m.x,min(exit_m.y,exit_m.z)));
+}
+
+vec3 survey_beam(vec3 eye,vec3 dir,float receiver,vec3 lamp,vec3 axis,vec3 right,float clock_s) {
+    vec3 up=cross(axis,right);
+    vec3 offset=eye-lamp;
+    vec3 origin=vec3(dot(offset,right),dot(offset,up),dot(offset,axis));
+    vec3 ray=vec3(dot(dir,right),dot(dir,up),dot(dir,axis));
+    // A tight square pyramid bounds the cone, including when the camera is inside it.
+    float opening=.117+.263*origin.z;
+    vec2 near_side=beam_planes(vec3(opening+origin.xy,origin.z),vec3(.263*ray.z+ray.xy,ray.z));
+    vec2 far_side=beam_planes(vec3(opening-origin.xy,16.-origin.z),vec3(.263*ray.z-ray.xy,-ray.z));
+    float enter=max(0.,max(near_side.x,far_side.x));
+    float leave=min(receiver,min(near_side.y,far_side.y));
+    if(enter>=leave) return vec3(0.);
+    vec3 current=vec3(.05,.0,-.05)*clock_s;
+    float stride=(leave-enter)/48.;
+    vec3 sum=vec3(0.);
+    for(int i=0;i<48;i++) {
+        float distanceM=enter+stride*(float(i)+.5);
+        vec3 p=origin+ray*distanceM;
+        vec2 radial=p.xy/(.117+.263*max(0.,p.z));
+        float edge=dot(radial,radial);
+        // The ribs move with the lantern. Silt hangs in world space as they pass.
+        vec2 haze=textureLod(eddies,(eye+dir*distanceM)*.117-current,0.).rg;
+        float density=.35+1.13*smoothstep(.31,.74,.76*haze.x+.52*haze.y);
+        float flute=radial.x+.035*(haze.x-.5);
+        float slit=radial.y+.045*(haze.y-.5);
+        float slots=.115+.86*pow(.5+.5*cos(27.*flute+2.*sin(9.*flute)),3.);
+        slots+=.73*pow(.5+.5*cos(23.*slit),5.);
+        float veil=(1.-smoothstep(.02,.94,edge))*slots;
+        float core=exp(-edge*48.);
+        float reach=smoothstep(0.,.12,p.z)*(1.-smoothstep(3.7,15.9,p.z));
+        float fading=reach/(.328+.064*p.z*p.z);
+        float focus=smoothstep(.32,3.85,distanceM)*smoothstep(.0,1.23,receiver-distanceM);
+        vec3 light=vec3(.081,.67,.94)*veil+vec3(.68,1.19,1.23)*core;
+        sum+=light*density*fading*focus*exp(-distanceM*.038);
+    }
+    float phase=.64+.78*pow(max(0.,-ray.z),4.);
+    // Use the actual column distance, not the depth of a passing fish or the sky.
+    vec3 flux=sum*(stride*phase);
+    float extinction=1.-exp(-1.37*flux.b);
+    float airlight=mix(.17,1.63,smoothstep(2.8,7.7,(enter+leave)*.5));
+    return flux*(airlight*extinction/max(.001,flux.b));
+}

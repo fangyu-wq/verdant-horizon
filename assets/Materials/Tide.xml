@@ -1,4 +1,5 @@
 <material>
     <surfaceshader name="Shaders/BLGL/Tide.shader" />
     <surfacetexture name="detail_map" texture="Textures/Water/DetailNormal.ktx" />
+    <surfacetexture name="eddies" type="Texture3D" texture="Textures/Sky/Westerly.dds" />
 </material>

@@ -2,6 +2,7 @@
 local K=require "_proc.Kit"
 local V=Vector3
 local function ocean(scene)
+    require("_proc.Spume")()
     scene:CreateComponent("WaterWorld")
     local node=scene:CreateChild("Sea")
     -- Partition the same indexed ocean so both native water passes can reject

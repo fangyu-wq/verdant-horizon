@@ -63,7 +63,7 @@
     <Spawn>
       <Rate type="Constant" constant="0" />
       <BurstList>
-        <Burst count="41" time="0" />
+        <Burst count="24" time="0" />
       </BurstList>
     </Spawn>
     <Modules>
@@ -107,6 +107,60 @@
           <Point inVal="0" outVal="1" />
           <Point inVal="0.079" outVal="1" />
           <Point inVal="0.48" outVal="0.87" />
+          <Point inVal="1" outVal="0" />
+        </AlphaOverLife>
+      </Module>
+    </Modules>
+  </Emitter>
+  <Emitter emitterName="Linger">
+    <Required material="Materials/Vesicle.xml" emitterDuration="0.32" emitterLoops="1" emitterDelay="0.19" screenAlignment="Square" useLocalSpace="false" useMaxDrawCount="true" maxDrawCount="1120" sortMode="ViewProjDepth" />
+    <Spawn>
+      <Rate type="Constant" constant="18" />
+      <BurstList>
+        <Burst count="7" time="0" />
+      </BurstList>
+    </Spawn>
+    <Modules>
+      <Module type="Lifetime_Seeded">
+        <Lifetime type="Uniform" min="1.04" max="2.39" />
+        <RandomSeedInfo randomSeeds="998041" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Size_Seeded">
+        <StartSize type="Uniform" min=".051 .052 .05" max=".17 .16 .17" />
+        <RandomSeedInfo randomSeeds="998223" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Location_Seeded">
+        <StartLocation type="Uniform" min="-.16 .03 .29" max=".16 .14 .48" />
+        <RandomSeedInfo randomSeeds="998405" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="Velocity_Seeded">
+        <StartVelocity type="Uniform" min="-.36 .31 -.24" max=".32 .72 .21" />
+        <RandomSeedInfo randomSeeds="999679" resetSeedOnEmitterLooping="false" />
+      </Module>
+      <Module type="AccelerationConstant" acceleration="0 1.44 0" alwaysInWorldSpace="true" />
+      <Module type="CurlNoiseForce" noiseFrequency="2.14" inWorldSpace="true" panNoiseField=".21 .48 -.12">
+        <NoiseStrength type="Constant" constant="0.98" />
+      </Module>
+      <Module type="KillHeight" absolute="true" floor="false">
+        <Height type="Constant" constant="0" />
+      </Module>
+      <Module type="SizeMultiplyLife">
+        <LifeMultiplier type="ConstantCurve">
+          <Point inVal="0" outVal="0.19 0.19 0.19" />
+          <Point inVal="0.16" outVal="0.84 0.84 0.84" />
+          <Point inVal="1" outVal="1.17 1.17 1.17" />
+        </LifeMultiplier>
+      </Module>
+      <Module type="ColorOverLife">
+        <ColorOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1.29 1.62 1.86" />
+          <Point inVal="0.54" outVal=".547 .977 1.242" />
+          <Point inVal="1" outVal=".382 .696 .925" />
+        </ColorOverLife>
+        <AlphaOverLife type="ConstantCurve">
+          <Point inVal="0" outVal="1" />
+          <Point inVal="0.079" outVal="1" />
+          <Point inVal="0.61" outVal="0.87" />
           <Point inVal="1" outVal="0" />
         </AlphaOverLife>
       </Module>
