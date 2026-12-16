@@ -10,9 +10,9 @@ local function clamp(x,a,b) return min(b,max(a,x)) end
 -- horizontally so a moving beast doesn't jump at the edge of the title.
 ---@param g ArkSession
 local function cleared(g,x,y,w,pad)
-    local left=clamp((534-x)/80.,0.,1.)
+    local left=clamp((471-x)/80.,0.,1.)
     local center=clamp((247-abs(x-w*.5))/56.,0.,1.)
-    return max(y,pad+max(213*left,(g.journey.visible>0 and 157 or 72)*center))
+    return max(y,pad+max(185*left,(g.journey.visible>0 and 157 or 72)*center))
 end
 
 ---@param camera Camera
@@ -72,9 +72,10 @@ local function beacon(v,g,w,h)
         local bx,by,seen=project(g.orbit.camera,g.dial:target(other,g.player.root.position),w,h)
         if seen then
             bx,by=clamp(bx,65,w-65),cleared(g,bx,by-46,w,65)
-            P.stamp(v,other+1,bx,by,32,.088)
-            P.band(v,bx-46,by-52,92,25,P.ocean,220,5)
-            P.label(v,bx,by-40,g.dial.channels[other],15,P.ice,P.mid,249,.3,true)
+            P.kite(v,bx,by,15,20,P.oil,177)
+            P.kite(v,bx,by,14,19,P.ice,185,1.1)
+            P.envelope(v,bx,by,14,P.ice,false)
+            P.label(v,bx,by-34,g.dial.channels[other],16,P.foam,P.mid,249,.6,true)
         end
     end
     local x,y,visible=project(g.orbit.camera,q,w,h)
@@ -104,26 +105,30 @@ local function beacon(v,g,w,h)
     x=clamp(x,choice and 87 or 49,w-(choice and 87 or 49))
     if visible then
         y=cleared(g,x,y+2.5*sin(2.74*t),w,65)
-        P.line(v,x,y+16,x,y+39,P.ink,175,3)
-        P.line(v,x,y+16,x,y+39,c,242,1.4)
-        P.kite(v,x,y+39,3.6,6,c)
+        P.line(v,x,y+18,x,y+40,P.ink,175,3)
+        P.line(v,x,y+18,x,y+40,c,242,1.1)
+        P.kite(v,x,y+40,2.5,5,c)
     end
-    P.dot(v,x,y,22,P.ink,222)
-    P.arc(v,x,y,20,0,pi*2,c,248,1.7)
-    local wave=(t*.71)%1
-    P.arc(v,x,y,22+wave*12,0,pi*2,c,177*(1-wave)^2,1.4)
+    local drift=3+2*sin(t*2.8)
+    P.kite(v,x,y,19,24,P.oil,195)
+    P.kite(v,x,y,18,23,c,244,1.6)
+    P.kite(v,x,y,18+drift,23+drift,c,137,1)
     if touch or j.button=="F" then
-        P.dot(v,x,y,16,c)
-        P.text(v,x,y,touch and "E" or "F",21,P.ink,P.mid,255,0,true)
+        P.label(v,x,y,touch and "E" or "F",19,c,P.mid,255,0,true)
     else
-        if station then P.stamp(v,g.dial.selected+1,x,y,34,-.08)
-        elseif j.detour then P.floret(v,x,y,15,c) else P.crest(v,x,y,27,c) end
+        if station then P.envelope(v,x,y,18,c,true)
+        elseif j.detour then P.floret(v,x,y,12,c)
+        else
+            P.kite(v,x,y,4,12,c)
+            P.kite(v,x,y,10,3,c)
+            P.gleam(v,x,y,2.6,c,1.82)
+        end
         local dist=string.format("%d m",max(1,floor(d+.5)))
         if choice then dist=g.dial.channels[g.dial.selected].."   "..dist end
-        local width=P.width(v,dist,16,.4,true)+23
-        P.band(v,x-width*.5,y-56,width,27,P.ocean,228,5)
-        P.line(v,x-width*.31,y-29,x+width*.31,y-29,c,225,1.5)
-        P.label(v,x,y-43,dist,16,P.foam,P.mid,255,.4,true)
+        local width=P.width(v,dist,16,.6,true)*.54+19
+        P.fade(v,x-width,y-54,width,25,P.oil,0,178)
+        P.fade(v,x,y-54,width,25,P.oil,178,0)
+        P.label(v,x,y-42,dist,16,P.foam,P.mid,255,.6,true)
     end
 end
 
@@ -136,7 +141,8 @@ local function sketch(v,g,w,h)
             text,progress="写生    /    "..g.herd[i].spec.title,k
         end
     end
-    P.band(v,x-126,y-21,252,42,P.ocean,173,21)
+    P.fade(v,x-165,y-21,165,42,P.oil,0,196)
+    P.fade(v,x,y-21,165,42,P.oil,196,0)
     P.bearing(v,x-100,y,13,P.amber,progress*2*pi)
     P.label(v,x+9,y,text,16,P.foam,P.mid,255,.71,true)
     P.line(v,x-105,y+20,x-105+210*progress,y+20,P.amber,255,2)

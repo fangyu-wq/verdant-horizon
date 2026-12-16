@@ -21,22 +21,18 @@ end
 local function skyline(v,g,x)
     if g.journey.step==12 then
         local p=g.pressure
-        shade(v,x,44,186,74,185)
-        P.line(v,x-78,51,x+78,51,P.ocean,237,7)
-        P.line(v,x-78,51,x+78,51,P.amber,203,1.5)
+        shade(v,x,42,183,67,194)
         for order,i in ipairs({1,p.lead,5-p.lead}) do
-            local ox=x+78*(order-2)
+            local ox=x+72*(order-2)
             local opened=p.valves[i].opened
             local active=not opened and i==p:nextValve()
-            local c=opened and P.mint or active and P.sun or P.note
-            if opened and order<3 then P.line(v,ox,51,ox+78,51,c,244,3) end
-            P.dot(v,ox,51,25,P.ocean,249)
-            P.arc(v,ox,51,23,0,6.284,c,217,1.3)
-            if active then
-                P.dot(v,ox,51,19,c,255)
-                P.kite(v,ox,20,4,6,c)
-            elseif opened then P.arc(v,ox,51,19,0,6.284,c,249,3) end
-            P.text(v,ox,51,({"主","西","东"})[i],17,active and P.ink or c,P.mid,255,0,true)
+            local c=opened and P.mint or active and P.sun or P.mist
+            if order<3 then P.line(v,ox+20,43,ox+52,43,c,173,1) end
+            P.kite(v,ox,43,22,24,P.oil,178)
+            P.kite(v,ox,43,21,23,c,active and 245 or 120,1.2)
+            if active then P.kite(v,ox,43,26,29,c,137,1) end
+            if opened then P.gleam(v,ox,66,2.3,c,1.6) end
+            P.label(v,ox,43,({"主","西","东"})[i],17,c,P.mid,255,0,true)
         end
         return
     end
@@ -67,52 +63,45 @@ local function objective(v,g,w)
     local help=not j.edge and not j.detour and j.idle>6 and not j.interactive and not g.player.aiming
         and j.button~="C" and j.button~="鼠标"
     local d=g.dial
-    local stamp=j.step<=6 and 1 or j.step==7 and d.selected+1 or j.step<=11 and 3 or 4
-    local tag=Book.acts[j.act]
+    local tag=Book.roman[j.act].."    /    "..Book.acts[j.act]
     if j.detour then tag="野外花谱    "..f.count.." / 5"
     elseif j.step==1 then tag=tag.."    "..floor(g.pressure.wind*100).."%"
     elseif j.step==12 then tag=tag.."    "..g.pressure.count.." / 3" end
-    shade(v,107,103,393,help and 182 or 111,150)
+    local title=j.detour and f.name or j.title
+    local y=130+5*(1-P.ease(age/.27))
+    local x=46
+    local accent=j.interactive and P.mint or c
+    local width=P.width(v,j.label,19,.55)+(j.button~="" and P.width(v,j.button,16,.7,true)+34 or 23)
+    local tagWidth=P.width(v,tag,15,1.52,true)
+    P.print(v,"Charcoal.png",0,0,max(445,width+174,tagWidth+283),help and 234 or 191,.84)
+    shade(v,174,61,263,102,106)
     nvgSave(v)
-    nvgTranslate(v,-21*(1-k),0)
-    P.print(v,"Breakers.png",0,1,490,143)
+    nvgTranslate(v,-15*(1-k),0)
     if j.detour then
-        P.dot(v,75,72,43,P.lagoon)
-        P.dot(v,75,72,39,P.paper)
-        P.posy(v,f.index,75,72,69)
-        P.arc(v,75,72,42,0,6.284,c,246,1.8)
-    else
-        P.stamp(v,stamp,76,71,75+8*(1-k),-.116-.17*(1-k))
-        P.seal(v,108,107,14)
-    end
-    P.band(v,137,28,34,23,j.detour and P.lagoon or P.wax,250,2)
-    if j.detour then P.floret(v,154,39,10,P.foam)
-    else P.text(v,154,39,Book.roman[j.act],15,P.foam,P.mid,255,1.2,true) end
-    P.text(v,182,39,tag,16,c,P.left,255,1.65,true)
+        P.posy(v,f.index,68,63,56)
+        P.arc(v,68,63,33,.42,2.64,c,204,1.2)
+    else P.rose(v,68,63,73) end
+    P.label(v,115,41,tag,15,c,P.left,255,1.52,true)
     if j.step==7 and not j.detour then
         for i=1,2 do
-            P.envelope(v,254+i*29,39,20,d.received[i] and P.mint or P.sand,d.received[i])
+            P.envelope(v,115+tagWidth+i*30,41,18,d.received[i] and P.mint or P.sand,d.received[i])
         end
         if d.selected==2 then
-            P.band(v,297,60,70,30,P.ocean,209,15)
             for i,rib in ipairs(d.ribs) do
-                local dx=296+i*18
+                local dx=269+i*16
+                P.kite(v,dx,76,7,11,P.oil,192)
                 if rib.enabled then
-                    P.kite(v,dx,76,5,8,P.mint)
-                    P.gleam(v,dx,76,3.2,P.mint,1.53)
-                else P.kite(v,dx,76,5,8,P.sand,245,1.3) end
+                    P.kite(v,dx,76,4,8,P.mint)
+                    P.gleam(v,dx,76,2.5,P.mint,1.53)
+                else P.kite(v,dx,76,4,8,P.sand,245,1.3) end
             end
         end
     end
-    local title=j.detour and f.name or j.title
-    P.title(v,135,80,title,35,P.ink,P.left,3.1,210)
-    P.title(v,135,78,title,35,P.foam,P.left,3.1)
-    local y=148+6*(1-P.ease(age/.27))
-    local x=42
-    local accent=j.interactive and P.mint or c
-    local width=P.width(v,j.label,19,.55,true)+(j.button~="" and P.width(v,j.button,16,.7,true)+41 or 29)
-    shade(v,0,y,width+77,39,182)
-    shade(v,x+width*.52,y,width*.82,37,193)
+    P.title(v,112,76,title,33,P.ink,P.left,3,213)
+    P.title(v,112,74,title,33,P.foam,P.left,3)
+    P.kite(v,x+2,103,5,2,c)
+    P.fade(v,x+6,102.5,264*k,1,c,197,0)
+    shade(v,x+width*.53,y,width*.77,36,151)
     if j.button~="" then
         local key=P.key(v,x,y,j.button,accent)
         if age<.48 and not g.player.aiming then
@@ -121,12 +110,15 @@ local function objective(v,g,w)
         end
         x=x+key+14
     else
-        P.kite(v,x+7,y,6,9,P.mint)
-        P.kite(v,x+7,y,10,14,P.mint,158,1.2)
-        x=x+28
+        P.kite(v,x+7,y,4,8,accent)
+        x=x+23
     end
-    P.label(v,x,y,j.label,19,P.foam,P.left,255,.55,true)
-    if help then P.label(v,43,193,Book.help[j.step],16,P.foam,P.left,255*P.ease(j.idle-6),.35) end
+    P.label(v,x,y,j.label,19,P.foam,P.left,255,.55)
+    if help then
+        local fade=P.ease(j.idle-6)
+        shade(v,172,169,221,31,131*fade)
+        P.label(v,46,169,Book.help[j.step],17,P.foam,P.left,255*fade,.35)
+    end
     nvgRestore(v)
     skyline(v,g,w*.5)
 end
@@ -143,40 +135,26 @@ local function vitality(v,g,w,h)
     elseif p.slide>0 then s="滑铲"
     elseif g.focus.pulse>0 then s="潮音回响" end
     if hp<100 or s~="" then
-        local x,y=67,h-66
-        shade(v,94,y,209,83,208)
+        local x,y=48,h-70
+        shade(v,83,y,181,88,179)
         if p.submerged or p.riding then
-            local level=min(1,p.riding and p.speed/22 or max(0,p.depth)/20)
-            P.dot(v,x,y,28,P.ocean,215)
-            P.arc(v,x,y,28,2.32,7.1,P.foam,112,3)
-            P.arc(v,x,y,28,2.32,2.32+level*4.78,c,255,4)
-            for i=0,8 do
-                local a=2.32+.5975*i
-                P.line(v,x+32*math.cos(a),y+32*math.sin(a),x+36*math.cos(a),y+36*math.sin(a),P.sand,222,1.4)
+            local reading=p.riding and p.speed*3.6 or max(0,p.depth)*4
+            for i=floor(reading)-6,floor(reading)+6 do
+                local dy=(i-reading)*(p.riding and 5 or -5)
+                P.line(v,x,y+dy,x+(i%4==0 and 14 or 6),y+dy,P.foam,222*(1-math.abs(dy)/36),1.3)
             end
-            if p.submerged then
-                for i=-1,1 do
-                    local dy=y+6*i
-                    nvgBeginPath(v)
-                    nvgMoveTo(v,x-13,dy)
-                    nvgBezierTo(v,x-2,dy-8,x+2,dy+8,x+13,dy)
-                    nvgStrokeColorRGBA(v,c[1],c[2],c[3],249)
-                    nvgStrokeWidth(v,2.5)
-                    nvgStroke(v)
-                end
-            else P.crest(v,x,y,32,c) end
-            P.label(v,x+48,y-14,p.riding and g.herd[1].spec.title or "水深",14,c,P.left,255,2,true)
-            P.label(v,x+47,y+9,s,25,P.foam,P.left,255,.4,true)
-            P.label(v,x+53+P.width(v,s,25,.4,true),y+12,p.riding and "km/h" or "m",16,P.ice,P.left,255,.3,true)
+            P.kite(v,x-3,y,6,3,c)
+            P.label(v,x+26,y-15,p.riding and g.herd[1].spec.title or "水深",15,c,P.left,255,2,true)
+            P.title(v,x+25,y+11,s,29,P.foam,P.left,.6)
+            P.label(v,x+32+P.width(v,s,29,.6),y+15,p.riding and "km/h" or "m",16,P.ice,P.left,255,.3)
         else
             P.crest(v,x,y,32,c)
             P.label(v,x+35,y,s~="" and s or "涅里斯",16,P.foam,P.left,253,.6,true)
         end
-        if hp<100 then P.label(v,x+220,y+9,tostring(floor(hp+.5)),16,c,P.right,251,.4,true) end
-        for i=0,hp<100 and 9 or -1 do
-            local ox=x+47+17.4*i
-            P.band(v,ox,y+30,15,4,P.ink,183)
-            P.band(v,ox,y+30,15*max(0,min(1,hp*.1-i)),4,c,240)
+        if hp<100 then
+            P.label(v,x+220,y+9,tostring(floor(hp+.5)),16,c,P.right,251,.4,true)
+            P.band(v,x+26,y+33,194,3,P.ink,203)
+            P.band(v,x+26,y+33,194*hp/100,2,c,241)
         end
     end
     if not p.aiming and (j.detour or j.idle>6 or j.step==1) then
@@ -197,11 +175,6 @@ local function message(v,x,y,text,sz,c,alpha)
     nvgRect(v,x-width*.5-52,y-49,width+104,98)
     nvgFillPaint(v,nvgBoxGradient(v,x-width*.5,y-20,width,42,10,26,nvgRGBA(1,10,15,175),nvgRGBA(1,10,15,0)))
     nvgFill(v)
-    for sign=-1,1,2 do
-        local endX=x+sign*(width*.5+7)
-        P.kite(v,endX,y,3,5,P.amber,229)
-        P.line(v,endX+sign*5,y,endX+sign*23,y,P.amber,172,1)
-    end
     P.label(v,x,y,text,sz,c,P.mid,255,.5)
     nvgRestore(v)
 end
@@ -218,27 +191,22 @@ local function dialogue(v,g,w,h)
     if j.visible>0 and j.toast~="" then
         local k=P.ease((j.elapsed-j.posted)*3.6)*min(1,j.visible*2.6)
         local y=110-13*(1-k)
-        if j.plate then
-            local f=g.flowers
-            local open=P.ease((j.elapsed-j.posted)*1.6)
+        if j.plate or j.mail then
             nvgSave(v)
             nvgGlobalAlpha(v,k)
-            nvgTranslate(v,x,y+4-14*(1-open))
-            P.print(v,"Ink.png",-193,-52,386,104)
-            P.posy(v,j.plate,-122,0,53+27*open)
-            P.title(v,-57,-15,j.toast,26,P.carbon)
-            P.text(v,-56,19,"花粉已入册",16,P.graphite,P.left,255,1.1)
-            P.floret(v,68,19,13,P.oxide,f.saved)
-            P.text(v,90,19,f.count.." / 5",16,P.carbon,P.left,255,1,true)
-            nvgRestore(v)
-        elseif j.mail then
-            nvgSave(v)
-            nvgGlobalAlpha(v,k)
-            nvgTranslate(v,x,y+5)
-            P.print(v,"Ink.png",-184,-40,368,80)
-            P.stamp(v,j.mail+1,-130,0,61,-.12-.32*(1-k))
-            P.text(v,-81,0,j.toast,18,P.carbon,P.left,255,.5,true)
-            P.seal(v,144,1,19*P.ease((j.elapsed-j.posted-.17)*5)+.1)
+            nvgTranslate(v,x,y)
+            shade(v,0,0,285,82,212)
+            P.fade(v,-166,36,166,1,P.gold,0,222)
+            P.fade(v,0,36,166,1,P.gold,222,0)
+            P.kite(v,0,36,6,3,P.sand)
+            if j.plate then
+                P.posy(v,j.plate,-73,-4,65*k)
+                P.title(v,-23,-16,j.toast,26,P.foam)
+                P.label(v,-23,15,"花谱    "..g.flowers.count.." / 5",16,P.gold,P.left,255,1.1)
+            else
+                P.envelope(v,0,-18,24,P.gold,true)
+                P.label(v,0,12,j.toast,19,P.foam,P.mid,255,1.3)
+            end
             nvgRestore(v)
         else message(v,x,y,j.toast,17,P.sand,k) end
     end
@@ -247,16 +215,14 @@ local function dialogue(v,g,w,h)
         nvgSave(v)
         nvgGlobalAlpha(v,t)
         nvgTranslate(v,0,24*(1-t))
-        shade(v,149,130,503,249,178)
-        P.print(v,"Breakers.png",0,17,581,199)
-        P.stamp(v,4,102,117,107,-.14-.28*(1-t))
-        P.seal(v,151,171,20)
-        P.text(v,187,65,Book.wordmark,14,P.amber,P.left,255,5,true)
-        P.title(v,184,112,Book.title,46,P.foam,P.left,5)
-        P.label(v,50,227,"航道重开    /    "..g.network.count.." 座灯塔已点亮",19,P.amber,P.left,255,1.1,true)
+        P.print(v,"Charcoal.png",0,-30,650,323,.8)
+        P.rose(v,81,84,82)
+        P.print(v,"WakeTitle.png",135,53,263,59)
+        P.label(v,53,146,Book.wordmark,14,P.gold,P.left,255,5,true)
+        P.label(v,52,183,"航道重开    /    "..g.network.count.." 座灯塔已点亮",19,P.foam,P.left,255,1.1)
         if g.dial.passage~="" then
-            watermark(v,g.dial.passage,72,268,46,P.aqua)
-            P.label(v,108,268,g.dial.passage,17,P.ice,P.left,250,1.4)
+            watermark(v,g.dial.passage,72,224,39,P.gold)
+            P.label(v,102,224,g.dial.passage,17,P.sand,P.left,250,1.4)
         end
         nvgRestore(v)
         if j.line<=0 then

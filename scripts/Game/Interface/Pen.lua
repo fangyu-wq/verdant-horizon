@@ -5,9 +5,9 @@ local min,max=math.min,math.max
 local P={
     ice={218,233,225},foam={255,252,237},aqua={140,234,209},amber={248,209,137},
     note={166,195,190},muted={104,142,139},coral={255,133,104},slate={25,64,67},cove={9,36,40},
-    ocean={4,17,23},ink={1,10,15},earth={96,74,49},sand={255,241,193},void={0,0,0},
-    carbon={25,45,53},graphite={71,87,91},oxide={147,54,39},paper={249,245,236},
-    lagoon={11,82,91},wax={207,62,42},sun={255,192,75},mint={91,246,220},
+    ocean={4,17,23},ink={1,10,15},sand={255,241,193},
+    oxide={147,54,39},paper={249,245,236},gold={229,193,132},mist={189,194,191},
+    oil={7,12,16},sun={255,212,132},mint={142,241,223},
     mid=NVG_ALIGN_CENTER,left=NVG_ALIGN_LEFT,right=NVG_ALIGN_RIGHT
 }
 local function fill(v,c,a)
@@ -162,9 +162,10 @@ function P.ease(t)
     return 1-(1-min(1,max(0,t)))^3
 end
 
--- One UI context per console. Keep plate handles until shutdown, including across retries.
+-- Only one full-bleed painting is on screen at a time. Keep the smaller marks
+-- resident across page turns without pinning the entire picture archive.
 local plates={}
-local context
+local context,painting
 local function plate(v,name)
     local id=plates[name]
     if not id then
@@ -181,29 +182,30 @@ function P.print(v,name,x,y,w,h,a)
     nvgFill(v)
 end
 
--- Sail, western shoal, eastern shoal and beacon. Crop the atlas in local
--- coordinates so the perforations rotate with the paper, not the scissor.
-function P.stamp(v,i,x,y,w,angle,alpha)
-    local h=w*1.2
-    local sheet=plate(v,w<110 and "PassageSmall.png" or "Passage.png")
-    nvgSave(v)
-    nvgTranslate(v,x,y)
-    nvgRotate(v,angle)
-    local dx,dy=-w*.5,-h*.5
-    nvgBeginPath(v)
-    nvgRect(v,dx-14,dy-14,w+28,h+34)
-    nvgFillPaint(v,nvgBoxGradient(v,dx+1,dy+3,w,h,3,14,nvgRGBA(0,9,22,140*(alpha or 1)),nvgRGBA(0,9,22,0)))
-    nvgFill(v)
-    nvgBeginPath(v)
-    nvgRect(v,dx,dy,w,h)
-    nvgFillPaint(v,nvgImagePattern(v,dx-w*((i-1)%2),dy-h*((i-1)//2),w*2,h*2,0,sheet,alpha or 1))
-    nvgFill(v)
-    nvgRestore(v)
+function P.painting(v,name,x,y,w,a)
+    if painting and painting~=name then
+        nvgDeleteImage(v,plates[painting])
+        plates[painting]=nil
+    end
+    painting=name
+    P.print(v,name,x,y,w,w*9/16,a)
+end
+
+function P.motes(v,w,h,t)
+    for i=1,74 do
+        local depth=(i*.7161)%1
+        local px=((i*.61803+t*.006*depth)%1)*w
+        local py=((i*.3824+math.cos(i*31)-t*(.009+.029*depth))%1)*h
+        local radius=.48+depth^4*1.62
+        local a=(90+81*math.sin(i*2.9+2*t))*min(1,py/100,(h-py)/100)
+        P.dot(v,px,py,radius,P.amber,a)
+        if depth>.8 then P.dot(v,px,py,radius*2.1,P.amber,a*.18) end
+    end
 end
 function P.posy(v,i,x,y,d,a)
     nvgSave(v)
     nvgIntersectScissor(v,x-d*.5,y-d*.5,d,d)
-    P.print(v,"Posy.png",x-(i-.5)*d,y-d*.5,d*5,d,a)
+    P.print(v,"Specimens.png",x-(i-.5)*d,y-d*.5,d*5,d,a)
     nvgRestore(v)
 end
 
@@ -224,7 +226,7 @@ function P.floret(v,x,y,r,c,saved)
 end
 function P.close()
     for _,id in pairs(plates) do nvgDeleteImage(context,id) end
-    plates,context={},nil
+    plates,context,painting={},nil,nil
 end
 
 -- A rising seed between two unfurling fronds, borrowed from the travel cloak.
@@ -253,31 +255,26 @@ function P.crest(v,x,y,size,c,unfold)
     nvgRestore(v)
 end
 
-function P.seal(v,x,y,r)
-    P.dot(v,x+1,y+3,r+1,P.ink,88)
-    P.dot(v,x,y+1,r+1,P.oxide)
-    P.dot(v,x,y-1,r,P.wax)
-    P.arc(v,x,y-1,r*.85,0,6.284,P.amber,234,1.2)
-    P.arc(v,x,y-1,r*.93,3.57,5.6,P.foam,177,1.7)
-    P.crest(v,x,y-1,r*1.34,P.sand)
+function P.rose(v,x,y,d)
+    P.print(v,"Windrose.png",x-d*.5,y-d*.5,d,d)
+    P.gleam(v,x,y-d*.102,d*.029,P.amber,1.86)
 end
 
 function P.envelope(v,x,y,w,c,full)
     local left,right,top=x-w*.5,x+w*.5,y-w*.34
-    if full then P.band(v,left,top,w,w*.68,c,255,2) end
-    P.box(v,left,top,w,w*.68,c,249,1.6,2)
-    local fold=full and P.lagoon or c
+    if full then P.band(v,left,top,w,w*.68,c,255,1) end
+    P.box(v,left,top,w,w*.68,c,249,1.3,1)
+    local fold=full and P.oil or c
     P.line(v,left+1,top+1,x,y+w*.05,fold,240,1.65)
     P.line(v,right-1,top+1,x,y+w*.05,fold,240,1.65)
 end
 
 function P.key(v,x,y,key,c)
-    local w=max(33,P.width(v,key,16,.7,true)+19)
-    P.band(v,x-2,y-15,w+4,34,P.ink,194,8)
-    P.band(v,x,y-12,w,29,P.earth,255,6)
-    P.band(v,x,y-14,w,28,c,255,6)
-    P.box(v,x+1,y-13,w-2,26,P.foam,185,1.5,5)
-    P.text(v,x+w*.5,y-1,key,16,P.ink,P.mid,255,.7,true)
+    local w=max(31,P.width(v,key,16,.7,true)+18)
+    P.band(v,x-1,y-15,w+2,31,P.oil,215,3)
+    P.box(v,x,y-14,w,28,c,225,1.3,2.5)
+    P.line(v,x+3,y+11,x+w-3,y+11,c,104,1)
+    P.text(v,x+w*.5,y-1,key,16,c,P.mid,255,.7,true)
     return w
 end
 return P
