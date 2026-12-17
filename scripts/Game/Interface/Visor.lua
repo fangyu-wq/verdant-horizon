@@ -57,10 +57,9 @@ end
 ---@param g ArkSession
 local function objective(v,g,w)
     local j,f=g.journey,g.flowers
-    local age=j.elapsed-j.changed
     local k=P.ease(j.timer/.63)
     local c=j.edge and P.coral or j.detour and P.aqua or P.amber
-    local help=not j.edge and not j.detour and j.idle>6 and not j.interactive and not g.player.aiming
+    local help=not j.edge and not j.detour and j.idle>6 and not j.near and not g.player.aiming
         and j.button~="C" and j.button~="鼠标"
     local d=g.dial
     local tag=Book.roman[j.act].."    /    "..Book.acts[j.act]
@@ -68,9 +67,9 @@ local function objective(v,g,w)
     elseif j.step==1 then tag=tag.."    "..floor(g.pressure.wind*100).."%"
     elseif j.step==12 then tag=tag.."    "..g.pressure.count.." / 3" end
     local title=j.detour and f.name or j.title
-    local y=130+5*(1-P.ease(age/.27))
+    local y=130
     local x=46
-    local accent=j.interactive and P.mint or c
+    local accent=j.near and P.mint or c
     local width=P.width(v,j.label,19,.55)+(j.button~="" and P.width(v,j.button,16,.7,true)+34 or 23)
     local tagWidth=P.width(v,tag,15,1.52,true)
     P.print(v,"Charcoal.png",0,0,max(445,width+174,tagWidth+283),help and 234 or 191,.84)
@@ -104,10 +103,6 @@ local function objective(v,g,w)
     shade(v,x+width*.53,y,width*.77,36,151)
     if j.button~="" then
         local key=P.key(v,x,y,j.button,accent)
-        if age<.48 and not g.player.aiming then
-            local r=P.ease(age/.48)
-            P.box(v,x-7*r,y-14-7*r,key+14*r,28+14*r,accent,190*(1-r),1.5,7+4*r)
-        end
         x=x+key+14
     else
         P.kite(v,x+7,y,4,8,accent)
@@ -188,7 +183,25 @@ local function dialogue(v,g,w,h)
         if g.arrival then k=k*P.ease((g.arrival.reveal-.43)/.28) end
         message(v,x,h-57+(1.-k)*8,j.subtitle,20,P.foam,k)
     end
-    if j.visible>0 and j.toast~="" then
+    local age=j.elapsed-j.confirmed
+    if age<1.62 and j.receipt~="" and j.step~=16 and (j.visible<=0 or j.posted<j.confirmed) then
+        -- A single struck seal in the message row. Letters and field notes
+        -- already have their own presentation in this space.
+        local k=P.ease(age/.16)*P.ease((1.62-age)/.47)
+        local a=P.width(v,j.receipt,19,1,true)*.5
+        local y=105+6*(1-k)
+        nvgSave(v)
+        nvgGlobalAlpha(v,k)
+        shade(v,x,y,a+122,54,224)
+        local seal=x-a-19
+        P.kite(v,seal,y,15,18,P.gold,249,1.4)
+        P.line(v,seal-7,y-1,seal-2,y+5,P.sand,255,2.5)
+        P.line(v,seal-3,y+5,seal+8,y-6,P.sand,255,2.5)
+        P.label(v,x+15,y,j.receipt,19,P.sand,P.mid,255,1,true)
+        P.fade(v,x-a-42,y+24,a+42,1,P.gold,0,222)
+        P.fade(v,x,y+24,a+42,1,P.gold,222,0)
+        nvgRestore(v)
+    elseif j.visible>0 and j.toast~="" then
         local k=P.ease((j.elapsed-j.posted)*3.6)*min(1,j.visible*2.6)
         local y=110-13*(1-k)
         if j.plate or j.mail then
@@ -266,11 +279,10 @@ function Pane:Render(v)
             end
             P.fade(v,0,h-135,w,135,P.ink,0,133,true)
             local j=g.journey
-            if not j.up and g.hp>0 and g.player.active then
-                local sketch=j.visible>0 and (j.plate==3 or j.plate==4) and not j.edge
-                if not sketch then objective(v,g,w) end
+            if not j.up and g.hp>0 and g.player.active and not (j.step==14 and g.player.hold>0) then
+                objective(v,g,w)
                 vitality(v,g,w,h)
-                if not sketch then R.draw(v,g,w,h) end
+                R.draw(v,g,w,h)
             end
             dialogue(v,g,w,h)
         end

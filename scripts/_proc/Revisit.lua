@@ -5,6 +5,7 @@ return function()
     local step,elapsed,guard=1,0.,0.
     local held=0.
     local recalled=false
+    local look,tilt
     local flashes,bright=0,false
     local function done(g,event)
         g.report("VH/REVISIT "..event)
@@ -78,6 +79,7 @@ return function()
         elseif step==7 and n==12 and held<3.5 and (held>0 or g.pressure.pending~=0) then
             assert(g.pressure.pending==1 and g.pressure.count==0 and g.hp==100)
             assert(not g.pressure:outside(p:point()) and not g.pressure.valves[1].opened)
+            assert(j.near and j.progress and j.progress<1 and j.button=="S" and not j.interactive)
             held=held+dt
             if held>=3.5 then g.report("VH/REVISIT protected-inside-ring") end
             return true
@@ -108,7 +110,24 @@ return function()
                 return done(g,"valves-intact")
             end
             return true
-        elseif step==9 and n==16 then
+        elseif step==9 and (n==15 and j.timer>4 or n==16) then
+            local cam=g.orbit
+            if not look then
+                assert(n==15)
+                look,tilt=cam.yaw,cam.pitch
+                c.dx=80
+                return true
+            end
+            local moved=(cam.yaw-look+180)%360-180
+            assert(j.manual and moved>9 and moved<12 and cam.pitch==tilt,"Lift camera took back mouse control")
+            -- The shoulder pivot sits above the feet, so the player-to-eye
+            -- distance changes with pitch even at a fixed boom length.
+            if n==16 or j.timer-j.manual>.85 then
+                assert(cam.distance<4.5 and (cam.camera.node.position-cam.boom:GetNode().position).length<.01,
+                    "Cinematic pull remained after takeover")
+                assert(math.abs(cam.camera.fov-cam.boom:GetCamera().fov)<.01,"Lift FOV did not return to play")
+            end
+            if n==15 then return true end
             assert(g.network.count==100 and j.coreReady and j.key and g.herd[3].damage==0 and not g.herd[3].wreck)
             assert(not g.test.gallop and not g.test.jumped and not g.test.strike)
             c.reset=true

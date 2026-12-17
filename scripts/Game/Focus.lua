@@ -113,7 +113,7 @@ function F:observe(g,dt)
                     self.count=self.count+1
                     if g.hp>0 then g.hp=math.min(100.,g.hp+12.) end
                     g.journey:notify("野外图鉴   "..self.count.." / 3     "..a.spec.title.."  ·  已记录",3.16)
-                    if g.sound then g.sound:emit("spring",nil,.341,1.+i*.16) end
+                    g:feedback("resolve",at)
                     g.report("VH/OBSERVED "..a.kind.." total="..self.count)
                 end
             else self.study[i]=math.max(0.,self.study[i]-dt*.15) end

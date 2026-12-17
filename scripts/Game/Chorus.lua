@@ -95,7 +95,9 @@ end
 
 function M:elevate(y)
     self.height=y
-    for s=-1,1,2 do self.lift:GetChild("Skywell"..s):GetComponent("Light").brightness=ramp(3.,38.,y)*4.38 end
+    -- Let the two rim lamps carry the passenger through the unlit shaft.
+    local fill=ramp(3.,38.,y)*4.38+18.*ramp(10.,28.,y)*(1.-ramp(58.,81.,y))
+    for s=-1,1,2 do self.lift:GetChild("Skywell"..s):GetComponent("Light").brightness=fill end
     self.position=self.start+V(0,y,0)
     self.pad:SetTransform(self.position,Q.IDENTITY)
     self.lift.worldPosition=self.position

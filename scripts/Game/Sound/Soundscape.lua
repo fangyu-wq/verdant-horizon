@@ -7,9 +7,10 @@ local function sat(x) return min(1.,max(0.,x)) end
 local function ease(x,y,t) return x+(y-x)*sat(t) end
 local function space(x) return "Ark."..x end
 local Sea,Life,Near,Far,Hall,Song=space("Surface"),space("Wildlife"),space("Gear"),space("Shore"),space("Vault"),space("Song")
+local cues={approach=.29,engage=.37,resolve=.48}
 local function setup(camera,scene)
     audio:SetListener(camera.node:CreateComponent("SoundListener",LOCAL))
-    Voice.Init({scene=scene,voices={[Life]=14,[Near]=9,[Far]=7},seed=17457})
+    Voice.Init({scene=scene,voices={[Life]=14,[Near]=9,[Far]=7,[Song]=4},seed=17457})
     local tone=AudioBiquadEffect()
     tone.frequency=19100
     local vault=AudioReverbEffect()
@@ -30,9 +31,10 @@ local function setup(camera,scene)
     local music={canopy=true,seeds=true,chorale=true,run=true}
     for _,name in ipairs(Palette.names) do
         local k=name:sub(5)
-        local bus=music[k] and Song or far[k] and Far or near[k] and Near or Life
+        -- Keep confirmation notes clear of the underwater low pass and hoof pool.
+        local bus=(music[k] or cues[k]) and Song or far[k] and Far or near[k] and Near or Life
         Voice.Register(name,{bus=bus,max=4,priority=near[k] and 7 or 4,nearDistance=5.,rolloff=.693,
-            wait=.16,pitchJitter=music[k] and 0. or .032,gainJitter=.022})
+            wait=.16,pitchJitter=bus==Song and 0. or .032,gainJitter=.022})
     end
     Synth.SetFrameBudget(2.55)
     -- Prime the world once. Synthesis cannot block an arrow impact or a late camera cut.
@@ -111,7 +113,8 @@ function M:whistle()
     for i=0,2 do self:emit("signal",nil,.29,.71,.49*i+.33) end
 end
 function M:play(kind,point,id)
-    if kind=="release" then self:emit("string",point,.84)
+    if cues[kind] then self:emit(kind,nil,cues[kind])
+    elseif kind=="release" then self:emit("string",point,.84)
     elseif kind=="scan" then self:emit("ripple",nil,.474)
     elseif kind=="plate" or kind=="impact" then
         self:emit("clang",point,1.113)
@@ -150,7 +153,6 @@ function M:play(kind,point,id)
     elseif kind=="damage" then self:emit("hoof",nil,.62,.57)
     elseif kind=="land" or kind=="jump" or kind=="dismount" then self:emit("wood",point,.423,.89)
     elseif kind=="slide" then self:emit("reed",point,.679,.651)
-    elseif kind=="mount" or kind=="splice" or kind=="remember" then self:emit("spring",nil,.416)
     elseif kind=="chapter" and self.g.journey.step==16 then
         self:whistle()
     end

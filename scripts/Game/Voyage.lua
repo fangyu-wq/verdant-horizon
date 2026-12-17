@@ -1,6 +1,7 @@
 -- An unbroken journey through one physical scene. Checkpoints remember the gate, the prism
 -- and the reactor separately, so a mistimed dive never has to repeat the overland section.
 local Book=require "Game.Journal"
+local Meadow=require "Game.Meadow"
 local deckY=require("Game.Links").deckY
 local latch,spinUp=.86,.48
 local V,Q=Vector3,Quaternion
@@ -13,6 +14,7 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 ---@field seed Node
 ---@field lantern Node
 ---@field point Vector3
+---@field metres integer
 ---@field foot Vector3
 ---@field lift Vector3
 ---@field core Vector3
@@ -21,7 +23,6 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 ---@field look Vector3
 ---@field label string
 ---@field button string
----@field changed number
 ---@field idle number
 ---@field detour boolean
 ---@field subtitle string
@@ -51,6 +52,13 @@ local function turn(a,b,v) return a+((b-a+180)%360-180)*v end
 ---@field up boolean
 ---@field edge boolean
 ---@field interactive boolean
+---@field near boolean
+---@field arrived number
+---@field progress number|nil
+---@field confirmed number
+---@field receipt string
+---@field turnRight boolean
+---@field manual number|nil
 local J={}
 J.__index=J
 
@@ -65,9 +73,10 @@ function J.new(scene,start)
     lantern.name,lantern.enabled="PilotLens",false
     local lift=scene:GetChild("Lift",true).worldPosition+V.UP*.117
     local self=setmetatable({seed=seed,lantern=lantern,core=core,lift=lift,initial=start,exit=V.ZERO,look=V.ZERO,
-        point=V.ZERO,foot=V.ZERO,title="",button="",label="",changed=0.,detour=false,subtitle="",toast="",survive=0.,
+        point=V.ZERO,metres=1,foot=V.ZERO,title="",button="",label="",detour=false,subtitle="",toast="",survive=0.,
         visible=0.,posted=0.,idle=0.,line=0.,step=1,act=1,elapsed=0.,timer=0.,warp=0.,gust=0.,startYaw=0.,startPitch=0.,
         stroll=0.,floor=0.,bay=0.,breakTime=0.,key=false,
+        near=false,arrived=-2.,confirmed=-2.,receipt="",turnRight=true,
         coreReady=false,up=false,edge=false,interactive=false},J)
     return self
 end
@@ -77,13 +86,20 @@ function J:notify(line,seconds,plate)
     self.visible=seconds or 3.61
 end
 
+-- Both the prompt and the action keep the same small exit margin. A bobbing
+-- target cannot take the key away while the player is reacting to it.
+function J:within(distance,radius)
+    return distance<=radius+(self.interactive and .46 or 0.)
+end
+
 ---@param g ArkSession
 function J:stage(g,n,quiet)
     local old=self.step
     self.step=n
     self.act=n<6 and 1 or n<12 and 2 or n<15 and 3 or 4
     self.title,self.label,self.button=Book.quests[n][1],Book.quests[n][2],""
-    self.changed,self.detour,self.idle=self.elapsed,false,0.
+    self.detour,self.idle=false,0.
+    self.interactive,self.near,self.progress=false,false,nil
     self.timer,self.gust=0.,0.
     if not quiet then
         self.subtitle=Book.quests[n][3]
@@ -93,6 +109,8 @@ function J:stage(g,n,quiet)
     local p=g.player
     if n==1 and g.sound and not g.arrival then
         g.sound:whistle()
+    elseif n==2 then
+        g:feedback("resolve",p:point(),"风向已测定")
     elseif n==4 then
         p.checkpoint=g.herd[1].node.worldPosition+V(0,.21,0)
     elseif n==5 then
@@ -124,14 +142,20 @@ function J:stage(g,n,quiet)
     elseif n==14 then
         p.checkpoint=V(-26,2.22,215.)
         self.visible=0.
+        self.foot=p:point()
+        -- Behind the insert shot the shoulder camera can turn to the platform.
+        local exit=self.lift-self.foot
+        p.orbit.yaw,p.orbit.pitch=math.deg(math.atan(exit.x,exit.z)),13.
     elseif n==15 then
         g.weather:choose("night",false)
+        self.manual=nil
         self.startYaw,self.startPitch=p.orbit.yaw,p.orbit.pitch
         self.foot=p:point()
         p:lift()
         g.focus:clear()
         self.up=true
         g:effect("splice",self.lift,V.UP,1)
+        g:feedback("resolve",self.lift,"圆台启动")
     elseif n==16 then
         g.report(g.network:check())
         g.report(string.format("VH/END elapsed=%.2f ridden=%s gate=%s prism=%s valves=%d keeper=%d lit=%s beacons=%d",
@@ -162,7 +186,7 @@ function J:again(g)
     self.up,self.key,self.coreReady,self.edge=false,false,false,false
     self.breakTime,self.stroll,self.floor,self.survive=0.,0.,0.,0.
     self.elapsed,self.visible,self.bay,self.warp=0.,0.,0.,0.
-    self.interactive=false
+    self.confirmed,self.arrived=-2.,-2.
     g.player.checkpoint=self.initial
     self:stage(g,1)
 end
@@ -185,9 +209,12 @@ end
 ---@param g ArkSession
 function J:recover(g)
     local p=g.player
+    self.confirmed,self.arrived=-2.,-2.
+    self.interactive,self.near,self.progress=false,false,nil
     if self.up then
         -- The lift is the last anchor. Recentring here must not erase the journal.
-        g.orbit.yaw,g.orbit.pitch=157.7,6.
+        self.manual=nil
+        g.orbit.yaw,g.orbit.pitch=165.7,4.4
         return
     end
     g.hp=100.
@@ -225,7 +252,9 @@ function J:ascend(g)
     local net,p=g.network,g.player
     local y=119*rise(1.39,11.47,t)
     if net.height~=y then net:elevate(y) end
+    local lit=net.count
     net:illuminate(t-8.56)
+    if lit<100 and net.count==100 then g:feedback("resolve",net.position+V.UP*.21) end
     if self.reply then net:answer(gameTime-self.reply,g.dial.passage) end
     local loc=net.position+V.UP*.139
     local level=rise(.05,1.57,t)
@@ -235,9 +264,14 @@ function J:ascend(g)
     p.yaw=turn(self.startYaw,164.,level)
     p.mode="lift"
     local cam=p.orbit
-    if not cam.free and t<16.5 then
-        cam.yaw=turn(self.startYaw,145.2,rise(0,5.47,t))+12.5*rise(7.65,15.8,t)
-        cam.pitch=self.startPitch*(1.-level)+(-19.+25.*rise(4.12,10.53,t))*level
+    if not cam.free and not self.manual and self.step==15 then
+        -- Look down at the lit dial while the unlit collar blocks the horizon.
+        -- Reveal the bay as we clear the roof, before the first beacon fires.
+        local arc=rise(3.42,9.68,t)
+        local settle=rise(10.4,16.82,t)
+        cam.yaw=(turn(self.startYaw,112.,rise(0,3.88,t))+72.*arc-18.3*settle+180)%360-180
+        cam.pitch=self.startPitch+(23.-self.startPitch)*level+27.*rise(2.43,4.84,t)
+            -46.*rise(4.84,7.55,t)+8.*rise(7.55,10.68,t)-7.6*settle
     end
     if t>=17.26 and self.step==15 then self:stage(g,16) end
     self.point=q
@@ -253,12 +287,15 @@ function J:guide(g,position)
     local p=g.player
     local target=V.ZERO
     local touch=false
+    local progress
     if n==1 then
         target=V(-31.2,22.63,-239)
+        if Meadow.cover(q) and not p.submerged then progress=pressure.wind end
         key,text="W A S D",pressure.wind>0 and "继续穿过白穗，测定风向" or "沿白色草浪测风"
     elseif n==2 or n==3 then
-        target=animal.bone.Saddle.worldPosition+V.UP*.59
-        touch=n==3 and g.adjacent<3.46
+        -- Use the body, not the animated socket, as the bearing while it bows.
+        target=animal.node.worldPosition+V.UP*2.57
+        touch=n==3 and self:within(g.adjacent,3.46)
         if touch then key,text="E","骑上掠风"
         elseif n==3 then key,text="W","迎向掠风，靠近鞍座"
         else key,text="W","向红色双帆靠近" end
@@ -266,19 +303,19 @@ function J:guide(g,position)
         target=q.z< -132 and V(-26,13.76,-122) or V(-26,13.97,-48)
         if not p.riding then
             target=animal.node.worldPosition+V.UP*2.57
-            touch=g.adjacent<3.46
+            touch=self:within(g.adjacent,3.46)
             key,text=touch and "E" or "W",touch and "重新上鞍" or "回到掠风身边"
         elseif p.speed<1 then key,text="W","骑着掠风向断桥出发"
         elseif p.speed>12 then text=q.z< -132 and "沿草甸驰向断桥" or "穿过断桥，靠近闸门"
         else key,text="W","沿桥面向前，叩潮会让路" end
     elseif n==5 then
         target=g.damage.lock:LocalToWorld(V(0,2.65,-1.24))
-        if self.gust>0 then text="双帆送风，等闸门打开"
+        if self.gust>0 then text,progress="双帆送风，等闸门打开",self.gust
         elseif not p.riding then
             target=animal.node.worldPosition+V.UP*2.57
-            touch=g.adjacent<3.46
+            touch=self:within(g.adjacent,3.46)
             key,text=touch and "E" or "W",touch and "上鞍，借双帆开闸" or "回到掠风身边"
-        elseif (target-q).length>23 then key,text="W","骑近风闸"
+        elseif not self:within((target-q).length,23) then key,text="W","骑近风闸"
         else key,text,touch="E","扬帆开闸",true end
     elseif n==6 then
         target=V(-25.9,10.91,-5.7)
@@ -298,6 +335,7 @@ function J:guide(g,position)
         elseif d.selected==1 and (d.lift>0 or d:byBell(at)) then
             if d.first==0 then self.line=0. end
             text=d.lift>0 and "气泡正托起记录器" or "松开移动键，陪蜜栗豚停一拍"
+            progress=(d.pause+d.lift)/1.48
         elseif gap<13 and at.y<target.y-2.8 then key,text="空格","向鱼群上浮"
         elseif gap<13 and at.y>target.y+2.8 then key,text="Shift","向鱼群下潜"
         elseif d.selected==2 and gap<10 then
@@ -312,22 +350,25 @@ function J:guide(g,position)
         key,text="W","游进蓝色展厅"
     elseif n==9 then
         target=self.seed.worldPosition
-        touch=(q+V.UP*.94-target).length<3.67
+        touch=self:within((q+V.UP*.94-target).length,3.67)
         if touch then key,text="E","取回灯芯"
         elseif abs(q.y+.94-target.y)>3.5 and abs(q.z-target.z)<7 then
             key,text=q.y<target.y and "空格" or "Shift",q.y<target.y and "向灯芯上浮" or "向灯芯下潜"
         else key,text="W","游向航图前闪光的铜环" end
     elseif n==10 then
-        local aisle=q.x< -25.9 and -32.87 or -18.47
+        local left=q.x< -26.65 or q.x< -25.35 and self.point.x< -26
+        local aisle=left and -32.87 or -18.47
         if q.z<68. and abs(q.x+26)<6.29 then target=V(aisle,-9.15,62.99)
         elseif q.z<72.23 then target=V(aisle,-9.04,74.33)
         elseif q.z<81.4 then target=V(aisle,-9.52,83.85)
-        elseif q.z<95.4 then target=V(q.x< -25.9 and -33.91 or -15.42,-9.62,98.34)
+        elseif q.z<95.4 then target=V(left and -33.91 or -15.42,-9.62,98.34)
         elseif abs(q.x+26)>1.65 then target=V(-26,-9.56,103)
         else target=V(-26,-9.76,107) end
         key,text="W",q.z<72.23 and "绕过巨屏，游入侧廊" or "朝海蚀洞的蓝灯游去"
         if g.dial:atFork(q) and self.timer<6 then key,text="","跟着展柜的光，两边都能走"
-        elseif g.dial.breath==1 then text="选好方向，划水借力"
+        elseif g.dial.breath>.22 then
+            progress=g.dial.breath
+            key,text="",progress==1 and "选好方向，划水借力" or "停一拍，等鱼群跟上"
         elseif g.dial.surge>0 then text="顺着气泡游，松手减速"
         elseif g.puffers.alongside and q.z<85 then
             key,text="","鱼群跟上了，停一拍可借力"
@@ -344,13 +385,16 @@ function J:guide(g,position)
         elseif p.submerged and p.depth>1.6 then
             if g.dial:byOutlet(p.root.position,exit) then
                 text=g.dial.supported and "鱼群正托你上浮" or "停一拍等鱼群，也可按空格上浮"
+                progress=g.dial.supported and 1. or clamp(g.dial.pause/.62)
             else key,text="空格","向金色灯带上浮" end
         else key,text="W","沿金色灯带上岸" end
     elseif n==12 then
         local i=pressure:nextValve()
         local center=pressure.valves[i].center
         if pressure.pending~=0 then
-            target=center
+            target=center+V.UP*1.39
+            local sentry=g.watchers[3]
+            progress=1.-sentry.winding/sentry.stage
             if pressure:outside(q) then text="已到安全处，等待排汽"
             else key,text="S","慢慢退到刻度圈外" end
         elseif i~=1 then
@@ -359,17 +403,22 @@ function J:guide(g,position)
             if i==3 then
                 key,text="W","踩过东舷的三盏灯  "..pressure.steps.." / 3"
             elseif gap>plate.radius then key,text="W","走上西舷的大圆灯"
-            else text=plate.charge>0 and "正在蓄水，再站一会儿" or "像借泡那样，松手停一拍" end
+            else
+                progress=plate.charge
+                text=plate.charge>0 and p.speed<.65 and "正在蓄水，再站一会儿" or "松开移动键，站稳蓄水"
+            end
         else
             target=center+V.UP*1.39
-            if (center-q).length>3.1 then key,text="W","靠近"..pressure.names[i]
+            if not self:within((center-q).length,3.1) then key,text="W","靠近"..pressure.names[i]
             else key,text,touch="E","开启"..pressure.names[i],true end
         end
     elseif n==13 then
-        target=self.core touch=(q+V.UP-target).length<3.26
+        target=self.core
+        touch=self:within((q+V.UP-target).length,3.26)
         key,text=touch and "E" or "W",touch and "将灯芯嵌入主轴" or "走到主轴下的灯座"
     elseif n==14 and p.hold>0 then
         target=self.core
+        progress=clamp(self.timer/latch)
         text=self.timer<latch and "灯芯正在归位" or "主轴已接通"
     elseif n==14 then
         target=self.lift
@@ -394,20 +443,33 @@ function J:guide(g,position)
         elseif f.dist<19.72 then key,text="F","用潮音唤醒花朵"
         else key,text="W","跟随青色花标" end
     end
-    if (key=="W" or key=="W A S D" or key=="W + 空格") and not p.aiming then
-        local destination=self.detour and f.flower[f.index].worldPosition or target
-        local delta=destination-q
-        local bearing=math.deg(math.atan(delta.x,delta.z))
-        local angle=(bearing-g.orbit.yaw+180)%360-180
+    if self.edge or self.detour then progress=nil end
+    local destination=self.detour and f.flower[f.index].worldPosition or target
+    local delta=destination-q
+    -- Keep the last whole metre through a small wave or a saddle's stride.
+    local range=self.detour and f.dist or delta.length
+    if abs(range-self.metres)>.68 then self.metres=max(1,math.floor(range+.5)) end
+    local angle=(math.deg(math.atan(delta.x,delta.z))-g.orbit.yaw+180)%360-180
+    if abs(angle)<172 then self.turnRight=angle>0 end
+    if (key=="W" or key=="W A S D") and not p.aiming and not progress then
         if not self.detour and (n==7 and g.dial.selected==2 or n==12 and pressure.count>0) and delta.length<5.5 then
             -- The next light may be beside or behind the camera.
-            if abs(angle)>135 then key="S"
-            elseif abs(angle)>45 then key=angle>0 and "D" or "A" end
-        elseif abs(angle)>59 and delta.x^2+delta.z^2>16 then
-            key,text="鼠标",angle>0 and "向右转，找到路标" or "向左转，找到路标"
+            if abs(angle)>(self.button=="S" and 130 or 137) then key="S"
+            elseif abs(angle)>(self.button=="W" and 49 or 42) then key=angle>0 and "D" or "A" end
+        elseif abs(angle)>(self.button=="鼠标" and 52 or 59) and delta.x^2+delta.z^2>16 then
+            key,text="鼠标",self.turnRight and "向右转，找到路标" or "向左转，找到路标"
         end
     end
-    if key~=self.button or text~=self.label then self.changed,self.idle=self.elapsed,0. end
+    local near=key=="E" or key=="F" or progress~=nil
+    -- Releasing a stroke for a turn isn't a new arrival. The shoal answers
+    -- once it actually has enough energy to launch the next stroke.
+    local waiting=progress and (n==10 or n==14 or pressure.pending~=0 or self.gust>0)
+    if near and not self.near and not waiting then
+        local localCue=progress and (n==1 or n==11)
+        g:feedback("approach",localCue and q+V.UP*.74 or destination)
+    end
+    self.near,self.progress=near,progress
+    if key~=self.button or text~=self.label then self.idle=0. end
     self.button,self.label=key,text
     self.point=target
     self.interactive=touch
@@ -431,11 +493,13 @@ function J:update(g,c,dt,answer)
     g.network:turn(self.elapsed,rise(latch*spinUp,1.,self.warp))
     if not p.active then return end
     if self.up then
+        if self.step==15 and not self.manual and (c.dx~=0 or c.dy~=0) then self.manual=self.timer end
         if self.step==16 and c.use and self.timer>1.6 and not self.reply then
             self.reply=self.timer
             self.label="已回灯，留下看星空"
             self.subtitle,self.line="三闪。爸，顺着灯光回家吧。",4.4
             g.dial:play(g,true)
+            g:feedback("resolve",p:point(),"已回灯")
             g.report("VH/REPLY "..g.dial.passage)
         end
         self:ascend(g)
@@ -468,10 +532,12 @@ function J:update(g,c,dt,answer)
             if self.gust>=1 then
                 g.damage:open()
                 g:effect("unfurl",g.damage.lastHit,V.UP,1)
+                g:feedback("resolve",g.damage.lastHit)
                 self:stage(g,6)
             end
-        elseif c.use and p.riding and (g.damage.lock:LocalToWorld(V(0,2.65,-1.24))-q).length<=23 then
+        elseif c.use and p.riding and self:within((g.damage.lock:LocalToWorld(V(0,2.65,-1.24))-q).length,23) then
             self.gust=.001
+            g:feedback("engage",g.herd[1].bone.Saddle.worldPosition)
             if g.sound then g.sound:emit("ratchet",q,.67,.87) end
         end
     elseif n==6 then
@@ -482,6 +548,7 @@ function J:update(g,c,dt,answer)
         end
     elseif n==7 and answer then
         local d=g.dial
+        g:feedback("resolve",d.buoy[answer].worldPosition)
         if d.received[1] and d.received[2] then
             self:stage(g,8)
             self:notify(d.passage~="" and "两封信收齐  ·  "..d.passage or "两封信收齐  ·  去灯室吧")
@@ -493,25 +560,28 @@ function J:update(g,c,dt,answer)
         self.subtitle=answer==1 and "你父亲的船每次进港，都会隔着雾鸣三声短笛。" or "涅里斯，我把灯芯封在旧航图前。"
         self.line=5.84
     elseif n==8 and q.z>43 and abs(q.x+26)<15 then self:stage(g,9)
-    elseif n==9 and c.use and (q+V.UP*.94-self.seed.worldPosition).length<3.67 then
+    elseif n==9 and c.use and self:within((q+V.UP*.94-self.seed.worldPosition).length,3.67) then
         self.key=true
         self.seed.enabled=false
         g.dial:play(g,false)
         g:effect("remember",self.seed.worldPosition,V.UP,1)
+        g:feedback("resolve",self.seed.worldPosition,"已取回灯芯")
         self:stage(g,10)
     elseif n==10 and q.z>104 then self:stage(g,11)
     elseif n==11 and not p.submerged and q.z>169 then self:stage(g,12)
     elseif n==12 then
         if g.pressure.count==3 then self:stage(g,13)
         else g.pressure:operate(g,c,dt) end
-    elseif n==13 and c.use and self.key and (q+V.UP-self.core).length<3.26 then
+    elseif n==13 and c.use and self.key and self:within((q+V.UP-self.core).length,3.26) then
         g.dial.received[3]=true
         self.coreReady=true
         p.hold=1.532
+        g:feedback("engage",self.core)
         self:stage(g,14)
     elseif n==14 and p.hold<=0 and (q-self.lift).length<2.29 and not p.jumping then
         self:stage(g,15)
         self:ascend(g)
+        return
     end
     if self.step==14 and self.timer-dt<latch then
         local u=rise(.12,latch,self.timer)
@@ -520,7 +590,10 @@ function J:update(g,c,dt,answer)
         local at=grip:Lerp(seat,u)+V.UP*(.64*sin(math.pi*u))
         self.lantern:SetWorldTransform(at,Q(-82*(1.-u),V.UP),.24+.44*u)
         self.lantern.enabled=true
-        if self.timer>=latch then g:effect("splice",seat-V.UP*.62,V.UP,1) end
+        if self.timer>=latch then
+            g:effect("splice",seat-V.UP*.62,V.UP,1)
+            g:feedback("resolve",seat,"主轴已接通")
+        end
     end
     self:guide(g,q)
 end
