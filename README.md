@@ -137,7 +137,9 @@ Tab 打开检视台后，可以拖动时间、预览天气、对照渲染通道�
 | 景物反射 | 场景稳定后用 `.\Play.cmd --survey-probes` 采集三处 HDR 六面图并预滤波。结果写入 `assets/Reflections` |
 | UUID 校验与补齐 | `.\Play.cmd --meta` 只调用指定版本的 `project_builder.py --meta-only` |
 
-### 涅里斯的蒙皮与步态
+### 涅里斯的原版蒙皮与共用步态
+
+当前 18 段动作共用 119 根骨骼。行走和潜行的双步周期分别为 0.78 秒和 0.72 秒，移速仍为每秒 1.70 米和 1.72 米。蹲下时左手移向披风扣，骑乘、持弓和松弦各用独立的手指姿势。下方影像与检测数据记录的是早期原版蒙皮，不代表当前动作。
 
 [原版与优化版左右对比](docs/captures/M5/NerisCompare.mp4) · [四套步态对比图](docs/captures/M5/NerisCompare.jpg)
 
@@ -145,9 +147,9 @@ Tab 打开检视台后，可以拖动时间、预览天气、对照渲染通道�
 
 [四套步态实拍](docs/captures/M5/NerisTrail.mp4) · [18 段动作图](docs/captures/M5/NerisPoses.jpg) · [蒙皮和接触检测](docs/captures/M5/NerisMotion.json)
 
-Blender 在原网格上绑定 119 根骨骼，使用多姿势约束调整肩、肘、髋和衣物接缝的权重，再通过 `Neris.skin` 写入原生 MDL。走路、小跑、冲刺分别重定向自 [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)（NSF #0196217）的 `16_15`、`16_35`、`09_01`。潜行沿用 `16_15` 的节奏，另外求解低重心、屈膝和摆臂。未使用 UE 资源。[CMU 使用说明](https://mocap.cs.cmu.edu/faqs.php)允许复制、修改和再分发数据。
+Blender 在原网格上绑定骨骼，使用多姿势约束调整肩、肘、髋和衣物接缝的权重，再通过 `Neris.skin` 写入原生 MDL。[Motion.py](scripts/_proc/atelier/Motion.py) 读取 `tools/neris_expedition.npz` 中的 make-motion 拟合数据，按 82% 散步和 18% 快走混合行走与潜行的上身动作，脚掌着地和滚动单独求解。小跑混合这套数据与 CMU 动捕，冲刺沿用 CMU 动捕。
 
-重绑默认读取 `tools/neris_strides.npz`，游玩只读已烘焙的 `.ani`。要从头拟合动捕，将 [16.asf](https://mocap.cs.cmu.edu/subjects/16/16.asf)、[16_15.amc](https://mocap.cs.cmu.edu/subjects/16/16_15.amc)、[16_35.amc](https://mocap.cs.cmu.edu/subjects/16/16_35.amc)、[09.asf](https://mocap.cs.cmu.edu/subjects/09/09.asf)、[09_01.amc](https://mocap.cs.cmu.edu/subjects/09/09_01.amc) 放进 `.cache/mocap/`，先运行 `python -B tools/neris_mocap.py .cache/mocap`，再按上表重建人物。
+游玩只读烘焙好的 `.ani`。要重新生成 `tools/neris_strides.npz` 中的 [CMU Graphics Lab 动捕](https://mocap.cs.cmu.edu/)（NSF #0196217）拟合数据，将 [16.asf](https://mocap.cs.cmu.edu/subjects/16/16.asf)、[16_15.amc](https://mocap.cs.cmu.edu/subjects/16/16_15.amc)、[16_35.amc](https://mocap.cs.cmu.edu/subjects/16/16_35.amc)、[09.asf](https://mocap.cs.cmu.edu/subjects/09/09.asf)、[09_01.amc](https://mocap.cs.cmu.edu/subjects/09/09_01.amc) 放进 `.cache/mocap/`，先运行 `python -B tools/neris_mocap.py .cache/mocap`，再按上表重建人物。[CMU 使用说明](https://mocap.cs.cmu.edu/faqs.php)允许复制、修改和再分发数据。
 
 用 `python -B tools/neris.py light --tag Gallery --width 3840` 逐机位拍摄。下列前四条命令分别记录当前角色的原地动作、转身、实际上下坐骑和山路匀速移动。最后一条检查器只适用于 H3.5 整套原装网格，须先换回 `Neris` 再录制四组动作。每次复测选用新标签，在最后一条中按相同顺序引用。
 
