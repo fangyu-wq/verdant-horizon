@@ -6,7 +6,7 @@ varying vec4 form;
 varying vec3 bud;
 void vertex() {
     vec3 anchor=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
-    float bed=.5+.25*cos(anchor.x*.69+anchor.z*.38)+.25*sin(anchor.z*.935-anchor.x*.31);
+    float bed=INSTANCE_CUSTOM.x;
     float f=INSTANCE_CUSTOM.z*.72+bed*.28;
     float branch=step(1.5,UV.x)-step(3.5,UV.x);
     float vent=step(3.5,UV.x)-step(5.5,UV.x);
@@ -17,8 +17,7 @@ void vertex() {
     float size=mix(1.3-.72*fan-.68*cup,.18+1.09*fan,branch);
     size=mix(size,.09+1.11*cup,vent);
     // The old limestone banks rise above the scoured central channel.
-    float bank=smoothstep(1.3,6.2,abs(anchor.x+26.));
-    float lift=.71+(.48+1.02*bank)*smoothstep(.15,.84,bed);
+    float lift=INSTANCE_CUSTOM.w;
     vec3 p=VERTEX;
     VERTEX.xz*=mix(size,.94+.44*bed,reef);
     VERTEX.y=mix(p.y*size*(.79+.32*INSTANCE_CUSTOM.y)+.236*lift,p.y*lift,reef);

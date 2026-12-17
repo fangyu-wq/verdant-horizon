@@ -21,6 +21,7 @@
 ---@field rejects integer
 ---@field last number
 ---@field phase number
+---@field shown integer|nil
 ---@field complete boolean
 ---@field report any
 ---@field failure string
@@ -118,7 +119,10 @@ function C:advance(screen,dt)
         if not self.complete then return end
         screen:Pause()
     end
-    local picture=self.pages[math.floor(self.phase*30.)+1]
-    screen.material_:SetTexture(TU_DIFFUSE,picture)
+    local index=math.floor(self.phase*30.)+1
+    if self.shown~=index then
+        screen.material_:SetTexture(TU_DIFFUSE,self.pages[index])
+        self.shown=index
+    end
 end
 return C

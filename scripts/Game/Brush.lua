@@ -54,6 +54,7 @@ function B:advance(dt)
     local t,b=self.clock,self.buffer
     b:Clear()
     local count=0
+    local left,near,right,far=math.huge,math.huge,-math.huge,-math.huge
     for key,path in pairs(self.paths) do
         local ttl=path.duration
         if t>=path.time+ttl then
@@ -70,6 +71,8 @@ function B:advance(dt)
             end
             -- Two padded corners, then the unsampled head and nine older knots.
             local r=path.radius
+            left,near=min(left,x-r),min(near,z-r)
+            right,far=max(right,X+r),max(far,Z+r)
             b:WriteVector4(V4(x-r,y-r*1.65,z-r,r))
             b:WriteVector4(V4(X+r,Y+r*1.65,Z+r,path.gain))
             b:WriteVector4(V4(p.x,p.y,p.z,(t-path.time)/ttl))
@@ -84,11 +87,15 @@ function B:advance(dt)
     assert(count<=capacity,"brush path budget")
     if count>0 then
         for _=1,(capacity-count)*(knots+2) do b:WriteVector4(V4.ZERO) end
+        local bounds,paths=Variant(V4(left,near,right,far)),Variant(b)
+        for _,m in ipairs(self.materials) do
+            m:SetShaderParameter("brush_bounds",bounds)
+            m:SetShaderParameter("brush_paths",paths)
+        end
     end
-    for _,m in ipairs(self.materials) do
-        if count>0 then m:SetShaderParameter("brush_paths",Variant(b)) end
-        if count~=self.count then m:SetShaderParameter("brush_count",Variant(count)) end
+    if count~=self.count then
+        for _,m in ipairs(self.materials) do m:SetShaderParameter("brush_count",Variant(count)) end
+        self.count=count
     end
-    self.count=count
 end
 return B

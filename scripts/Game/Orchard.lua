@@ -16,8 +16,10 @@ local function family(key,slots,range,thin,step,scale,casts,radius)
     populations[#populations+1]={name=key,slots=slots,scale=scale,
         range=range,thin=thin,step=step,casts=casts,radius=radius}
 end
-family("Kelp",{"Ribbon"},103,39,3,Vector4(1,1,.145,0),true,1.27)
-family("Fans",{"Anthozoa"},83,33,3,Vector4(1,1,.37,0),true,1.86)
+-- scale.w selects the per-site data packed by ScatterCS: 1 is the collision
+-- seed for Scree, 2..5 are Ribbon, Anthozoa, Marsh and Tidegrass respectively.
+family("Kelp",{"Ribbon"},103,39,3,Vector4(1,1,.145,2),true,1.27)
+family("Fans",{"Anthozoa"},83,33,3,Vector4(1,1,.37,3),true,1.86)
 family("Fry",{"Shoal"},78,40,2,Vector4(1,1,.03,0),false,23)
 family("Drift",{"Zooid"},46,25,2,Vector4(1,1,0,0),false,44)
 
@@ -28,10 +30,10 @@ family("Banyan",{"Cambium","Verdure"},617,314,2,Vector4(1.21,1.14,.16,0),true,1.
 family("Sago",{"Cambium","Frond"},336,158,2,Vector4(1,1,.25,0),true,1.49)
 family("Ginger",{"Rosette","Heliconia"},99,40,2,Vector4(1.08,1,.17,0),true,1.64)
 
-family("Eveningstar",{"Marsh"},52,18,3,Vector4(1,1,.33,0),true,1.44)
-family("Saltbloom",{"Marsh"},93,39,2,Vector4(1,1,.38,0),true,2.15)
+family("Eveningstar",{"Marsh"},52,18,3,Vector4(1,1,.33,4),true,1.44)
+family("Saltbloom",{"Marsh"},93,39,2,Vector4(1,1,.38,4),true,2.15)
 family("Skipper",{"Mariposa"},67,37,2,Vector4(1,1,.063,0),false,16)
-family("Tidegrass",{"Tidegrass"},55,19,3,Vector4(1,1,.24,0),true,2.64)
+family("Tidegrass",{"Tidegrass"},55,19,3,Vector4(1,1,.24,5),true,2.64)
 
 -- This is serialized during authoring. The vertex stream is rebuilt on the GPU at scene open.
 ---@param scene Scene
@@ -71,7 +73,9 @@ function D.load(scene)
         local tex=assert(cache:GetResource("Texture2D","Textures/Habitat/"..spec.name..".png"))
         local count=math.floor(tex.height*256)
         assert(mesh.supported and tex.width==512,"Draw indirect and compute required for "..spec.name)
-        assert(mesh.model and mesh.model:GetNumGeometryLodLevels(0)>1,spec.name.." LOD")
+        local model=assert(mesh.model,spec.name)
+        local levels=model:GetNumGeometryLodLevels(0)
+        assert(levels>1 and model.numGeometries==#spec.slots,spec.name.." LOD")
         local cs=ComputeDispatch:new()
         assert(cs:SetShader("Shaders/BLGL/ScatterCS.shader"),cs:GetLastError())
         assert(cs:SetTexture("growth_sites",tex),cs:GetLastError())
@@ -82,6 +86,7 @@ function D.load(scene)
         -- Keep the baked XML binding for foliage. Only the shared TextureBaker
         -- surfaces on the rocks need a different material after loading.
         for i,slot in ipairs(spec.slots) do
+            assert(model:GetNumGeometryLodLevels(i-1)==levels,spec.name.." LOD: "..slot)
             local stored=assert(mesh:GetMaterial(i-1),spec.name.." "..i)
             local surface=Finish.get(slot)
             if stored~=surface then assert(mesh:SetMaterial(i-1,surface),slot) end
@@ -96,7 +101,7 @@ function D.load(scene)
         layers[#layers+1]={compute=cs,stream=stream,sites=tex,mesh=mesh}
         assert(mesh.instanceCount==count)
         D.total=D.total+count
-        detail[#detail+1]=spec.name.."="..count.."x"..math.floor(mesh.model:GetNumGeometryLodLevels(0))
+        detail[#detail+1]=spec.name.."="..count.."x"..math.floor(levels)
     end
     return "VH/NURSERY instances="..D.total.." "..table.concat(detail," ")
 end

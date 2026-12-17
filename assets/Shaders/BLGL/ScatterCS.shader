@@ -19,7 +19,7 @@ void compute() {
         dice+=dot(dice,dice.wzxy+31.429);
         dice=fract((dice.xxyz+dice.yzxx)*dice.zwyx);
         // The dry rock convex hulls use the same exactly representable byte arithmetic in Traverse.
-        if (species.w>0.5) {
+        if (species.w==1.) {
             dice=mod(low*vec4(37.,83.,151.,193.)+low.zwxy*vec4(179.,37.,91.,133.)+
                 high.yzxw*vec4(113.,169.,71.,99.),vec4(256.))/256.;
         }
@@ -34,8 +34,30 @@ void compute() {
         plants[offset+0u]=vec4(cs*sx,-sn*sa*sy,sn*ca*sz,pos.x);
         plants[offset+1u]=vec4(0.0,ca*sy,sa*sz,pos.y);
         plants[offset+2u]=vec4(-sn*sx,-cs*sa*sy,cs*ca*sz,pos.z);
-        plants[offset+3u]=vec4(mix(vec3(.66,.74,.57),vec3(1.12,1.04,.98),dice.w)*(.83+dice.z*.29),1.0);
+        // Static site variation is shared by every vertex, LOD, motion vector and shadow.
+        // Ribbon and Tidegrass use RGB only; the unused instance alpha carries one scalar.
+        vec4 data=vec4(dice.z*6.2831853,dice.y,dice.w,sy);
+        float extra=1.;
+        if (species.w==2.) { // Ribbon
+            float bed=.47+.26*sin(.57*pos.x+.33*pos.z+sin(.81*pos.z))+.27*cos(.88*pos.z-pos.x*.21);
+            float shoal=smoothstep(3.4,9.4,abs(pos.x+26.)+1.43*sin(pos.z*.51+pos.x*.17));
+            extra=smoothstep(.46,.97,bed+.31*dice.y+.11*shoal);
+            data.z=bed*.44+dice.w*.56;
+        } else if (species.w==3.) { // Anthozoa
+            float bed=.5+.25*cos(pos.x*.69+pos.z*.38)+.25*sin(pos.z*.935-pos.x*.31);
+            float bank=smoothstep(1.3,6.2,abs(pos.x+26.));
+            data.x=bed;
+            data.w=.71+(.48+1.02*bank)*smoothstep(.15,.84,bed);
+        } else if (species.w==4.) { // Marsh
+            float neighborhood=.49+.217*sin(pos.x*1.31+pos.z*.521)+.18*cos(pos.z*2.53+pos.x*.215);
+            data.w=neighborhood+.318*(dice.y-.5);
+        } else if (species.w==5.) { // Tidegrass
+            extra=.51+.28*sin(pos.x*.84+pos.z*.66)+.24*cos(pos.z*1.81-pos.x*.33);
+            data.w=smoothstep(.68,1.04,sy);
+            data.y=smoothstep(.28,.92,dice.y*.52+extra*.64+data.w*.37);
+        }
+        plants[offset+3u]=vec4(mix(vec3(.66,.74,.57),vec3(1.12,1.04,.98),dice.w)*(.83+dice.z*.29),extra);
         plants[offset+4u]=vec4(1.0,1.0,.0,.0);
-        plants[offset+5u]=vec4(dice.z*6.2831853,dice.y,dice.w,sy);
+        plants[offset+5u]=data;
     }
 }
