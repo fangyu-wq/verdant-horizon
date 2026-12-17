@@ -8,10 +8,9 @@ varying vec4 bio;
 void vertex() {
     vec3 root=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
     vec2 axis=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
-    float bed=.47+.26*sin(.57*root.x+.33*root.z+sin(.81*root.z))+.27*cos(.88*root.z-root.x*.21);
     float t=clamp(VERTEX.y,0.,1.);
     float shoal=smoothstep(3.4,9.4,abs(root.x+26.)+1.43*sin(root.z*.51+root.x*.17));
-    float tall=smoothstep(.46,.97,bed+.31*INSTANCE_CUSTOM.y+.11*shoal);
+    float tall=INSTANCE_COLOR.a;
     float scale=.108+(.48+.41*shoal)*tall;
     float wave=dot(root.xz,vec2(.38,-.15))-.942478*TIME+t*4.2;
     float surge=.109+.113*sin(wave)+.046*cos(wave*2.+INSTANCE_CUSTOM.x);
@@ -30,7 +29,7 @@ void vertex() {
     // Keep depth and colour passes on the same grid without stepping the normals.
     VERTEX+=floor(shift*8192.+.5)/8192.;
     NORMAL.y-=dot(NORMAL.xz,shift.xz)*1.54;
-    bio=vec4(t,bed*.44+INSTANCE_CUSTOM.z*.56,INSTANCE_CUSTOM.y,free*wake.w);
+    bio=vec4(t,INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.y,free*wake.w);
 }
 void fragment() {
     vec4 skin=texture(fibres,vec2(UV.x,UV.y*.81+.18*bio.z));

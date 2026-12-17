@@ -16,6 +16,10 @@ ANISOTROPIC = {
 }
 
 
+def shader_code(path):
+    return re.sub(r'//[^\n]*|/\*.*?\*/', ' ', path.read_text('utf8'), flags=re.S)
+
+
 def bindings():
     assets = horizon.ROOT / 'assets'
     missing = ANISOTROPIC.copy()
@@ -25,7 +29,10 @@ def bindings():
         if shader is None:
             continue
         source = assets / shader.attrib['name']
-        code = re.sub(r'//[^\n]*|/\*.*?\*/', ' ', source.read_text('utf8'), flags=re.S)
+        code = shader_code(source)
+        # Shared samplers can be declared in a sibling include, e.g. SurveyBeam.
+        for include in re.findall(r'^\s*#include\s+"([\w.-]+\.shaderinc)"', code, re.M):
+            code += '\n' + shader_code(source.parent / include)
         for slot in material.findall('surfacetexture'):
             key, texture = slot.attrib['name'], slot.attrib['texture']
             decl = re.search(r'\bsampler\w+\s+' + re.escape(key) + r'\b([^;]*);', code)

@@ -12,10 +12,16 @@ local skipper
 local canopy={}
 ---@type table<number,GrassField[]>
 local active={}
--- Four view layers in the regular world mask. Keep all instances and their
--- trample/interaction data. Skip dispatches only when every occupied cell is out of view.
-local function layer(x,z)
-    local slot=(x-3)*2+(z-2)
+---@type table<number,Vector3>
+local positions={}
+---@type table<number,number>
+local radii={}
+---@type number|nil
+local lastWind
+-- The two western regions also have dense path-only layers. They retain the
+-- same interactors and trample history as the surrounding grass.
+local function layer(x,z,trail)
+    local slot=(trail and 4 or (x-3)*2)+(z-2)
     return 1<<(slot+8)
 end
 ---@class SeedCell
@@ -42,11 +48,13 @@ local function attach(region)
     ---@type GrassField[]
     local fields={}
     active[n.ID]=fields
+    -- The new region has no slots yet, even if the rider has not moved.
+    positions,radii,lastWind={},{},nil
     for idx,def in ipairs(plants) do
         local carpet=idx>4
         if r.x==3 or (idx~=2 and not carpet) then
             local g=n:CreateComponent("GrassField",LOCAL)
-            g.viewMask=layer(r.x,r.y)
+            g.viewMask=layer(r.x,r.y,idx==2 or carpet)
             assert(g.supported,"GPU grass unsupported")
             if def[7]>0 then
                 g.plantType=GRASS_PLANT_FLOWER
@@ -128,7 +136,10 @@ function M.readBounds(scene)
             assert(#data==64,"Missing grass bounds in baked world")
             ---@type SeedCell[]
             local list={}
-            coverage[layer(i,j)]=list
+            ---@type SeedCell[]
+            local trail={}
+            coverage[layer(i,j,false)]=list
+            if i==3 then coverage[layer(i,j,true)]=trail end
             for row=0,15 do
                 local flags=tonumber(data:sub(row*4+1,row*4+4),16) or 0
                 for col=0,15 do
@@ -137,7 +148,10 @@ function M.readBounds(scene)
                         local z=(j-3)*256-row*16-8
                         -- 8 m cell half extent, plus 6 m for bilinear sampling, stems, lean and gusts.
                         local box=BoundingBox(Vector3(x-14,-32,z-14),Vector3(x+14,188,z+14))
-                        list[#list+1]={x=x,z=z,box=box}
+                        local cell={x=x,z=z,box=box}
+                        list[#list+1]=cell
+                        -- Habitat.flowers verifies the trail envelope before writing the maps.
+                        if i==3 and x>-80 and z>-320 and z< -112 then trail[#trail+1]=cell end
                     end
                 end
             end
@@ -179,6 +193,9 @@ end
 ---@param slot integer
 ---@param p Vector3
 local function trample(slot,p,radius)
+    local last=positions[slot]
+    if radii[slot]==radius and (radius==0 or (last.x==p.x and last.y==p.y and last.z==p.z)) then return end
+    positions[slot],radii[slot]=p,radius
     for _,fields in pairs(active) do
         for _,g in ipairs(fields) do g:SetInteractor(slot,p,radius) end
     end
@@ -244,6 +261,8 @@ function M.cover(p)
     return false
 end
 function M.wind(intensity)
+    if intensity==lastWind then return end
+    lastWind=intensity
     local rain=Variant(intensity)
     skipper:SetShaderParameter("rain",rain)
     for _,m in ipairs(bank.materials) do m:SetShaderParameter("rain",rain) end

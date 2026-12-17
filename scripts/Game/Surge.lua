@@ -303,9 +303,18 @@ function S:printWet(sole,forward,length,load)
     marks[#marks+1]=Vector4(sole.x,sole.y,sole.z,self.age)
     marks[#marks+1]=Vector4(forward.x,forward.z,length,load)
     local buffer=VectorBuffer()
-    for _,v in ipairs(marks) do buffer:WriteVector4(v) end
+    local left,near,right,far=sole.x,sole.z,sole.x,sole.z
+    for i=1,#marks,2 do
+        local v=marks[i]
+        left,near=min(left,v.x),min(near,v.z)
+        right,far=max(right,v.x),max(far,v.z)
+        buffer:WriteVector4(v)
+        buffer:WriteVector4(marks[i+1])
+    end
     for _=#marks+1,40 do buffer:WriteVector4(Vector4.ZERO) end
     local surface=self.storm.wetPass
+    -- The shader rejects squared distances above .42 for both soles and slides.
+    surface:SetShaderParameter("boot_bounds",Variant(Vector4(left-.65,near-.65,right+.65,far+.65)))
     surface:SetShaderParameter("boot_marks",Variant(buffer))
     surface:SetShaderParameter("boot_count",Variant(#marks//2))
 end

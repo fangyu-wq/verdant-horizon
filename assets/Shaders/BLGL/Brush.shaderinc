@@ -1,9 +1,13 @@
 // Game/Brush.lua: each contact has two bounds and ten time-stamped positions.
 // Blend swept capsules so a turn or the return stroke of a wrist has no seam.
 uniform int brush_count=0;
+uniform vec4 brush_bounds=vec4(0.);
 uniform vec4 brush_paths[84];
 
 vec4 brush_field(vec3 point,float vertical,float spring) {
+    // The union contains the whole swept history, not just the current tips.
+    if (brush_count==0 || any(lessThan(point.xz,brush_bounds.xy)) ||
+        any(greaterThan(point.xz,brush_bounds.zw))) return vec4(0.);
     vec4 field=vec4(0.);
     for(int i=0;i<min(brush_count,7);i++) {
         int k=i*12;

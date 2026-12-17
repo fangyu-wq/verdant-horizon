@@ -81,6 +81,11 @@ def flowers(i,j):
     # Let the narrow turf reach the toe of the bank, not the wide blades.
     # These layers use different density falloffs against the same soil mask.
     mat=np.maximum(mat,smooth(.052,.47,base)*smooth(3.45,1.37,d)*smooth(-312,-296,z)*smooth(-124,-144,z))
+    # Meadow.readBounds uses whole 16 m cells from the baked meadow map.
+    if i==3:
+        trail=(reds>0)|(mat>0)
+        assert not np.any(trail & ((x< -80)|(z< -320)|(z> -112))), 'Trail outside grass culling bounds'
+        assert not np.any((mat>.067)&(base<.5/255)), 'Turf outside baked meadow coverage'
     def ctrl(label,h,s,cover=empty):
         values=np.dstack([h,s,cover,empty])
         store(f'{label}{i}{j}',np.clip(values,0,1)*255+.5)

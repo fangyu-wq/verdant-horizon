@@ -10,10 +10,10 @@ varying vec4 plant;
 
 void vertex() {
     vec3 root=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
-    float bank=smoothstep(.68,1.04,INSTANCE_CUSTOM.w);
-    float drift=.51+.28*sin(root.x*.84+root.z*.66)+.24*cos(root.z*1.81-root.x*.33);
+    float bank=INSTANCE_CUSTOM.w;
+    float drift=INSTANCE_COLOR.a;
     // Wind-sheltered groups retain their milk-stage heads within the leaf fan.
-    float flower=smoothstep(.28,.92,INSTANCE_CUSTOM.y*.52+drift*.64+bank*.37);
+    float flower=INSTANCE_CUSTOM.y;
     float crown=1.-step(.36,COLOR.b);
     VERTEX.y*=mix(1.,mix(.36,1.045+.083*INSTANCE_CUSTOM.z,flower),crown);
     VERTEX.xz*=1.+bank*(.18+.17*crown);

@@ -6,9 +6,8 @@ uniform float rain=0.0;
 varying vec3 solar;
 void vertex(){
     vec3 center=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
-    float neighborhood=.49+.217*sin(center.x*1.31+center.z*.521)+.18*cos(center.z*2.53+center.x*.215);
     float stem=clamp(VERTEX.y,0.,1.);
-    solar=vec3(INSTANCE_CUSTOM.z,stem,neighborhood+.318*(INSTANCE_CUSTOM.y-.5));
+    solar=vec3(INSTANCE_CUSTOM.z,stem,INSTANCE_CUSTOM.w);
     vec2 wind=vec2(.85,-.53);
     float g=dot(center.xz,wind)*.76-TIME*2.84;
     vec2 bend=wind*((.077+.143*rain)*(.66+sin(g))+.028*sin(g*2.17-INSTANCE_CUSTOM.x));

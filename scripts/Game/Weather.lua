@@ -55,6 +55,9 @@ local seasons={dusk={17.12,0,0},storm={16.58,1,0},dive={15.2,.67,1},night={22.3,
 ---@field clockRate number
 ---@field wind number
 ---@field appliedHour number|nil
+---@field appliedStorm number|nil
+---@field appliedWet number|nil
+---@field appliedPrism Material|nil
 ---@field targetHour number
 ---@field approachingBay boolean
 ---@field targetStorm number
@@ -128,6 +131,7 @@ function W.new(scene,camera,opts)
     end
     renderer:SetWaterMediumHalfResolution(false)
     set(self.water,"caustics_enabled",0.0) -- use the receiver-space HDR light function instead
+    set(self.water,"wind_direction",Vector2(.951,-.309))
     self:choose(opts.mode or "dusk",true)
     self:exposure(self.fixed)
     self:update(0)
@@ -180,8 +184,11 @@ function W:passes(dt,t)
     local cs=self.compute
     assert(cs:SetShaderParameter("clock_s",t),cs:GetLastError())
     assert(cs:DispatchThreads(512,512),cs:GetLastError())
-    set(self.wetPass,"wetness",self.rainFX and self.wet or 0.)
-    set(self.wetPass,"rainfall",self.storm)
+    local wet=self.rainFX and self.wet or 0.
+    if wet~=self.appliedWet then
+        set(self.wetPass,"wetness",wet)
+        self.appliedWet=wet
+    end
     -- Refraction and terrain coverage remain enabled when the inspector disables rain.
     self.zone:SetGBufferPostProcessEnabled(self.wetId,true)
     self.pulseTime=self.pulseTime+dt
@@ -241,19 +248,22 @@ function W:update(dt)
     local az=rad(lerp(-32+(17.12-hour)*17,69,night))
     local dir=V(sin(az)*cos(alt),sin(alt),cos(az)*cos(alt))
     local sun=self.sun
+    local sea=self.water
+    local color=C(lerp(1,.41,night),lerp(1-.23*dusk,.65,night),lerp(.96-.45*dusk,1,night))
+    local slope=Vector2(dir.x,dir.z)*(.75/math.sqrt(1-.75^2*(1-dir.y*dir.y)))
+    local changed=self.appliedHour~=hour or self.appliedStorm~=st
     -- Keep the transform and the CSM anchor stable between actual changes in solar time.
     if self.appliedHour~=hour then
         sun.node.direction=-dir
+        sun.color=color
+        set(sea,"sun_direction",dir)
+        set(self.lens,"slope",slope)
+        set(self.wetPass,"slope",slope)
         self.appliedHour=hour
     end
-    local color=C(lerp(1,.41,night),lerp(1-.23*dusk,.65,night),lerp(.96-.45*dusk,1,night))
-    sun.color=color
     local eye=self.camera.node.worldPosition
     local bay=smooth(.18,2.85,-eye.y)*smooth(103.,81.,eye.z)*(1.-night)
-    local slope=Vector2(dir.x,dir.z)*(.75/math.sqrt(1-.75^2*(1-dir.y*dir.y)))
     local transmission=bay*(1.-st*.24)
-    set(self.lens,"slope",slope)
-    set(self.wetPass,"slope",slope)
     set(self.wetPass,"transmission",transmission)
     if eye.y<0 then
         set(self.snow,"sun_path",V(slope.x,slope.y,transmission))
@@ -270,23 +280,34 @@ function W:update(dt)
     self.bounce.node.enabled=bounce>.0001
     self.bounce.brightness=8470.*bounce
     zone.envTextureSpecIntensity=1.25-.04*st
+    -- The film can override fog after this update. Restore it even at a fixed hour.
     zone.fogColor=C(lerp(.42+dusk*.17,.027,night),lerp(.62,.069,night),lerp(.77-.22*dusk,.14,night))
     zone.depthFogDensity=.47+.179*st
     zone.volumetricFogDensity=.000828+.00119*st
     zone.volumetricFogScatteringColor=C(.6+.29*dusk,.71,.93-.21*dusk)
     self.cloud.weatherTime=t
-    for _,m in ipairs({self.sky,self.clouds}) do
-        set(m,"dusk",dusk)
-        set(m,"storm",st)
-        set(m,"calendar",t)
-        set(m,"darkness",night)
-        set(m,"lightning",flash)
+    if changed then
+        for _,m in ipairs({self.sky,self.clouds}) do
+            set(m,"dusk",dusk)
+            set(m,"storm",st)
+            set(m,"darkness",night)
+        end
+        set(self.clouds,"coverage",-.21+.277*st-.08*night)
     end
-    set(self.clouds,"coverage",-.21+.277*st-.08*night)
+    set(self.sky,"calendar",t)
+    set(self.clouds,"calendar",t)
+    set(self.sky,"lightning",flash)
+    set(self.clouds,"lightning",flash)
     set(self.iris,"clock_s",t)
-    set(self.iris,"cloud_cover",.43+.37*st)
-    local sea=self.water
     local speed=7.6+st*7.7
+    if self.appliedStorm~=st then
+        set(self.iris,"cloud_cover",.43+.37*st)
+        set(self.wetPass,"rainfall",st)
+        set(sea,"wind_speed",speed)
+        set(sea,"whitecap_threshold",.4-st*.12)
+        set(sea,"sss_strength",1.12+.74*st)
+        self.appliedStorm=st
+    end
     if math.abs(self.wind-speed)>.35 or (st==self.targetStorm and self.wind~=speed) then
         self.waves:SetWindSpeed(speed)
         -- The displacement bound is a guaranteed extent, not a sample of the
@@ -300,17 +321,14 @@ function W:update(dt)
     set(self.rill,"inflow",tide)
     set(self.rill,"radiance",(.84+.067*sun.brightness)*(1.-.643*night))
     set(sea,"scroll_time",tide)
-    set(sea,"wind_direction",Vector2(.951,-.309))
-    set(sea,"wind_speed",speed)
-    set(sea,"sun_direction",dir)
     set(sea,"sun_color",V(color.r,color.g,color.b)*sun.brightness)
-    set(sea,"whitecap_threshold",.4-st*.12)
-    set(sea,"sss_strength",1.12+.74*st)
-    if self.prism then
+    -- Reflection probes bind after the initial weather update.
+    if self.prism and (changed or self.prism~=self.appliedPrism) then
         local key=1-.79*night-.52*st*(1-night)
         local air=V(.294+dusk*.117,.365+dusk*.045,.412-.019*dusk)
         set(self.prism,"airlight",air*((1.-.935*night)*(1.-.648*st)))
         set(self.prism,"bridge_tint",V(key,key*(1+.35*st+.55*night),key*(1+.84*st+.88*night)))
+        self.appliedPrism=self.prism
     end
     self:passes(dt,t)
 end

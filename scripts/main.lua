@@ -20,10 +20,6 @@ local coast_
 local opt=require "Game.Options"
 ---@type File|nil
 local receipt
-local function report(line)
-    print(line)
-    if receipt then receipt:WriteLine(line) receipt:Flush() end
-end
 ---@type ArkSession|nil
 local game_
 ---@type PufferShoals|nil
@@ -41,6 +37,16 @@ local frames,elapsed,copies=0,0.0,0.0
 local shutdown=0
 ---@type any
 local meter_
+
+local function report(line)
+    if receipt and receipt:WriteLine(line) then
+        receipt:Flush()
+        -- During play a second synchronous console write can stall the main thread.
+        -- Keep startup markers for the profiler and the full mirror in trace mode.
+        if game_ and frames>0 and shutdown==0 and not opt.trace then return end
+    end
+    print(line)
+end
 
 ---@param data LogMessageEventData
 function CaptureRuntimeLog(_,data)
@@ -139,10 +145,8 @@ end
 
 ---@param data PostUpdateEventData
 function AfterMove(_,data)
-    if game_ then
-        game_:after(data:GetFloat("TimeStep"))
-        Meadow.cull(camera_)
-    end
+    if game_ then game_:after(data:GetFloat("TimeStep")) end
+    Meadow.cull(camera_)
     if camera_.node.worldPosition.y<0 then weather_:lantern() end
 end
 
@@ -206,7 +210,7 @@ function HandleUpdate(_,eventData)
             " loaded="..tostring(coast_:IsCollisionReady(test))..
             " ibl="..tostring(scene_:GetChild("Daybreak"):GetComponent("SkyLightCapture").ready)..
             " light="..weather_.sun.brightness.." grass="..Meadow.count.." bakeReady="..tostring(Finish.idle()).." csmBytes="..renderer:GetTemporalShadowMemoryUse()..
-            " fields="..string.format("%X",(math.floor(camera_.viewMask)>>8)&15))
+            " fields="..string.format("%X",(math.floor(camera_.viewMask)>>8)&63))
     end
     if frames>60 then
         elapsed=elapsed+dt
