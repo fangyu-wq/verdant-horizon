@@ -68,6 +68,10 @@ def export(name):
         a,b=lamina(name=='Kentia',0),lamina(name=='Kentia',1)
         r=np.hstack((r,a[0],b[0]))
         detail=np.hstack((detail,a[1],b[1]))
+    # Keep the full cutout. Start the relief at mip 1, averaging all channels
+    # independently: the fourth is wax roughness, not alpha coverage.
+    h,w,c=detail.shape
+    detail=detail.reshape(h//2,2,w//2,2,c).mean(axis=(1,3)).round().astype('u1')
     # Zamia has no roughness plane, but still needs RGBA for Vulkan mip generation.
     Image.fromarray(detail).convert('RGBA').save(folder/(name+'Folds.png'))
     (folder/(name+'Folds.xml')).write_bytes((folder.parent/'Habitat/Cuticle.xml').read_bytes())

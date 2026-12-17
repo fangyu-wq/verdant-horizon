@@ -77,7 +77,7 @@ local function flush(b,p,r,angle,pitch,phase,band)
             local roll=rng(-.89,.97)
             local tilt=rng(-.34,.34)
             local jitter=rng(-27,27)
-            local g=band==1 and PlaneGeometry(1,1,2,7) or PlaneGeometry(1,1,1,3)
+            local g=band==1 and PlaneGeometry(1,1,2,len<.018 and 6 or 7) or PlaneGeometry(1,1,1,3)
             g:Deform(function(x,y)
                 local v=y+.5
                 local w=width*(band==1 and 1. or 1.21)*(.023+math.max(0,sin(v*pi))^.68*(1.26-.64*v))
@@ -250,6 +250,7 @@ local function pinnae(b,root,j,band)
     -- Follow both sides of the rachis down to individual sub-pixel
     -- blades. A broad cutout would seal the gaps as its alpha mips blend.
     local pairs=({51,51,51,33,31,20})[band]
+    local bends=({9,4,2,2,1,1})[band]
     for k=1,pairs do
         for s=-1,1,2 do
             local key=j*52.41+k*17.22+s*9.4
@@ -264,7 +265,9 @@ local function pinnae(b,root,j,band)
             local width=({.0053,.0061,.0073,.011,.012,.018})[band]*(1.+.32*sin(key))*reach/.445
             local roll=.67*sin(key*4.5)+.63+.47*group
             local hang=.74-.32*h+.31*sin(key*1.275)+.24*group
-            local geo=PlaneGeometry(1.,1.,band==1 and 2 or 1,({9,4,2,2,1,1})[band])
+            -- Preserve the crown silhouette and the long, curling leaflets.
+            local short=band==1 and h<.85 and out<.066
+            local geo=PlaneGeometry(1.,1.,band==1 and 2 or 1,short and 7 or bends)
             geo:Deform(function(x,y)
                 local u=y+.5
                 local w=width*(.91+.28*sin(pi*u)-u^3*(torn and .36 or .887))

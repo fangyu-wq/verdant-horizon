@@ -22,7 +22,9 @@ local function height(field,x,z)
 end
 
 local function leaf(b,root,angle,l,w,lift,curl,tint,fall)
-    local geo=PlaneGeometry(1.,1.,4,fall and 9 or 11)
+    -- Keep both edges and the midrib at every bend. Only broad, upright
+    -- leaves need the extra cross sections between the rib and the edges.
+    local geo=PlaneGeometry(1.,1.,(fall or w<.09) and 2 or 4,fall and 9 or 11)
     local twist=rand(-.57,.57)
     geo:Deform(function(x,y)
         local u=y+.5
