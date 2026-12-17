@@ -141,7 +141,16 @@ end
 ---@param pos Vector3
 ---@param target Vector3
 function S:play(kind,pos,target,value)
-    if kind=="plate" then
+    if kind=="approach" then
+        self:flash(pos,false,3.2,3.4,.42)
+        self:disc(pos,V(.17,1.12,.87),1.1,.48)
+    elseif kind=="engage" then
+        self:flash(pos,true,2.7,4.3,.24)
+        self:disc(pos,V(1.56,.82,.21),1.42,.31)
+    elseif kind=="resolve" then
+        self:disc(pos+V.UP*.06,V(.32,1.86,1.52),2.72,.66)
+        self:burst(pos.y<0 and "Sounding" or "Splice",pos,.43)
+    elseif kind=="plate" then
         self:burst("Crack",pos,.39+.39*value)
         self:flash(pos,false,7,14,.492)
     elseif kind=="tank" and pos.y<0 then

@@ -80,6 +80,28 @@ function G:effect(kind,point,dir,value)
     if self.sound then self.sound:play(kind,point,value) end
 end
 
+-- Only a confirmed change in the world can play the resolving note. Delayed
+-- machinery answers the input first, even while it still needs the player to move.
+---@param kind "approach"|"engage"|"resolve"
+---@param point Vector3
+---@param receipt? string
+function G:feedback(kind,point,receipt)
+    local j=self.journey
+    if kind=="approach" then
+        if j.elapsed-j.arrived<1.1 then return end
+        j.arrived=j.elapsed
+    elseif kind=="resolve" then
+        j.confirmed,j.receipt=j.elapsed,receipt or ""
+    end
+    local strength=kind=="resolve" and .48 or kind=="engage" and .34 or .19
+    self.orbit.jiggle=math.max(self.orbit.jiggle,strength)
+    local accepted=sdk and sdk.VibrateShort and sdk:VibrateShort(kind=="resolve" and "medium" or "light") or false
+    self:effect(kind,point,V.UP,1)
+    if self.test then
+        self.report(string.format("VH/CUE %.3f step=%d %s haptic=%s %s",j.elapsed,j.step,kind,tostring(accepted),receipt or ""))
+    end
+end
+
 function G:actions(dt)
     if self.test then return self.test:read(self,dt) end
     if self.interactive then return Command.read() end
@@ -98,10 +120,11 @@ function G:sentry(dt,c)
         local rider=self.watchers[1]
         if p.riding and not p.jumping and self.journey.step~=5 then
             p:release()
-        elseif not p.riding and self.journey.step>=3 and not p.submerged and self.adjacent<3.46 then
+        elseif not p.riding and self.journey.step>=3 and not p.submerged and self.journey:within(self.adjacent,3.46) then
             rider.owned=true
             self.boarded=true
             p:board(rider.animal)
+            self:feedback("resolve",rider.animal.bone.Saddle.worldPosition,"已上鞍")
             c.use=false
         end
     end
@@ -196,7 +219,13 @@ function G:after(dt)
     local p=self.player
     if self.sound then self.sound:update(dt) end
     if self.suspended or self.orbit.free then return end
+    -- Frame the floor while the wheel winds up without steering movement.
+    local j,cam=self.journey,self.orbit
+    local waiting=j.step==12 and j.progress~=nil and not p.aiming
+    cam.overview=cam.overview+((waiting and 1. or 0.)-cam.overview)*(1.-math.exp(-5.4*dt))
     p:position(dt)
+    if j.step==14 and p.hold>0 then cam:insert(j)
+    elseif j.step==15 then cam:crane(j) end
     local at=p:point()
     for _,a in ipairs(self.herd) do
         a:pose(dt)

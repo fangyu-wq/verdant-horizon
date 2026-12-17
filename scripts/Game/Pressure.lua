@@ -38,6 +38,7 @@ end
 ---@field wakes Node[]
 ---@field plates TidePlate[][]
 ---@field contact TidePlate|nil
+---@field leading TidePlate|nil
 ---@field steps integer
 ---@field wind number
 ---@field count integer
@@ -134,7 +135,7 @@ function B:clear()
         if v.badge then v.badge:Remove() end
     end
     for _,wake in ipairs(self.wakes) do wake.enabled=false end
-    self.plates,self.steps,self.contact={},0,nil
+    self.plates,self.steps,self.contact,self.leading={},0,nil,nil
     self.valves,self.last,self.pending,self.count,self.wind={},nil,0,0,0.
 end
 
@@ -162,12 +163,14 @@ end
 
 ---@param q Vector3
 function B:nextPlate(i,q)
-    local pick,dist=1,math.huge
-    for k,plate in ipairs(self.plates[i]) do
+    local pick,dist,score=self.plates[i][1],math.huge,math.huge
+    for _,plate in ipairs(self.plates[i]) do
         local gap=(plate.at-q).length
-        if plate.charge<1 and gap<dist then pick,dist=k,gap end
+        local rank=gap-(plate==self.leading and .35 or 0.)
+        if plate.charge<1 and rank<score then pick,dist,score=plate,gap,rank end
     end
-    return self.plates[i][pick],dist
+    self.leading=pick
+    return pick,dist
 end
 
 ---@param g ArkSession
@@ -180,7 +183,8 @@ function B:operate(g,c,dt)
     local q=p:point()
     local gap=(self.valves[i].center-q).length
     if i==1 then
-        if not c.use or gap>3.1 then return end
+        if not c.use or not g.journey:within(gap,3.1) then return end
+        g:feedback("engage",self.valves[i].center+V.UP*1.39)
     else
         local plate,dist=self:nextPlate(i,q)
         if not p.walk.onGround or p.jumping or dist>plate.radius then return end
@@ -194,6 +198,7 @@ function B:operate(g,c,dt)
         end
         g.fx:disc(plate.at+V.UP*.09,V(.14,1.4,1.87),plate.radius*1.5,.6)
         g.fx:flash(plate.at+V.UP*.74,false,4.6,7.2,.55)
+        g:feedback("engage",plate.at+V.UP*.29)
         if g.sound then g.sound:emit("spring",plate.at,.5,i==2 and .8 or .82+.18*self.steps) end
         g.report("VH/TREAD side="..i.." at="..plate.at:ToString())
         if i==3 and self.steps<3 then return end
@@ -239,6 +244,7 @@ function B:discharge(g)
     v.opened,v.indicator.enabled=true,true
     v.badge=self:signal(g.herd[3],i)
     v.lamp.color=cyan
+    g:feedback("resolve",at)
     if g.sound then g.sound:emit("sounding",at,.48,.78+self.count*.17,.31) end
     g.journey:notify(names[i].."已泄压    ·    "..self.count.." / 3",2.35)
     g.report("VH/VENT valve="..i.." count="..self.count)

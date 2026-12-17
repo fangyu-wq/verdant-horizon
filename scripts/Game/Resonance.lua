@@ -25,6 +25,7 @@ end
 ---@field received boolean[]
 ---@field first integer
 ---@field selected integer
+---@field rib integer
 ---@field lit integer
 ---@field pause number
 ---@field lift number
@@ -77,7 +78,7 @@ end
 
 function D:clear()
     self:release()
-    self.selected,self.first,self.lit=1,0,0
+    self.selected,self.first,self.lit,self.rib=1,0,0,0
     self.passage,self.notes,self.tune="",{},{}
     for _,spark in ipairs(self.sparks) do spark.enabled=false end
     for _,row in pairs(self.paths) do
@@ -146,21 +147,22 @@ end
 
 ---@param q Vector3
 function D:target(i,q)
-    if i==1 then return self.west end
-    local nearest,gap=bank,math.huge
+    if i==1 then return self.west,0 end
+    local nearest,gap,rib=bank,math.huge,0
     for k,lamp in ipairs(self.ribs) do
         if not lamp.enabled then
             local point=bank+across*((k-2)*2.18)
-            local d=(point-q).lengthSquared
-            if d<gap then nearest,gap=point,d end
+            local d=(point-q).length-(k==self.rib and .27 or 0.)
+            if d<gap then nearest,gap,rib=point,d,k end
         end
     end
-    return nearest
+    return nearest,rib
 end
 
 ---@param q Vector3
 function D:nearest(q)
-    local east=self:target(2,q)
+    local east,rib=self:target(2,q)
+    self.rib=rib
     local diff=(q-self.west).length-(q-east).length
     if self.first~=0 then self.selected=3-self.first
     elseif diff< -1.5 then self.selected=1
@@ -223,6 +225,7 @@ function D:listen(g,q,still,stroke,dt)
                 if g.sound then g.sound:emit("spring",nil,.35,.78+.17*index) end
                 g.report("VH/RIB index="..index.." lit="..self.lit)
                 if self.lit==3 then return self:deliver(g,2) end
+                g:feedback("engage",bank+across*((index-2)*2.18))
             end
         end
     end
@@ -305,6 +308,7 @@ function D:relay(g,q,still,stroke,dt)
     if self.breath==1 and stroke then
         self.surge=1.76
         g.fx:burst("Sounding",q-V.UP*.81,.55)
+        g:feedback("engage",q)
         if g.sound then g.sound:emit("stroke",q,.49,1.18) end
         g.report("VH/RELAY launch="..q:ToString())
     end
@@ -312,8 +316,7 @@ function D:relay(g,q,still,stroke,dt)
         if self.breath<1 then
             self.breath=min(1.,self.breath+dt/.61)
             if self.breath==1 then
-                g.fx:flash(q-V.UP,false,4.,6.,.4)
-                if g.sound then g.sound:emit("spring",nil,.39,1.23) end
+                g:feedback("approach",q-V.UP)
                 g.report("VH/RELAY ready="..q:ToString())
             end
         end
@@ -359,6 +362,7 @@ function D:swim(g,c,dt)
             if self.pause>.62 and not self.supported and p.depth>1.6 then
                 self.supported=true
                 g.fx:burst("Sounding",q-V.UP,1.4)
+                g:feedback("resolve",q,"借流上浮")
                 if g.sound then g.sound:emit("sounding",q,.54,1.28) end
                 g.report("VH/UPDRAFT at="..q:ToString())
             end

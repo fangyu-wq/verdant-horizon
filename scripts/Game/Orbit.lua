@@ -21,6 +21,7 @@ local obstacles=CollisionLayerStatic|CollisionLayerPlatform
 ---@field herb boolean
 ---@field shoulder number
 ---@field lead number
+---@field overview number
 local M={}
 M.__index=M
 
@@ -43,6 +44,7 @@ function M.new(scene,camera,actor)
         gallop={offset=V(.34,2.3,.36),distance=7.109,fov=65},
         dive={offset=V(.62,1.14,.29),distance=3.78,fov=59.4},
         surf={offset=V(.52,1.716,0),distance=4.019,fov=58},
+        dial={offset=V(.94,1.21,0),distance=5.24,fov=58},
         lift={offset=V(.817,1.177,0),distance=4.115,fov=55.7},
     }
     local boom=ThirdPersonCamera.Create(scene,{modes=modes,initialMode="normal",
@@ -58,7 +60,7 @@ function M.new(scene,camera,actor)
     local focus=scene:CreateChild("FocusTarget")
     local self=setmetatable({camera=camera,target=target,focus=focus,boom=boom,lens=lens,
         physics=scene:GetComponent("PhysicsWorld"),
-        yaw=-2.1,pitch=7.6,free=false,herb=false,shoulder=0.,lead=0.,distance=0.,jiggle=0.,timer=0.,locked=false},M)
+        yaw=-2.1,pitch=7.6,free=false,herb=false,shoulder=0.,lead=0.,overview=0.,distance=0.,jiggle=0.,timer=0.,locked=false},M)
     self:follow(.03,actor.position,"normal",V.ZERO,0.)
     return self
 end
@@ -88,6 +90,7 @@ end
 function M:follow(dt,p,mode,velocity,impact)
     if self.free or self.locked then return end
     local running=mode=="jog" or mode=="sprint" or mode=="slide"
+    if mode=="lift" then self.pitch=max(-9.,self.pitch) end
     -- Leave space ahead of a crossing runner without steering the player's view.
     local right=Q(self.yaw,V.UP)*V.RIGHT
     local side=running and max(-1.08,min(.56,velocity:DotProduct(right)*.22)) or 0.
@@ -109,7 +112,9 @@ function M:follow(dt,p,mode,velocity,impact)
         dy=dy-.235*impact
         rate=dy>0 and 6.4 or 18.
     end
-    local y=abs(dy)>1.4 and p.y or old+dy*(1.-math.exp(-rate*dt))
+    -- Ride the platform rigidly. Alternating between smoothing and snapping at
+    -- its cruise speed used to pull the camera through the underside of the dial.
+    local y=(mode=="lift" or abs(dy)>1.4) and p.y or old+dy*(1.-math.exp(-rate*dt))
     self.target.position=V(p.x,y,p.z)+right*self.lead
     -- A slow arc around a stationary collector separates the flower from the
     -- head and braids. The normal camera yaw is never rewritten.
@@ -118,12 +123,14 @@ function M:follow(dt,p,mode,velocity,impact)
     self.shoulder=self.shoulder+((study and 1. or 0.)-self.shoulder)*(1.-math.exp(-k*dt))
     local lens=study and (mode=="dive" and "aquatic" or "observe") or mode
     if mode=="aiming" and Meadow.cover(p) then lens="overlook" end
+    if self.overview>.18 then lens="dial" end
     self.boom:SetMode(lens)
     self.timer=self.timer+dt
-    self.jiggle=max(0.,self.jiggle-1.92*dt)
     local amp=self.jiggle*self.jiggle
+    self.jiggle=max(0.,self.jiggle-1.92*dt)
     local pitch=self.pitch
     if mode=="crouch" then pitch=max(13.2,pitch) end
+    pitch=pitch+self.overview*max(0.,min(21.,34.-pitch))
     self.boom:Update(dt,self.target,self.yaw-25.4*self.shoulder+amp*math.sin(self.timer*69),pitch+amp*math.sin(self.timer*93))
     local view=self.boom:GetNode()
     self.camera.node:SetWorldTransform(view.position,view.rotation)
@@ -133,5 +140,40 @@ function M:follow(dt,p,mode,velocity,impact)
     self.focus.position=view.position+view.direction*d
     self.lens.focalRange=mode=="lift" and 244 or (mode=="aiming" and 17 or 44)
     self.lens:FocusOnNode(self.focus)
+end
+
+---@param j IslandVoyage
+function M:insert(j)
+    -- Cut across the hand and the socket rather than looking through the pack.
+    local offset=j.core-j.foot
+    local facing=Q(math.deg(math.atan(offset.x,offset.z)),V.UP)
+    local u=math.min(1.,j.timer/1.532)
+    local aim=j.foot:Lerp(j.core,.54+.17*u)+V.UP*(.74+.18*u)
+    local view=self.camera.node
+    view.position=aim+facing*V(4.17-.53*u,.78-.55*u,-1.95+1.15*u)
+    view:LookAt(aim)
+    self.camera.fov=41.5-4.*u
+    self.focus.position=j.lantern.worldPosition
+    self.lens.focalRange=4.
+end
+
+---@param j IslandVoyage
+function M:crane(j)
+    local t=j.timer
+    -- Return to the passenger as we pass the last ring, then open out at sea.
+    local shaft=math.sin(math.pi*min(1.,t/5.18))^2
+    local bay=math.sin(math.pi*max(0.,min(1.,(t-7.84)/9.42)))^2
+    if j.manual then
+        local u=min(1.,(t-j.manual)/.85)
+        local blend=1.-u*u*(3.-2.*u)
+        shaft,bay=shaft*blend,bay*blend
+    end
+    local view=self.camera.node
+    local pull=2.68*shaft+6.37*bay
+    -- Keep the eye on the top side of the disc during manual handoff.
+    if view.direction.y>0 then pull=min(pull,max(0.,(view.position.y-self.target.position.y-.31)/view.direction.y)) end
+    view.position=view.position-view.direction*pull
+    self.camera.fov=self.camera.fov-6.7*shaft-9.2*bay
+    self.distance=self.distance+pull
 end
 return M

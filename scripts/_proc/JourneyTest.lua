@@ -168,6 +168,8 @@ function T:read(g,dt)
     local q=p:point() --[[@as Vector3]]
     local n,t=j.step,j.timer
     self.clock=self.clock+dt
+    if j.interactive and not j.detour then assert(j.near and j.button=="E" and not j.progress) end
+    if j.gust>0 then assert(not j.interactive and j.progress==j.gust) end
     if n~=self.step then
         self.triggered=false
         self.field=1
@@ -421,6 +423,11 @@ function T:read(g,dt)
         end
     elseif n==15 then
         assert(not j.seed.enabled and j.lantern.enabled and (j.lantern.worldPosition-j.core-V.UP*1.04).length<.01)
+        local camera=g.orbit.camera
+        local chest=camera:WorldToScreenPoint(q+V.UP)
+        assert(chest.x>.16 and chest.x<.84 and chest.y>.12 and chest.y<.87,"Passenger out of frame")
+        assert(camera.node.position.y>q.y,"Camera under the lift")
+        if t>11.5 and t<13. and not self.revisit then assert(g.orbit.distance>9.) end
         if t>9.77 then self:proof(n) end
     elseif n==16 and t>wait+.4 then
         assert(self.uses==5 and self.floated and (m or not j.reply))

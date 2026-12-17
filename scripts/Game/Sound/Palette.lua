@@ -16,6 +16,27 @@ end
 local function event(name,variants,recipe) register(name,false,variants,.917,recipe) end
 local function bed(name,recipe) register(name,true,1,.821,recipe) end
 
+-- The same glass reed calls on D, then answers a fifth and an octave above.
+event("approach",1,function(T,r)
+    local a=buffer(.48)
+    a:Mix(T.Modes(R,.41,{{587,.112,.65},{1175,.052,.21},{1763,.023,.12}},r),.004)
+    return a:Fade(.006,.12)
+end)
+event("engage",1,function(T,r)
+    local a=buffer(.22)
+    a:Mix(T.Thump(R,.19,236,81,.019,.051),0,.72)
+    a:Mix(T.Modes(R,.16,{{440,.042,.36},{1321,.021,.27},{2960,.014,.19}},r),.006)
+    return a:Fade(.002,.04)
+end)
+event("resolve",1,function(T,r)
+    local a=buffer(.99)
+    a:Mix(T.Thump(R,.32,196,73,.036,.083),0,.41)
+    a:Mix(T.Bell(R,T.Hz(81),.63),.012,.46)
+    a:Mix(T.Bell(R,T.Hz(86),.78),.118,.55)
+    a:Mix(T.Grains(R,r,.42,87,{highpass=4600,gainDecay=.21}),.127,.045)
+    return a:Fade(.003,.16)
+end)
+
 event("ripple",1,function(T,r)
     local a=buffer(2.745)
     a:Mix(T.Thump(R,.58,396,64,.034,.134),0,.6)

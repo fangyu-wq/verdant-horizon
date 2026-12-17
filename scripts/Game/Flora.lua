@@ -173,6 +173,7 @@ function H:attend(g,c,dt)
             if not self.pollinated[i] and (swim or (d<19.72 and p.resonating>0 and
                     w.energy>0 and w.radius>(w.origin-center).length and (w.origin-center).length<20.)) then
                 self.pollinated[i]=true
+                if not swim then g:feedback("engage",center) end
                 if g.sound then g.sound:emit("spring",center,.231,1.19) end
                 g.report("VH/BLOSSOM id="..i.." range="..d)
             end
@@ -199,10 +200,11 @@ function H:attend(g,c,dt)
             self.gift[i].scale=V.ONE*(.009+.398*rise((j.timer-9.26-.614*i)*.817))
         end
     end
+    local radius=pick==self.index and self.close and 3.82 or 3.42
     self.index,self.dist=pick,best
     self.name=pick~=0 and journal[pick][1] or ""
     self.aquatic=pick==3 or pick==4
-    self.close=best<3.42 and not j.edge
+    self.close=best<radius and not j.edge
     self.ready=self.close and self.pollinated[pick] or false
     -- Pause to look over the right shoulder only when following an awakened flower.
     -- Do not tug the player's view while crossing the meadow, steering or in combat.
@@ -228,6 +230,7 @@ function H:attend(g,c,dt)
         g.hp=min(100.,g.hp+16.)
         local pos=self.flower[pick].worldPosition
         g:effect("remember",pos,V.UP,pick)
+        g:feedback("resolve",pos)
         j:notify(self.name,3.73,pick)
         j.subtitle=journal[pick][2]
         j.line=5.53

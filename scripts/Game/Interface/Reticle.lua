@@ -1,6 +1,6 @@
 -- Field notes and bearings, projected from the current camera.
 local P=require "Game.Interface.Pen"
-local pi,sin=math.pi,math.sin
+local pi=math.pi
 local floor,min,max,abs=math.floor,math.min,math.max,math.abs
 local V=Vector3
 local R={}
@@ -8,22 +8,27 @@ local function clamp(x,a,b) return min(b,max(a,x)) end
 
 -- Reserve the compass, mission and notebook rows. Blend out the margin
 -- horizontally so a moving beast doesn't jump at the edge of the title.
----@param g ArkSession
-local function cleared(g,x,y,w,pad)
+local function cleared(x,y,w,pad)
     local left=clamp((471-x)/80.,0.,1.)
     local center=clamp((247-abs(x-w*.5))/56.,0.,1.)
-    return max(y,pad+max(185*left,(g.journey.visible>0 and 157 or 72)*center))
+    return max(y,pad+max(185*left,157*center))
 end
 
 ---@param camera Camera
 ---@param point Vector3
-local function project(camera,point,w,h)
+local function project(camera,point,w,h,turnRight)
     local d=point-camera.node.worldPosition
-    if d:DotProduct(camera.node.worldDirection)<.05 then
-        return d:DotProduct(camera.node.worldRight)>0 and w+500 or -500,h*.5,false
+    local depth=d:DotProduct(camera.node.worldDirection)
+    if depth<.05 then
+        return turnRight and w+500 or -500,h*.5,false
     end
     local p=camera:WorldToScreenPoint(point)
     local x,y=p.x*w,p.y*h
+    -- Near the camera plane, vertical perspective goes to infinity. Ease
+    -- toward the same side bearing that continues behind the camera.
+    if turnRight~=nil and (x<0 or x>w) then
+        y=h*.5+(y-h*.5)*min(1.,w*.5/abs(x-w*.5))*P.ease(depth/max(.05,d.length*.38))
+    end
     return x,y,x>45 and x<w-45 and y>94 and y<h-129
 end
 
@@ -32,7 +37,6 @@ local function herb(v,g,w,h)
     local f=g.flowers
     if f.index==0 or g.journey.detour or g.player.aiming or g.journey.edge then return end
     local i=f.index
-    local t=g.age
     local ink=P.aqua
     if f.close or g.focus.pulse>0 and f.dist<39. then
         local p=f.flower[i].worldPosition
@@ -41,7 +45,7 @@ local function herb(v,g,w,h)
         if f.close then label=f.aquatic and "靠近自动写生" or f.ready and "E   采集花粉" or "F   唤醒花朵" end
         if not inView then return end
         x=clamp(x,78,w-78)
-        y=cleared(g,x,y-22+2.8*sin(3.*t),w,49)
+        y=cleared(x,y-22,w,49)
         P.dot(v,x,y,13,P.ocean,185)
         P.floret(v,x,y,11,ink)
         P.gleam(v,x,y,1.78,ink,1.3)
@@ -51,84 +55,104 @@ local function herb(v,g,w,h)
     end
 end
 
+local places={"白穗草甸","红帆","掠风","断桥","风闸","入海口","","蓝色展厅","灯芯","巨屏侧廊","潮汐泵","","灯座","升降圆台"}
+---@param g ArkSession
+local function destination(g)
+    local j,p=g.journey,g.pressure
+    if j.edge then return "同步点" end
+    if j.detour then return g.flowers.name end
+    if j.step==4 or j.step==5 then
+        if not g.player.riding then return "掠风" end
+        if j.gust>0 then return "风闸开启中" end
+    elseif j.step==7 then
+        if j.progress then return g.dial.lift>0 and "托起来信" or "停稳借泡" end
+        return g.dial.channels[g.dial.selected]
+    elseif j.step==10 and j.progress then return j.progress==1 and "划水借力" or "鱼群蓄力"
+    elseif j.step==10 and j.point.z>80 then return "海蚀洞"
+    elseif j.step==11 and j.point.y>0 then return j.progress and "借流上浮" or "上岸处"
+    elseif j.step==12 then
+        if p.pending~=0 then return p:outside(g.player:point()) and "安全 · 排汽中" or "退到圈外" end
+        if p:nextValve()==2 then return j.progress and "站稳蓄水" or "西舷圆灯" end
+        if p:nextValve()==3 then return "东舷踏灯  "..p.steps.."/3" end
+        return p.names[1]
+    end
+    return places[j.step]
+end
+
 ---@param g ArkSession
 local function beacon(v,g,w,h)
     local j=g.journey
-    if j.up or (g.player.aiming and not j.edge) or g.pressure.pending~=0 or j.gust>0 then return end
-    -- Keep markers clear of the moving rig during each handoff.
-    if not j.edge and not j.detour and ((j.step==3 and not j.interactive and j.timer<1.54)
-        or (j.step==6 and g.player.riding) or (j.step==8 and j.timer<.95)
-        or (j.step==10 and j.timer<6 and g.dial:atFork(g.player:point()))
-        or (j.step==14 and g.player.hold>0)) then return end
+    if g.player.aiming and not j.edge then return end
     local f=g.flowers
     local q=j.detour and f.flower[f.index].worldPosition+V.UP*.75 or j.point
-    local d=j.detour and f.dist or (q-g.player:point()).length
-    local touch=j.detour and f.ready or not j.detour and j.interactive
-    if j.step==1 and not j.detour and not j.edge and d<7 then return end
+    local touch=j.button=="E" or j.button=="F"
     local station=j.step==7 and not (j.detour or j.edge)
-    local choice=station and g.dial.first==0
-    if choice then
+    local camera=g.orbit.camera
+    local px,py=project(camera,q,w,h,j.turnRight)
+    -- Always project onto the same inset. Only the arrow fades in as the
+    -- point crosses the boundary; the label never swaps coordinate systems.
+    local x=clamp(px,105,w-105)
+    local y=cleared(x,clamp(py-46,98,h-148),w,76)
+    local dx,dy=px-x,py-46-y
+    local outside=P.ease((max(abs(dx),abs(dy))-8)/41.)
+    local warning=j.edge or g.pressure.pending~=0 and not g.pressure:outside(g.player:point())
+    local c=warning and P.coral or (j.near or j.detour) and P.mint or P.sun
+    if station and g.dial.first==0 then
         local other=3-g.dial.selected
-        local bx,by,seen=project(g.orbit.camera,g.dial:target(other,g.player.root.position),w,h)
-        if seen then
-            bx,by=clamp(bx,65,w-65),cleared(g,bx,by-46,w,65)
+        local bx,by,seen=project(camera,g.dial:target(other,g.player.root.position),w,h)
+        if seen and (abs(bx-x)>165 or abs(by-46-y)>106) then
+            bx,by=clamp(bx,65,w-65),cleared(bx,by-46,w,65)
             P.kite(v,bx,by,15,20,P.oil,177)
             P.kite(v,bx,by,14,19,P.ice,185,1.1)
             P.envelope(v,bx,by,14,P.ice,false)
             P.label(v,bx,by-34,g.dial.channels[other],16,P.foam,P.mid,249,.6,true)
         end
     end
-    local x,y,visible=project(g.orbit.camera,q,w,h)
-    local c=j.edge and P.coral or (touch or j.detour) and P.mint or P.sun
-    y=y-46
-    local t=g.age
-    if not visible then
-        local ax,ay=w*.442,h*.333
-        local dx,dy=x-w*.5,y-h*.5
-        local t0=1/max(1.,abs(dx)/ax,abs(dy)/ay)
-        x,y=w*.5+dx*t0,h*.5+dy*t0
-        y=cleared(g,x,y,w,65)
+    if outside>0 then
         nvgSave(v)
         nvgTranslate(v,x,y)
         nvgRotate(v,math.atan(dy,dx))
+        local r=34+38*P.ease(-dy/max(1,abs(dx)))
         for i=-1,1,2 do
-            P.line(v,26,9*i,35,0,P.ink,202,5)
-            P.line(v,26,9*i,35,0,c,255,2.7)
+            P.line(v,r,9*i,r+9,0,P.ink,202*outside,5)
+            P.line(v,r,9*i,r+9,0,c,255*outside,2.7)
         end
         nvgRestore(v)
     end
-    if d<5 and j.step==4 and g.player.riding then return end
-    if visible and not (j.edge or j.detour) and j.idle<6 then
-        if j.step==7 and d<5 or j.step==12 and g.pressure.count>0 and d<8 then return end
-        if j.step==9 and d<12 or j.step==10 and (g.dial.breath>0 or g.dial.surge>0) then return end
+    if outside<1 then
+        P.line(v,x,y+20,x,y+40,P.ink,175*(1-outside),3)
+        P.line(v,x,y+20,x,y+40,c,242*(1-outside),1.1)
+        P.kite(v,x,y+40,2.5,5,c,255*(1-outside))
     end
-    x=clamp(x,choice and 87 or 49,w-(choice and 87 or 49))
-    if visible then
-        y=cleared(g,x,y+2.5*sin(2.74*t),w,65)
-        P.line(v,x,y+18,x,y+40,P.ink,175,3)
-        P.line(v,x,y+18,x,y+40,c,242,1.1)
-        P.kite(v,x,y+40,2.5,5,c)
+    local age=j.elapsed-j.arrived
+    if j.near and age<.56 then
+        local u=P.ease(age/.56)
+        P.kite(v,x,y,21+19*u,26+19*u,c,211*(1-u),2)
     end
-    local drift=3+2*sin(t*2.8)
-    P.kite(v,x,y,19,24,P.oil,195)
-    P.kite(v,x,y,18,23,c,244,1.6)
-    P.kite(v,x,y,18+drift,23+drift,c,137,1)
-    if touch or j.button=="F" then
-        P.label(v,x,y,touch and "E" or "F",19,c,P.mid,255,0,true)
+    local label=destination(g)
+    if touch then label=(j.button=="E" and "已抵达 · " or "潮音 · ")..label
+    elseif not j.progress then label=label.."   "..j.metres.." m" end
+    local a=P.width(v,label,17,.4,true)*.5+10
+    P.band(v,x-a,y-61,a*2,28,P.oil,197,3)
+    P.fade(v,x-a-19,y-61,19,28,P.oil,0,197)
+    P.fade(v,x+a,y-61,19,28,P.oil,197,0)
+    P.label(v,x,y-47,label,17,j.near and c or P.foam,P.mid,255,.4,true)
+    if j.progress then
+        P.dot(v,x,y,24,P.oil,220)
+        P.arc(v,x,y,22,0,2*pi,c,92,2)
+        P.arc(v,x,y,22,-pi*.5,2*pi*clamp(j.progress,0,1)-pi*.5,c,255,3.4)
+        P.capsule(v,x,y,23,c)
     else
-        if station then P.envelope(v,x,y,18,c,true)
+        P.kite(v,x,y,20,25,P.oil,228)
+        P.kite(v,x,y,19,24,c,255,1.8)
+        if touch then P.label(v,x,y,j.button,20,c,P.mid,255,0,true)
+        elseif station then P.envelope(v,x,y,18,c,true)
         elseif j.detour then P.floret(v,x,y,12,c)
         else
             P.kite(v,x,y,4,12,c)
             P.kite(v,x,y,10,3,c)
             P.gleam(v,x,y,2.6,c,1.82)
         end
-        local dist=string.format("%d m",max(1,floor(d+.5)))
-        if choice then dist=g.dial.channels[g.dial.selected].."   "..dist end
-        local width=P.width(v,dist,16,.6,true)*.54+19
-        P.fade(v,x-width,y-54,width,25,P.oil,0,178)
-        P.fade(v,x,y-54,width,25,P.oil,178,0)
-        P.label(v,x,y-42,dist,16,P.foam,P.mid,255,.6,true)
     end
 end
 
