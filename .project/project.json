@@ -6,7 +6,7 @@
     "id": "fangyu"
   },
   "entry": "main.lua",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "taptap_publish": {
     "title": "潮下春信 · Seedwake",
     "description": "UrhoX pure-mesh procedural vertical slice showcasing full deferred rendering, dynamic weather, underwater ruins, and mechanical wildlife.",

@@ -218,25 +218,25 @@ local function palm(forward,across)
 end
 local gloveAxis=V(0,.106,.993)
 
--- Local H3.5 glove pose, in the scan's bind axes. Blend after the wrist IK
--- so the finger web follows the same open-to-curled transition at every yaw.
+-- Petal glove fitted to the 19.7 mm Heliograph grip and its raised wraps.
+-- Blend after wrist IK so the finger web closes the same way at every yaw.
 -- Absolute targets avoid accumulating rotations from one frame to the next.
 ---@type table<string, Quaternion>
 local curled={
-    ThumbL0=Q(0.8284264,0.2852187,0.3933927,0.2785716),
-    ThumbL1=Q(0.8801260,0.2735988,-0.3873346,0.0222249),
-    Digit0L0=Q(0.9494595,-0.0884536,0.0792839,0.2905453),
-    Digit0L1=Q(0.8810590,-0.0304764,0.1931182,0.4307106),
-    Digit0L2=Q(0.9517214,0.0217973,0.1328336,0.2758740),
-    Digit1L0=Q(0.9268479,-0.0441699,0.1541254,0.3394809),
-    Digit1L1=Q(0.8471857,0.0207280,0.2719545,0.4559469),
-    Digit1L2=Q(0.9370378,-0.0218520,0.0715499,0.3411206),
-    Digit2L0=Q(0.9273558,0.0009400,0.1269228,0.3519955),
-    Digit2L1=Q(0.8482121,0.0122546,0.1822458,0.4971645),
-    Digit2L2=Q(0.9384134,-0.0119035,0.1041504,0.3292284),
-    Digit3L0=Q(0.9254673,-0.0042876,0.1363381,0.3534172),
-    Digit3L1=Q(0.8514894,0.0163827,0.1639097,0.4978263),
-    Digit3L2=Q(0.9438122,-0.0090869,0.0930266,0.3169889),
+    ThumbL0=Q(0.8608405,0.1972589,0.3750958,0.2816836),
+    ThumbL1=Q(0.8259891,0.3858963,-0.4106752,0.0131148),
+    Digit0L0=Q(0.9470916,-0.1302987,0.0959949,0.2771727),
+    Digit0L1=Q(0.8752034,-0.0471798,0.2223787,0.4270137),
+    Digit0L2=Q(0.9341683,0.0028498,0.1765048,0.3101089),
+    Digit1L0=Q(0.9517092,-0.0230344,0.0689162,0.2982776),
+    Digit1L1=Q(0.8468316,-0.0231370,0.2434688,0.4722964),
+    Digit1L2=Q(0.9302444,-0.1029685,0.1163544,0.3324222),
+    Digit2L0=Q(0.9306979,0.0137329,0.0022791,0.3655238),
+    Digit2L1=Q(0.8672127,0.0119117,0.1591822,0.4716581),
+    Digit2L2=Q(0.9288116,-0.0307906,0.0869936,0.3588776),
+    Digit3L0=Q(0.9312999,0.0283717,0.1155546,0.3442713),
+    Digit3L1=Q(0.8557676,-0.0117498,0.1717502,0.4878787),
+    Digit3L2=Q(0.9466739,-0.0078286,0.1015600,0.3056677),
 }
 
 -- The rear tread is 11.5 mm higher in the scan. With the authored -5.32
@@ -299,6 +299,9 @@ local function plant(self,index,pos)
     local contact=abs((phase+(index==1 and .75 or .25))%1.-.5)
     local span=.212-.101*min(1.,max(0.,(self.speed-1.7)/2.6))-.029*max(0.,(self.speed-4.3)/3.3)
     local pivot=self.turn*(index==1 and -1. or 1.)*max(0.,1.-self.speed/2.8)
+    -- A damped turn can keep a tiny nonzero weight for an entire stride.
+    -- Release its old footprint before the same boot lands again.
+    if abs(pivot)<.01 then pivot=0. end
     local support=max(-pivot,min(1.,(span-contact)/.037,(self.speed-.57)/.54))
     if support<=0. or self.replant<1. then
         self.anchors[index]=nil
@@ -389,11 +392,21 @@ function M:ik(w)
             b.SashL0.rotation=panel*b.SashL0.rotation
             b.SashR0.rotation=panel*b.SashR0.rotation
         end
+        -- Blending straight from the hanging glove to the clasp cuts
+        -- through the belt lamp. Arc out only while crossing its strap.
+        if self.fsm:IsTransitioning(0) and (state=="Crouch" or
+            (state=="Ground" and self.fsm:GetPreviousState(0)=="Crouch")) then
+            local b=self.bones
+            local height=b.HandL.worldPosition.y-b.SashL0.worldPosition.y
+            local u=max(0.,min(1.,(height+.026)/.209))
+            b.ArmL.rotation=Q(-14.*sin(math.pi*u),V.FORWARD)*b.ArmL.rotation
+        end
         self.lift=drop
         local pelvis=self.bones.Pelvis
         pelvis.position=pelvis.position+V(0,drop,0)
+        -- Match the knee planes baked into the walking and crouched clips.
+        local width=state=="Ground" and .085 or state=="Crouch" and .012 or state=="Draw" and .381 or .19
         for i,keys in ipairs(legs) do
-            local width=state=="Crouch" and .64 or (state=="Draw" and .381 or .19)
             local pole=rotation*V(i==1 and -width or width,0,1)
             if state=="Slide" then pole=rotation*V(i==1 and -1.4 or 1.4,.8,1.) end
             twobone(self,keys,i==1 and left or right,pole,i==1 and q1 or q2,rotation)

@@ -9,19 +9,16 @@ from Transfer import GLB,folder,armature,triangle_data
 dest=Path(__file__).resolve().parents[3]/'assets/Animations'
 
 # Metres/second from Pilot and the time between successive right footfalls.
-gaits={'Walk':(1.7,.87),'Jog':(4.3,.66),'Sprint':(7.6,.54),'Sneak':(1.72,.86)}
+gaits={'Walk':(1.7,.78),'Jog':(4.3,.66),'Sprint':(7.6,.54),'Sneak':(1.72,.72)}
 with np.load(dest.parents[1]/'tools/neris_strides.npz') as source:
     strides=dict(source)
-strides['Sneak']=strides['Walk']
-# The generated fast walk has a raised heel even at mid-stance. Keep the
-# measured contact curves and borrow the counter-rotation and arm drive.
-# Both fits use right support at .25 and left support at .75.
+# Fits share right support at .25 and left support at .75. Use the slower
+# make-motion take for the upper body; the boots need their own contact arc.
 with np.load(dest.parents[1]/'tools/neris_expedition.npz') as field:
-    for gait in ('Walk','Jog'):
-        run=gait=='Jog'
-        weights=np.array([.32 if run else .08,.68 if run else .33,.62,.74,
-                          *([.76 if run else .42,.70 if run else .22,.3,0.]*2)])
-        strides[gait]=strides[gait]+(field[gait]-strides[gait])*weights[:,None]
+    weights=np.array([.32,.68,.62,.74,*([.76,.70,.3,0.]*2)])
+    strides['Jog']=strides['Jog']+(field['Jog']-strides['Jog'])*weights[:,None]
+    strides['Walk']=.82*field['Stroll']+.18*field['Walk']
+    strides['Sneak']=strides['Walk']
 
 def v(x,y,z): return np.array((x,y,z),dtype=float)
 def norm(a): return np.linalg.norm(a)
@@ -86,51 +83,87 @@ def markers(mode,t):
     a=np.arange(1,len(data)//2+1)*2*pi*t
     return np.einsum('i,ijk->jk',np.r_[1.,np.cos(a),np.sin(a)],data)
 
+def light_step(u,s,travel,low):
+    # Support follows the controller. Join the two ends of the swing with
+    # matching velocity, rolling over the ball before the boot clears it.
+    swing=(u-.25)%1.
+    lift=sin(pi*2*swing)**2 if swing<.5 else 0.
+    z=travel*(ease(2*swing)-.25-swing)
+    roll=(30. if low else 26.)*ease((u-(.198 if low else .14))/.159)*(1.-ease((u-.343)/.151))
+    roll-=(6. if low else 11.)*ease((-u-.133)/.122)*(1.-ease((-u-.311)/.17))
+    yaw=s*(1. if low else -.8)
+    heel=e(roll-5.32,yaw)
+    pivot=v(0,-.061,.10) if roll>0 else v(0,-.093,-.045)
+    offset=e(-5.32,yaw).apply(pivot)-heel.apply(pivot)
+    return v(s*(.069 if low else .054),.110+(.065 if low else .072)*lift,
+             z+(.057 if low else .027))+offset,heel,-max(0.,roll)*.86
+
 def stride_leg(mode,t,s,thigh,foot):
     height,reach,pitch=foot
     speed,period=gaits[mode]
     travel=speed*period
-    low=mode=='Sneak'
-    run=mode in ('Jog','Sprint')
     # Fold about mid-stance. During support, move the boot back by exactly
     # the distance the controller advances. Rejoin the recorded recovery arc
     # outside contact, where the target and the actor have different reach.
     u=(t+(.25 if s>0 else .75))%1.-.5
-    before,after={'Walk':(.242,.265),'Sneak':(.249,.265),
-                  'Jog':(.090,.128),'Sprint':(.066,.091)}[mode]
+    if mode in ('Walk','Sneak'): return light_step(u,s,travel,mode=='Sneak')
+    before,after={'Jog':(.090,.128),'Sprint':(.066,.091)}[mode]
     air=ease(max((-u-before)/.093,(u-after)/.124))
-    roll=(pitch-(24. if mode=='Sprint' else 28. if run else 23.))
-    roll*=.79 if run else .55 if low else .84
-    roll*=.16+.84*ease((abs(u)-before*.48)/(.107 if run else .123))
+    roll=(pitch-(24. if mode=='Sprint' else 28.))*.79
+    roll*=.16+.84*ease((abs(u)-before*.48)/.107)
     toe=-min(30.,max(0.,roll)*.83)*(1.-air)
-    yaw=s*(11. if low else 4.)
+    yaw=s*3.
     heel=e(roll-5.32,yaw)
     # Rotate around the supporting edge of the boot instead of the ankle.
     pivot=v(0,-.061,.10) if roll>0 else v(0,-.093,-.045)
     offset=(e(-5.32,yaw).apply(pivot)-heel.apply(pivot))*(1.-air)
-    z=(.016-u*travel+offset[2])*(1.-air)+(reach*(1.10 if run else 1.02)+.018)*air
-    rise=max(0.,height-(.087 if run else .078))
-    y=.110+offset[1]+rise*air*(1.14 if mode=='Sprint' else .94 if run else .57)
-    if low: z+=.076
-    x=s*(.136 if low else .072 if run else .088)+air*.046*thigh[0]
+    z=(.016-u*travel+offset[2])*(1.-air)+(reach*1.10+.018)*air
+    rise=max(0.,height-.087)
+    y=.110+offset[1]+rise*air*(1.14 if mode=='Sprint' else .94)
+    x=s*.058+air*.046*thigh[0]
     return v(x,y,z),heel,toe
 
+def hold_cape(p,breath):
+    # Anchor in rib space so the fingertips stay near the clasp without
+    # swinging the glove into the lantern as the leading leg comes up.
+    chest,q=p.coords['Chest']
+    p.add('ClavicleL',e(0,6.,-2.-breath))
+    hand=chest+q.apply(v(-.164+.002*breath,-.030+.006*breath,.132))
+    p.limb('L',True,hand,q.apply(v(-.49,-1.,.14)),q*e(-26.,-131.,-109.))
+
 def stride_arm(p,side,s,mode,upper,lower,f):
-    # Rebuild the captured humerus and radius directions on the shorter
-    # A-pose arm. Open the elbows to clear the mantle and the plated cuff.
+    # Converge on the forward stroke. Pass the left glove around the belt
+    # lamp (above it at speed) and the right cuff outside the flared skirt.
     run=mode in ('Jog','Sprint')
     low=mode=='Sneak'
-    swing={'Walk':15.,'Sneak':11.,'Jog':6.,'Sprint':31.}[mode]
-    drive=e(swing*f-(12. if low else 0.))
-    u=drive.apply(upper)
-    w=drive.apply(lower)
-    width=.43 if low else .38 if run else .30
-    u[0]=s*(width+.18*s*u[0]+.11*max(f,0.))
-    w[0]=s*((-.061 if run else .142)+.21*s*w[0]-.077*max(-f,0.))
     if run:
-        w=e(-11. if mode=='Sprint' else -6.).apply(w)
+        drive=e((6. if mode=='Jog' else 31.)*f)
+        u=drive.apply(upper)
+        w=drive.apply(lower)
+        reach,retreat,passing=max(-f,0.),max(f,0.),1.-f*f
+        u[0]=s*(.265+.18*s*u[0]+.13*retreat)
+        w[0]=s*(-.06+.21*s*w[0]-.20*reach)
+        if side=='L': u[0]-=.16*passing+.097*reach
+        w[0]+=(-.13 if side=='L' else .194)*retreat
+        lift=16.*passing if side=='L' else 11.*retreat
+        w=e((-11. if mode=='Sprint' else -6.)-lift).apply(w)
     elif low:
-        w=e(-26.).apply(w)
+        u=e(-11.).apply(upper)
+        w=e(-56.).apply(lower)
+        u[0]=.30+.05*f
+        w[0]=-.092+.12*f
+    else:
+        u=e(3.*f).apply(upper)
+        if side=='L':
+            # Let the left elbow trail rather than swinging wide around the lamp.
+            u[2]-=.192
+            w=e(8.).apply(lower)
+            u[0]=-.328+.037*f
+            w[0]=-.318+.098*f
+        else:
+            w=e(2.*f-16.*ease((.35-f)/1.28)).apply(lower)
+            u[0]=.305+.055*f+.075*(1.-f*f)
+            w[0]=.181+.135*f+.167*(1.-f*f)
     u,w=unit(u),unit(w)
     # The hard vambrace occupies space the performer's uncovered elbow did
     # not. Ease the forearm open along its bend plane past 100 degrees.
@@ -139,46 +172,74 @@ def stride_arm(p,side,s,mode,upper,lower,f):
     if angle>1.745:
         limit=1.745+.19*np.tanh((angle-1.745)/.19)
         w=R.from_rotvec(flex*(limit/angle)).apply(u)
-    p.add('Clavicle'+side,e(0,s*8.*f,s*(2.-2.4*f)))
+    p.add('Clavicle'+side,e(0,s*7.*f,s*(-1.-2.4*f)))
     parent=p.coords['Clavicle'+side][1]
     arm=arc(p.bones['Fore'+side][1],u)
     fore=arc(p.bones['Hand'+side][1],w)
     p.add('Arm'+side,parent.inv()*arm)
     p.add('Fore'+side,arm.inv()*fore)
-    p.add('Hand'+side,e(7.+4.*f,-s*9.,s*4.))
+    if mode=='Walk': p.add('Hand'+side,e(3.+3.*f,-s*7.,s*4.))
+    else: p.add('Hand'+side,e(4.+3.*f,-s*6.,s*3.))
 
 def fingers(p,side,s,mode,t,phase):
     """Tendon coupling. Close progressively from the little finger, with
     a more independent index for scanning and a short fan on release."""
-    fwd=unit(p.bones['Hand'+side][1])
-    rise=v(0,.312,.95)
-    up=unit(rise-fwd*(fwd@rise))
-    back=np.cross(up,fwd)*s
+    # Flex across the knuckles. The forearm points past the index and
+    # makes the little finger swing away from the others when closing.
+    fwd=unit(v(.60*s,-.798,.058))
+    back=unit(np.cross(v(0,.088,.996),fwd))*s
+    up=np.cross(fwd,back)*s
+    def turn(axis,angle): return R.from_rotvec(axis*(s*angle*pi/180.))
+
+    soft=mode in ('Walk','Stalk','Sneak')
     curl=.326+.052*sin(phase-.31*s)
-    if mode in ('Stalk','Sneak','Slide','Inspect','Land'): curl=.217+.056*sin(phase)
-    if mode in ('Sprint','Jog','Hit'): curl=.748+.065*cos(phase)
-    if mode=='Saddle': curl=.859+.029*sin(phase)
-    if mode in ('Draw','Release'):
-        curl=.825 if s<0 else .963
-        if mode=='Release' and s>0: curl*=1.-.83*ease(t*4.21)
+    if mode in ('Slide','Inspect','Land'): curl=.245+.042*sin(phase)
+    if mode=='Breathe': curl=.306+.029*sin(phase-.31*s)
+    if soft: curl=(.286 if mode!='Walk' and s<0 else .324)+.031*sin(phase-.31*s)
+    if mode in ('Sprint','Jog'): curl=.54+.084*s*cos(phase)
+    if mode=='Hit': curl=.748+.065*cos(phase)
+    if mode in ('Draw','Release'): curl=.825
     if mode in ('Leap','Swim','Tread','Splice'): curl=.097+.047*cos(phase+s*1.57)
-    if mode=='Resonate': curl=.679 if s>0 else .076
-    for j in range(4):
-        k=curl*(1.013-j*.012)
-        # The ring and middle fingertips share a short web in this scan.
-        if mode=='Resonate' and j>=1: k=.061
-        if mode=='Resonate' and j==0: k=min(k,.32)
-        if mode=='Release' and s>0 and j==0: k+=.184*ease(t*4.)
-        spread=(j-1.55)*(1.-min(1.,k))*(1.84 if mode=='Swim' else 4.47)
-        # Proximal link provides a few degrees of radial abduction before flexion.
-        for q,degrees in enumerate((2.+k*55.,3.+k*83.,2.+k*46.)):
-            bend=R.from_rotvec(up*(-s*degrees*pi/180.))
-            if q==0: bend=R.from_rotvec(back*(-s*spread*pi/180.))*bend
-            p.add(f'Digit{j}{side}{q}',bend)
-    # Oppose the thumb over the radial side and flex the tip separately.
-    oppose=R.from_rotvec(fwd*(s*(.107+1.064*curl)))
-    p.add('Thumb'+side+'0',oppose*R.from_rotvec(up*(-s*.199*curl)))
-    p.add('Thumb'+side+'1',R.from_rotvec(back*(s*(.382+.576*curl))))
+    if mode=='Resonate': curl=.15 if s>0 else .10
+
+    # Petal's bind pose already fans the fingertips. Bring each finger in
+    # before curling it, and cup the outside of the palm as the grip closes.
+    open_hand=mode in ('Leap','Tread','Splice','Resonate')
+    fan=.65 if open_hand else .28 if mode=='Swim' else 0.
+    close=max(0.,min(1.,(curl-.28)/.62))
+    # Splay, cup and three joint angles in degrees, little to index.
+    if mode=='Saddle':
+        # Match the 14.6 mm control radius. Let the shoulders absorb the trot.
+        angles=((6.5,11,40.5,60,34),(1,3.5,51.5,61,39),(1.5,-2,51,68,39),(-5,0,47.5,68,35))
+    elif side=='R' and mode in ('Draw','Release'):
+        # Leave the nock between the index and middle fingers and clear
+        # the lower strand with the little finger, even during release.
+        hook=((9,4,-13,39,22),(-3,5,19,89,44),(-7,0,17,91,44),(0,-4,50,89,39))
+        loose=((7,6,-11,28,17),(-2,4,9,28,14),(-3,2,8,19,9),(1,-2,11,14,7))
+        release=ease(t*4.21) if mode=='Release' else 0.
+        close=1.-.64*release
+        angles=np.array(hook)*(1.-release)+np.array(loose)*release
+    else:
+        angles=[]
+        for j,(spread,cup) in enumerate(((10.,11.),(4.25,3.),(0.,1.),(-4.,-3.))):
+            k=curl+(1.5-j)*.061*min(1.,(1.-curl)*1.8,5.*curl)
+            if mode=='Resonate' and s>0 and j==0: k=.32
+            base=3.+54.*k
+            if j==3: base+=7.*(1.-close)*(1.-fan)
+            angles.append((spread*(1.-fan),cup,base,2.+85.*k,1.+42.*k))
+    for j,(spread,cup,base,middle,tip) in enumerate(angles):
+        root=turn(fwd,-cup)*turn(up,-base)*turn(back,-spread)
+        p.add(f'Digit{j}{side}0',root)
+        p.add(f'Digit{j}{side}1',turn(up,-middle))
+        p.add(f'Digit{j}{side}2',turn(up,-tip))
+    # Keep the thumb pad on the outside of the curled index finger.
+    if mode=='Saddle':
+        roll,reach,splay,flex,bend=39.,-23.5,0.,33.,-12.
+    else:
+        roll,reach,splay=11.+23.*close,8.-32.*close,16.-15.*close
+        flex,bend=11.+8.*close,2.-17.*close
+    p.add('Thumb'+side+'0',turn(fwd,roll)*turn(up,reach)*turn(back,splay))
+    p.add('Thumb'+side+'1',turn(back,flex)*turn(up,bend))
 
 def expression(p,side,s,mode,t):
     """Local muscle offsets in mm. Smooth closed clips include bilateral
@@ -186,7 +247,7 @@ def expression(p,side,s,mode,t):
     a=t*2*pi
     breathe=sin(a-.387)
     alert={'Draw':1.,'Release':.79,'Slide':.74,'Hit':.87,'Sprint':.41,
-           'Saddle':.49,'Sneak':.42,'Stalk':.47,'Swim':.36,'Tread':.126}.get(mode,0.)
+           'Saddle':.49,'Sneak':.24,'Stalk':.17,'Swim':.36,'Tread':.126}.get(mode,0.)
     brow=alert*(.891-.129*cos(a))-.143*breathe
     turn=.059*sin(a+1.34)
     excursion=sin(a+.264)*.58
@@ -247,24 +308,35 @@ def pose(bones,mode,t,*,unbraced=False):
     impact=mode=='Hit'
     kneel=mode=='Inspect'
     purify=mode=='Splice'
-    forward={'Walk':6,'Jog':14,'Sprint':23,'Stalk':28,'Sneak':31,'Resonate':11,
+    forward={'Walk':2,'Jog':14,'Sprint':23,'Stalk':31,'Sneak':30,'Resonate':11,
              'Tread':18,'Saddle':29,'Leap':21,'Draw':4,'Hit':-18,'Splice':9}.get(mode,3.)
     shift=v(.016*breath,-.028+.006*breath,-.012)
     tilt,bank,hips,twist=0.,1.61*breath,0.,3.3*front
     focus=2.*breath
     prop=sin(t*pi)
+    if mode=='Breathe':
+        # Settle over the right boot. The free knee leads; the rib cage
+        # counters the raised hip instead of seesawing with each breath.
+        shift=v(.051+.006*breath,-.023+.003*breath,-.021)
+        hips,bank,twist=8.,5.6+.64*breath,-14.+1.8*front
+        forward,focus=1.,.89*breath
     if move:
         body=markers(mode,t)
         sway,pelvis,thorax,gaze=body[:4]
-        shift=sway*v(.86,.89,.52)+v(0,-.063 if sprint else -.046,.003)
-        if not sprint: shift[1]-=.022*cos(2*a)
         hips,tilt,bank=pelvis*v(1.18,.58,1.)
+        if sprint:
+            shift=sway*v(.86,.89,.52)+v(0,-.063,.003)
+        else:
+            if mode=='Walk': shift=v(.84*sway[0],-.051+.14*sway[1]-.008*cos(2*a-.23),.003+.16*sway[2])
+            else: shift=v(.66*sway[0],-.312+.19*sway[1]-.004*cos(2*a),-.128)
+            bank+=3.4*breath
         twist=thorax[0]-hips
         forward+=thorax[1]*.81
-        focus=gaze[1]*.56
-    if low:
-        shift[1]=-.271+(sway[1]*.69 if move else .008*breath)
-        shift[2]=-.131
+        focus=gaze[1]*.40
+    if mode=='Stalk':
+        shift=v(-.025+.005*breath,-.385+.005*breath,-.107)
+        hips,twist,bank=14.,-28.+1.8*front,-3.
+        focus=-4.+breath
     if slide:
         shift=v(-.084,-.648+.032*prop,.019)
         forward=-22+34*t
@@ -306,7 +378,8 @@ def pose(bones,mode,t,*,unbraced=False):
         tilt,twist=10.,12*front
     base=tilt+forward*.24
     p.add('Pelvis',e(base,hips,bank*.54),shift)
-    p.add('Spine',e(forward*.36+.86*breath,twist*.407,bank*.23))
+    balance=1.4*bank if mode=='Breathe' else .91*bank if mode in ('Walk','Sneak') else 0.
+    p.add('Spine',e(forward*.36+.86*breath,twist*.407,bank*.23-balance))
     p.add('Ribs',e(forward*.27-.6*front,twist*.453,bank*.21))
     p.add('Chest',e(forward*.13+.59*front,twist*.14,bank*.029),v(0,.0028*breath,0))
     nod=forward*(-.71)+focus-(24. if swim else 0.)
@@ -314,7 +387,11 @@ def pose(bones,mode,t,*,unbraced=False):
     if sense or kneel: nod+=9.
     look=-(hips+twist)*.91
     if move: look+=.62*gaze[0]
-    if mode=='Breathe': look+=5.7*sin(a-.649)
+    if mode=='Breathe': look+=3.6*sin(a-.649)
+    if mode=='Stalk': look+=4.5*sin(a-.51)
+    bank-=balance
+    if mode=='Stalk': bank+=5.+1.7*breath
+    if mode=='Walk': bank+=1.7*sin(a-.72)
     p.add('Neck',e(nod*.41,look*.41,-bank*.41))
     p.add('Head',e(nod*.59,look*.59,-bank*.57-.8*front))
     for side,s in (('L',-1),('R',1)):
@@ -333,9 +410,10 @@ def pose(bones,mode,t,*,unbraced=False):
             limit=norm(bones['Shin'+side][1])+norm(bones['Ankle'+side][1])-.004
             excess=norm(ank-thigh_root)-limit
             ank-=unit(ank-thigh_root)*.016*np.logaddexp(0.,excess/.016)
-            p.limb(side,False,ank,v(s*(.64 if low else .19),0,1.),heel)
+            p.limb(side,False,ank,v(s*(.012 if low else .085),0,1.),heel)
             p.add('Toe'+side,e(toe))
-            stride_arm(p,side,s,mode,upper,lower,f)
+            if s<0 and low: hold_cape(p,breath)
+            else: stride_arm(p,side,s,mode,upper,lower,f)
             fingers(p,side,s,mode,t,a)
             continue
         ank=v(s*.146,.113,-s*.057+.013)
@@ -345,7 +423,22 @@ def pose(bones,mode,t,*,unbraced=False):
         hand=v((.258+.007*front)*s,.913+.015*breath,.104+.046*s+.021*front)
         elbow=v(s*.46,-.073,-1.)
         wrist=e(23,s*13.,-s*9.)
-        if low:
+        if mode=='Breathe':
+            ank=v(.082*s,.113,.025-.094*s)
+            pole=v(.085*s,0,1.)
+            heel=e(0,5.*s)
+            hand=v(.253*s+.023,.923+.022*s+.006*breath,.13+.104*s+.013*front)
+            elbow=v(.26*s,-.073,-1.)
+            wrist=e(14.,s*8.,-s*6.)
+        elif mode=='Stalk':
+            ank=v(.078*s,.111 if s<0 else .191,.231 if s<0 else -.249)
+            pole=v(s*.012,0,1.)
+            heel=e(0. if s<0 else 54.,s*3.)
+            toe=-39. if s>0 else 0.
+            hand=v(.007+.004*front,.579+.005*breath,.335)
+            elbow=v(.39,-.51,-1.)
+            wrist=e(-35.,-125.,18.)
+        elif low:
             ank=v(.213*s,.111,-s*.198+.132)
             pole=v(s*.67,0,1.)
             hand=v(.298*s,.709,.31-.184*s)
@@ -403,8 +496,8 @@ def pose(bones,mode,t,*,unbraced=False):
             ank=v(.546*s,.444,.126)
             pole=v(s,.33,.688)
             heel=e(-5.32,s*7.,0)
-            hand=v(.223*s,1.276,.511)
-            wrist=e(-50.,-21.*s,-9.*s)
+            hand=v(.2296*s,1.2731,.5211)
+            wrist=e(-49.,-3.*s,-25.4*s)
         if kneel:
             ank=v(s*.202,.181 if s>0 else .103,-.408 if s>0 else .356)
             heel=e(69 if s>0 else 0,s*7.,0)
@@ -441,6 +534,10 @@ def pose(bones,mode,t,*,unbraced=False):
             heel=heel*e(-5.32)
         p.limb(side,False,ank,pole,heel)
         p.add('Toe'+side,e(toe))
+        if mode=='Stalk' and s<0:
+            hold_cape(p,breath)
+            fingers(p,side,s,mode,t,a)
+            continue
         # Let the clavicle share an overhead reach with the upper arm.
         # Compute the swing in rib space, including during the prone crawl.
         chest=p.coords['Chest']
