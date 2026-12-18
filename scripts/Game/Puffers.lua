@@ -12,6 +12,10 @@ end
 ---@class HoneyPuffer
 ---@field node Node
 ---@field mesh StaticModel
+---@field screenBit integer
+---@field shadowRadius number
+---@field screenReach2 number
+---@field outsideScreen boolean
 ---@field home Vector3
 ---@field heading Quaternion
 ---@field pos Vector3
@@ -32,6 +36,8 @@ end
 ---@field air number
 ---@class PufferShoals
 ---@field fish HoneyPuffer[]
+---@field screenPlane Plane
+---@field screenCenter Vector3
 ---@field active HoneyPuffer|nil
 ---@field facing Quaternion
 ---@field age number
@@ -56,13 +62,27 @@ function P.new(scene)
         n.enabled=false
         return n:GetComponent("StaticModel")
     end
+    local screen=scene:GetChild("ScreenGlow",true)
+    local lamp=screen:GetComponent("Light")
+    -- All three baked cones stay in front of the panel and share its exclusive mask.
+    local screenBit=lamp.lightType==LIGHT_SPOT and lamp.lightMask==2 and 2 or 0
+    local center=screen.worldPosition
+    local reach=lamp.range
+    for _,spot in ipairs(screen:GetComponents("Light",true)) do
+        reach=max(reach,spot.range+(spot.node.worldPosition-center).length)
+    end
     local self=setmetatable({fish={},world=scene:GetComponent("PhysicsWorld"),boundary=shell(),wave=shell(),
+        screenPlane=Plane(screen.worldDirection,center),screenCenter=center,
         vent=assert(cache:GetResource("CascadeParticleSystem","Effects/PufferVent.effect")),
         relief=assert(cache:GetResource("CascadeParticleSystem","Effects/PufferRelief.effect")),
         facing=Q(0,0,0),age=0.,rest=0.,quiet=0.,spent=false,told=false},P)
     for i,n in ipairs(scene:GetChild("Chestnuts"):GetChildren()) do
         local nursery,rank=n.name:match("^Nut(%d+)_(%d+)$")
-        local f={node=n,mesh=n:GetComponent("StaticModel"),home=n.position,heading=n.rotation,
+        local mesh=n:GetComponent("StaticModel")
+        local bounds=mesh.model.boundingBox
+        local extent=(bounds.center.length+bounds.halfSize.length)*n.scale.x+.5
+        local f={node=n,mesh=mesh,home=n.position,heading=n.rotation,screenBit=mesh.shadowMask & screenBit,
+            shadowRadius=extent,screenReach2=(reach+extent)^2,outsideScreen=false,
             nursery=assert(tonumber(nursery)),rank=assert(tonumber(rank)),
             size=n.scale.x,seed=(.618034*i)%1,phase=2.403*i,neighbours={}}
         -- Neighbourhoods are fixed: neither fish can leave its own small patch.
@@ -83,6 +103,22 @@ function P:stop(rest)
     self.boundary.node.enabled,self.wave.node.enabled=false,false
 end
 
+---@param f HoneyPuffer
+---@param pos Vector3
+---@param turn Quaternion
+function P:place(f,pos,turn)
+    f.node:SetTransform(pos,turn)
+    if f.screenBit==0 then return end
+    -- Chestnuts is world-aligned. The sphere includes the open petals in every orientation.
+    local outside=self.screenPlane:Distance(pos)<-f.shadowRadius or
+        (pos-self.screenCenter).lengthSquared>f.screenReach2
+    if outside~=f.outsideScreen then
+        local mask=f.mesh.shadowMask
+        f.mesh.shadowMask=outside and (mask & ~f.screenBit) or (mask | f.screenBit)
+        f.outsideScreen=outside
+    end
+end
+
 function P:reset()
     self:stop(0.)
     self.quiet=0.
@@ -93,7 +129,7 @@ function P:reset()
         f.pos,f.goal,f.corner=f.home,nil,nil
         f.stop,f.pause,f.strokes=0,.24+2.64*f.seed,0.
         f.side=f.seed<.5 and -1. or 1.
-        f.node:SetTransform(f.home,f.heading)
+        self:place(f,f.home,f.heading)
         f.mesh.instanceCustomData=Vector4(f.phase,0.,0.,f.seed)
     end
 end
@@ -392,7 +428,7 @@ function P:update(t,dt,diver,g)
             end
         end
         local pos=active and self.wave.node.position or f.pos+V.UP*(.047*sin(angle)*(1.-f.heat))
-        f.node:SetTransform(pos,f.node.rotation:Slerp(turn,blend))
+        self:place(f,pos,f.node.rotation:Slerp(turn,blend))
         f.mesh.instanceCustomData=Vector4(t*(3.4+.759*f.seed)+f.phase+f.strokes+1.5*f.heat,f.air,f.heat,f.seed+(soothed and not inflating and 1 or 0))
         if previous<.46 and f.air>=.46 then burst(f,self.vent) end
     end

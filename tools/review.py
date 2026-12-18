@@ -50,6 +50,20 @@ def scene():
     rects = [c for c in components if c.get('type') == 'Light'
              and c.find('attribute[@name="Light Type"][@value="Rect"]') is not None]
     check(rects, 'Missing rectangular lights')
+    for name, kind, count, mask in [('ScreenGlow', 'Spot', 3, '2'), ('Violet1', 'Spot', 2, '8'),
+                                    ('Violet-1', 'Rect', 1, '4')]:
+        group = level.find(f'.//node/attribute[@name="Name"][@value="{name}"]/..')
+        check(group is not None, f'Missing {name}')
+        lights = group.findall('.//component[@type="Light"]')
+        check(len(lights) == count, f'Unexpected light count in {name}')
+        for light in lights:
+            attrs = {a.get('name'): a.get('value') for a in light.findall('attribute')}
+            check(attrs['Light Type'] == kind and attrs.get('Cast Shadows') == 'true'
+                  and attrs.get('Light Mask') == mask, f'Invalid shadow light in {name}')
+            if kind == 'Spot':
+                # Wider cones lost their local shadow atlas pass in the runtime sweep.
+                check(0 < float(attrs['Inner Cone Angle']) < float(attrs['Outer Cone Angle']) <= 74,
+                      f'Unverified shadow cone in {name}')
     for key in ('WorldTerrain', 'WaterWorld', 'WaterBody', 'FFTWaterSurface', 'NavigationMesh',
                 'ReflectionProbe', 'PhysicsWorld', 'SkyAtmosphere', 'VolumetricCloud',
                 'SkyLightCapture', 'LocalFogVolume', 'GpuInstancedMesh', 'KawaiiPhysics'):

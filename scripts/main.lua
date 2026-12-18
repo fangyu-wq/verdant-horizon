@@ -147,7 +147,7 @@ end
 function AfterMove(_,data)
     if game_ then game_:after(data:GetFloat("TimeStep")) end
     Meadow.cull(camera_)
-    if camera_.node.worldPosition.y<0 then weather_:lantern() end
+    weather_:afterMove(camera_.node.worldPosition.y<0)
 end
 
 function ConformRig()

@@ -72,6 +72,7 @@ local function build()
     diver(scene)
     local traverse=require "_proc.Traverse"
     traverse.bake(scene)
+    require("_proc.SpotBanks")(scene)
     local path=K.root.."Scenes/Main.xml"
     assert(scene:SaveXML(path),"save scene")
     local verify=Scene()
