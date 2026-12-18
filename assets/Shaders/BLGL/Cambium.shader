@@ -5,7 +5,10 @@ uniform sampler2D bast : repeat_enable,filter_linear_mipmap;
 uniform sampler2D cork : source_color,repeat_enable,filter_linear_mipmap;
 varying vec2 growth;
 void vertex() {
-    shape_crown(VERTEX,NORMAL,TANGENT,1.18*(INSTANCE_CUSTOM.y-.5));
+    mat3 frame=shape_crown(VERTEX,NORMAL,TANGENT,1.18*(INSTANCE_CUSTOM.y-.5));
+    VERTEX=frame[0];
+    NORMAL=frame[1];
+    TANGENT=frame[2];
     growth=vec2(VERTEX.y,INSTANCE_CUSTOM.y);
 }
 void fragment() {

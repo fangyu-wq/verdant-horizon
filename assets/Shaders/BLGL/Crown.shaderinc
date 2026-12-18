@@ -1,7 +1,8 @@
 // Vary the relative bearing of the low boughs and leaders per tree. All
 // materials share the bend, including shadow passes. Radius and height stay
 // unchanged, so the offline population bounds still enclose every instance.
-void shape_crown(inout vec3 p, inout vec3 n, inout vec3 t, float twist) {
+// Return position, normal and tangent by value: WebGPU rejects inout stores to vertex built-ins.
+mat3 shape_crown(vec3 p, vec3 n, vec3 t, float twist) {
     float h=clamp(p.y-.24,0.,1.);
     float angle=twist*h*h*(3.-2.*h);
     float s=sin(angle);
@@ -12,6 +13,5 @@ void shape_crown(inout vec3 p, inout vec3 n, inout vec3 t, float twist) {
     n.y-=dot(n.xz,shear);
     n.xz=turn*n.xz;
     t.xz=turn*(t.xz+t.y*shear);
-    n=normalize(n);
-    t=normalize(t);
+    return mat3(p,normalize(n),normalize(t));
 }

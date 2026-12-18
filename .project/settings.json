@@ -43,6 +43,9 @@
       "../.installer",
       "../.tmp",
       "../assets/Temp/Seedwake",
+      "../assets/Textures/Neris",
+      "../assets/Materials/Neris[FGHSW]*.xml",
+      "../assets/Shaders/BLGL/Neris.shader",
       "../scripts/schedule-checks",
       "../scripts/_proc/*.py",
       "**/*_Original.*"
