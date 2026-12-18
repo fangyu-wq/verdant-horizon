@@ -14,7 +14,10 @@ void vertex(){
     VERTEX.z+=.014*rise*cos(phase*.91+VERTEX.x)+.111*rise*rise;
     VERTEX.y*=.34+.724*ripe;
     cluster=vec2(rise,ripe);
-    brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,INSTANCE_CUSTOM.z,.74);
+    mat3 frame=brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,INSTANCE_CUSTOM.z,.74);
+    VERTEX=frame[0];
+    NORMAL=frame[1];
+    TANGENT=frame[2];
 }
 void fragment(){
     float lip=abs(UV.x-.5);

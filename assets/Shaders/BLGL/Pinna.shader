@@ -13,7 +13,10 @@ varying vec2 variation;
 void vertex(){
     vec2 offset=VERTEX.xz-vec2(.01,.055);
     float s=clamp((length(offset)-.022)*2.47,0.,1.);
-    shape_crown(VERTEX,NORMAL,TANGENT,1.18*(INSTANCE_CUSTOM.y-.5));
+    mat3 frame=shape_crown(VERTEX,NORMAL,TANGENT,1.18*(INSTANCE_CUSTOM.y-.5));
+    VERTEX=frame[0];
+    NORMAL=frame[1];
+    TANGENT=frame[2];
     vec3 root=(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz;
     vec2 axis=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
     vec2 flow=vec2(.85,-.53);

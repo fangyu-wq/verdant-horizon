@@ -28,6 +28,7 @@ local seasons={dusk={17.12,0,0},storm={16.58,1,0},dive={15.2,.67,1},night={22.3,
 ---@field pools Vector3[]
 ---@field lens Material
 ---@field snow Material
+---@field drift GpuInstancedMesh
 ---@field surveyLamp Light
 ---@field wetPass Material
 ---@field prism Material|nil
@@ -88,7 +89,8 @@ function W.new(scene,camera,opts)
     local scan=assert(cache:GetResource("Material","Materials/Resonance.xml"))
     local body=sea:GetComponent("WaterBody")
     local lens=assert(body:GetCausticsMaterial())
-    local snow=scene:GetChild("Wilds"):GetChild("Drift"):GetComponent("GpuInstancedMesh"):GetMaterial(0)
+    local drift=scene:GetChild("Wilds"):GetChild("Drift"):GetComponent("GpuInstancedMesh")
+    local snow=drift:GetMaterial(0)
     assert(snow:SetSurfaceTexture("refraction",field))
     assert(lens:SetSurfaceTexture("refraction",field))
     assert(surface:SetSurfaceTexture("refraction",field))
@@ -116,7 +118,7 @@ function W.new(scene,camera,opts)
         pools={},rill=scene:GetChild("Cataract1",true):GetComponent("StaticModel").material,
         water=sea:GetComponent("StaticModel").material, body=body, waves=sea:GetComponent("FFTWaterSurface"),
         ocean=scene:GetWaterWorld(), lens=lens, compute=cs, field=field,
-        snow=snow,surveyLamp=scene:GetChild("SurveyBeam",true):GetComponent("Light"),
+        drift=drift,snow=snow,surveyLamp=scene:GetChild("SurveyBeam",true):GetComponent("Light"),
         wetPass=surface,wetId=wetId,pulse=scan,pulseId=pulseId,
         rainFX=true,scanFX=true,wet=0.0,storm=0.0,night=0.0,diving=0.0,flash=0.0,
         origin=V.ZERO,radius=0.0,energy=0.0,pulseTime=99.0,
@@ -208,7 +210,10 @@ end
 
 -- Sample after the jaw and gimbal have moved, so the waterline and suspended
 -- plankton use the transform that the beam mesh renders this frame.
-function W:lantern()
+function W:afterMove(submerged)
+    -- Zooid is additive with zero flux above the waterline, no depth or shadows.
+    if self.drift.enabled~=submerged then self.drift.enabled=submerged end
+    if not submerged then return end
     local lamp=self.surveyLamp
     local p,d=lamp.node.worldPosition,lamp.node.worldDirection
     local source=Vector4(p.x,p.y,p.z,lamp.enabledEffective and lamp.range or 0.)

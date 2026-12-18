@@ -15,7 +15,10 @@ uniform vec3 tissue=vec3(.72,.984,.51);
 varying vec2 crown;
 varying vec3 sky;
 void vertex() {
-    shape_crown(VERTEX,NORMAL,TANGENT,canopy*1.18*(INSTANCE_CUSTOM.y-.5));
+    mat3 frame=shape_crown(VERTEX,NORMAL,TANGENT,canopy*1.18*(INSTANCE_CUSTOM.y-.5));
+    VERTEX=frame[0];
+    NORMAL=frame[1];
+    TANGENT=frame[2];
     vec3 pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     float gust=dot(pos.xz,vec2(.85,-.53))*.76-TIME*2.84;
     float f=INSTANCE_CUSTOM.x+pos.x*1.13+pos.z*1.71+TIME*3.43;
@@ -28,7 +31,12 @@ void vertex() {
     vec2 wind=vec2(.85,-.53)*(.54+.67*sin(gust));
     VERTEX.xz+=bend*vec2(dot(axis,wind),dot(vec2(-axis.y,axis.x),wind));
     VERTEX.y+=bend*(.35*sin(f)+.19*cos(2.77*f+gust));
-    if(canopy<.5) brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,crown.y,.74);
+    if(canopy<.5) {
+        frame=brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,crown.y,.74);
+        VERTEX=frame[0];
+        NORMAL=frame[1];
+        TANGENT=frame[2];
+    }
 }
 void fragment() {
     float single=step(1.5,UV.x);

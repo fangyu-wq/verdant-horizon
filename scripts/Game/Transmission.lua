@@ -9,7 +9,7 @@ local film="Transmission/Seedbank.mp4"
 ---@field screen any
 ---@field cacheLoop ArkDial|nil
 ---@field tried boolean
----@field lamp Light
+---@field spots {lamp: Light, brightness: number}[]
 ---@field display CustomGeometry
 ---@field feed Material
 ---@field directory string|nil
@@ -42,14 +42,19 @@ function T.new(scene,report,forceAtlas)
     display.drawDistance=110
     local clocked=assert(cache:GetResource("Material","Materials/Lanternfilm.xml")):Clone()
     display:SetMaterial(clocked)
-    local lamp=scene:GetChild("ScreenGlow",true):GetComponent("Light")
+    ---@type {lamp: Light, brightness: number}[]
+    local spots={}
+    for i,lamp in ipairs(scene:GetChild("ScreenGlow",true):GetComponents("Light",true)) do
+        assert(lamp.lightType==LIGHT_SPOT)
+        spots[i]={lamp=lamp,brightness=lamp.brightness}
+    end
     local key=scene:GetChild("Keystone",true)
-    assert(lamp.lightType==LIGHT_RECT and cache:Exists(film))
+    assert(#spots>0 and cache:Exists(film))
     local video=false
     if not forceAtlas and screen.player_ then
         video=screen:LoadVideo(film)==true
     end
-    local self=setmetatable({screen=screen,display=display,feed=clocked,lamp=lamp,reel={},
+    local self=setmetatable({screen=screen,display=display,feed=clocked,spots=spots,reel={},
         lens=key:GetComponent("StaticModel"):GetMaterial(0),
         key=key,berth=key.position,tried=false,decoder=video,native=false,parked=video,phase=0.,time=0.,confirm=0.,
         sheet=-1.,slices=0,tick=-1.,report=report},T)
@@ -148,8 +153,13 @@ function T:update(dt,lock,camera)
     if not self.native and (lock or not self.parked or self.sheet<0) then self:atlas(t) end
     local sweep=math.sin(t*math.pi/3)
     local breath=.5+.5*math.cos(t*math.pi)
-    self.lamp.brightness=91.+breath*32+sweep*12
-    self.lamp.color=Color(.067+.17*breath,.692+.184*breath,.989-.135*breath)
+    -- The film was graded against a 125-unit panel. Preserve the baked balance across its beams.
+    local level=(91.+breath*32+sweep*12)/125.
+    local tint=Color(.067+.17*breath,.692+.184*breath,.989-.135*breath)
+    for _,spot in ipairs(self.spots) do
+        spot.lamp.brightness=spot.brightness*level
+        spot.lamp.color=tint
+    end
     -- Keep the bearing scale legible as the light turns inside it.
     self.lens:SetShaderParameter("cycle",Variant(t/6.))
     self.key.rotation=Q(28*sweep,V.UP)*Q(6*sweep,0,4*math.cos(t*math.pi/3))
@@ -160,8 +170,9 @@ end
 
 function T:check()
     local position=self.cacheLoop and self.cacheLoop.complete and self.phase or self.native and self.screen:GetCurrentTime() or self.time
-    return string.format("VH/ARCHIVE clock=%.3f frames=%d media=%s rect=%.1f parked=%s pages=%d",
-        position,self.slices,self.native and "VideoScreen3D" or (self.directory and "frame-locked" or "atlas"),self.lamp.brightness,tostring(self.parked),self.cacheLoop and self.cacheLoop.ready or 0)
+    return string.format("VH/ARCHIVE clock=%.3f frames=%d media=%s spots=%d level=%.3f parked=%s pages=%d",
+        position,self.slices,self.native and "VideoScreen3D" or (self.directory and "frame-locked" or "atlas"),
+        #self.spots,self.spots[1].lamp.brightness/self.spots[1].brightness,tostring(self.parked),self.cacheLoop and self.cacheLoop.ready or 0)
 end
 function T:close()
     self.screen:Destroy()

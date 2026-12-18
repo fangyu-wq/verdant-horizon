@@ -50,6 +50,8 @@ local function attach(region)
     active[n.ID]=fields
     -- The new region has no slots yet, even if the rider has not moved.
     positions,radii,lastWind={},{},nil
+    -- Smaller initial fields trigger earlier buffer growth on the fixed Web heap.
+    local web=GetPlatform()=="Web"
     for idx,def in ipairs(plants) do
         local carpet=idx>4
         if r.x==3 or (idx~=2 and not carpet) then
@@ -82,10 +84,12 @@ local function attach(region)
             -- Keep the flowers just above the leaves, even on the high side of a clump.
             g.clumpHeightVariation=idx>2 and .207 or idx==2 and .318 or .407
             g.maxSlope=47
-            g.viewDistance=110
+            -- Keep the full curved mesh at original density throughout the near band.
+            local groundCover=carpet and not web
+            g.viewDistance=groundCover and (idx==5 and 45 or 40) or 110
             g.lodDistance=17
-            g.farLodDistance=44
-            g.densityFalloffDistance=26
+            g.farLodDistance=groundCover and 32 or 44
+            g.densityFalloffDistance=groundCover and 17 or 26
             g.windDirection=V(.85,-.53)
             g.gustSize=8.3
             g.windSpeed=3.74

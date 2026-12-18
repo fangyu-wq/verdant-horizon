@@ -14,7 +14,10 @@ void vertex(){
     vec2 side=normalize((MODEL_MATRIX*vec4(1.,0.,0.,0.)).xz);
     VERTEX.xz+=stem*stem*vec2(dot(side,bend),dot(vec2(-side.y,side.x),bend));
     VERTEX.y*=1.-.3*dot(bend,bend)*stem;
-    brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,solar.x,1.32);
+    mat3 frame=brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,solar.x,1.32);
+    VERTEX=frame[0];
+    NORMAL=frame[1];
+    TANGENT=frame[2];
 }
 void fragment(){
     // Each band is a whole primitive. Leave an unused integer between bands

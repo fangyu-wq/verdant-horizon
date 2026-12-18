@@ -6,6 +6,32 @@ local K = { root = assert(flags.root, "run via tools/horizon.py") .. "/assets/",
 local V=Vector3
 function K.new() return Prop.new() end
 
+-- Only for single-slot shells whose coincident pole vertices move together.
+-- Keep the normals, UV seams and original winding of every surviving face.
+---@param geo Geometry
+function K.trimPoles(geo)
+    local vb,ib=geo:GetVertexBuffer(0),geo:GetIndexBuffer()
+    assert(ib.indexSize==2 and geo.indexStart==0 and geo.indexCount==ib.indexCount)
+    local verts,indices,out=vb:GetData(),ib:GetData(),VectorBuffer()
+    local stride=vb.vertexSize
+    ---@type Vector3[]
+    local points={}
+    for i=0,vb.vertexCount-1 do
+        verts:Seek(i*stride)
+        points[i]=verts:ReadVector3()
+    end
+    for i=1,ib.indexCount,3 do
+        local a,b,c=indices:ReadUShort(),indices:ReadUShort(),indices:ReadUShort()
+        if points[a]~=points[b] and points[b]~=points[c] and points[a]~=points[c] then
+            out:WriteUShort(a)
+            out:WriteUShort(b)
+            out:WriteUShort(c)
+        end
+    end
+    assert(ib:SetSize(out.size//2,false) and ib:SetData(out))
+    assert(geo:SetDrawRange(TRIANGLE_LIST,0,ib.indexCount,true))
+end
+
 local function mount(b,mat,geometry,pos,rot,color,shadow)
     b:Push(pos,rot):Add(mat,geometry,{color=color,castShadows=shadow,bone=b.boundJoint}):Pop()
 end

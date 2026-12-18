@@ -62,7 +62,7 @@ vec3 brush_turn(vec3 v,vec2 dir,float s,float c) {
     v.y=v.y*c-along*s;
     return v;
 }
-void brush_stem(inout vec3 p,inout vec3 n,inout vec3 tangent,mat4 basis,float seed,float flex) {
+mat3 brush_stem(vec3 p,vec3 n,vec3 tangent,mat4 basis,float seed,float flex) {
     vec3 site=(basis*vec4(0.,.37,0.,1.)).xyz;
     vec4 wake=brush_field(site,.84,1.+.23*seed);
     float power=length(wake.xz);
@@ -79,4 +79,5 @@ void brush_stem(inout vec3 p,inout vec3 n,inout vec3 tangent,mat4 basis,float se
         n=brush_turn(n,dir,s,c);
         tangent=brush_turn(tangent,dir,s,c);
     }
+    return mat3(p,n,tangent);
 }

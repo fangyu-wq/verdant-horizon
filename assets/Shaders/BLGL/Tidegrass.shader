@@ -29,7 +29,10 @@ void vertex() {
     float arch=smoothstep(.52,1.27,t);
     VERTEX.xz+=t*t*(1.+.44*arch)*vec2(dot(side,bend),dot(vec2(-side.y,side.x),bend));
     VERTEX.y*=max(.095,1.-(.36+.29*arch)*dot(bend,bend)*t);
-    brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,plant.z,1.24);
+    mat3 frame=brush_stem(VERTEX,NORMAL,TANGENT,MODEL_MATRIX,plant.z,1.24);
+    VERTEX=frame[0];
+    NORMAL=frame[1];
+    TANGENT=frame[2];
 }
 
 void fragment() {
