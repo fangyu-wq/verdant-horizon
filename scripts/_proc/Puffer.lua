@@ -125,6 +125,7 @@ local function skin()
     local asset=b:Build()
     assert(#asset.models==1)
     local entry=asset.models[1]
+    K.trimPoles(entry.model:GetGeometry(0,0))
     -- Include the fully extended quills, the mast and the tail at peak pressure.
     entry.model.boundingBox=BoundingBox(V(-.77,-.77,-.74),V(.77,.77,.55))
     assert(entry.model:Save(K.root.."Models/Puffer.mdl"))

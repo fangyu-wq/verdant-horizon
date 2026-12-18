@@ -36,6 +36,7 @@ return function(id,build,cuts)
             assert(materials[i+1]==band.materials[i+1],id)
             if level==1 then assert(model:SetNumGeometryLodLevels(i,n)) end
             local g=mesh:GetGeometry(i,0)
+            if id=="Fans" then K.trimPoles(g) end
             g.lodDistance=cuts[level]
             local v=g:GetVertexBuffer(0)
             local ibuf=g:GetIndexBuffer()
